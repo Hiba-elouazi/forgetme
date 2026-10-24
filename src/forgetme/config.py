@@ -17,12 +17,12 @@ import yaml
 @dataclass
 class ModelConfig:
     arch: str = "cnn_small"  # "cnn_small" | "logreg"
-    epochs: int = 25  # fixed at gate G0; the same for originals and retrains
+    epochs: int = 20  # fixed at gate G0 (decision 0004); the same for originals and retrains
     lr: float = 0.05
     momentum: float = 0.9
     batch_size: int = 128
     weight_decay: float = 5e-4
-    l2: float = 1e-3  # logreg only: penalty on ALL parameters, biases included
+    l2: float = 1.0  # logreg only (decision 0004): penalty on ALL parameters, biases included
 
 
 @dataclass

@@ -63,11 +63,11 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--data-root", default="data")
     p.add_argument("--splits", default="splits/v1.json")
     p.add_argument("--epochs", type=int, default=2)
-    p.add_argument("--planned-epochs", type=int, default=25)
+    p.add_argument("--planned-epochs", type=int, default=20)
     p.add_argument("--threads", type=int, default=4)
     p.add_argument("--batch-size", type=int, default=128)
     p.add_argument("--logreg", action="store_true", help="time the convex track instead")
-    p.add_argument("--l2", type=float, default=1e-3)
+    p.add_argument("--l2", type=float, default=1.0)
     args = p.parse_args(argv)
 
     if args.dataset == "synthetic":

@@ -1,11 +1,11 @@
 # E1 (MVP, weeks 2-4): original vs retrained on random 1% forget sets, seeds 0-2.
 # Fine-tuning and NegGrad+ are added to `methods` in week 3, once implemented.
-# Set model.epochs to the value fixed at gate G0 before running.
+# model.epochs fixed at G0 (decision 0004).
 experiment: e1_mvp
 dataset: fashion_mnist
 data_root: data
 splits: splits/v1.json
-model: {arch: cnn_small, epochs: 25, lr: 0.05, batch_size: 128, weight_decay: 5.0e-4}
+model: {arch: cnn_small, epochs: 20, lr: 0.05, batch_size: 128, weight_decay: 5.0e-4}
 forget: {type: random, fraction: 0.01}
 methods:
   - {name: original}

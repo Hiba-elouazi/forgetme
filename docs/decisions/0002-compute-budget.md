@@ -1,12 +1,12 @@
 # 0002: Compute budget (gate G0)
 
-Status: open until both laptops are measured.
+Status: Hiba measured 24 Oct; open until Nourhane's laptop is measured.
 
 Paste the line printed by `python -m forgetme.timing --epochs 2 --threads <n>`:
 
 | Laptop | CPU | Threads | Seconds per 50k epoch | Projected CPU-hours | G0 decision |
 | --- | --- | --- | --- | --- | --- |
-| Hiba | | | | | |
+| Hiba (24 Oct) | see `results/e0_timing.jsonl` | 4 | 54.6 | 37.9 at 25 epochs, about 30 at 20 | keep the planned sizes |
 | Nourhane | | | | | |
 | Reference: cloud container, 24 Oct | Xeon @ 2.10 GHz, 4 cores | 4 | 10.7 | 7.4 | keep the planned sizes |
 
@@ -67,7 +67,16 @@ accuracy is flat, so the choice changes memorization, not generalization.
 
 ## Fixed at G0
 
-- Epoch count for every original and retrained model: ____ (training accuracy ≥ 99.5%)
-- Thread count for experiments: ____
-- Laptop used for all timing numbers in the report: ____
-- Logistic-regression l2 (also in docs/protocol.md): ____
+- Epoch count for every original and retrained model: **20** (decision 0004)
+- Thread count for experiments: **4**
+- Laptop used for all timing numbers in the report: **Hiba's** (provisional: if
+  Nourhane's is faster, the faster one runs the grid, but every reported second
+  still comes from one machine)
+- Logistic-regression l2 (also in docs/protocol.md): **1.0** (decision 0004)
+
+Hiba's laptop on the convex track (l2 = 1e-3): gradient norm 2.6e-10, train accuracy
+0.8569, fit 199 s, one Hessian 11.2 s.
+
+Hiba's laptop is 54.6 s per epoch, close to the 60 s line. If Nourhane's is above 60 s,
+the rule applies to the plan, not to a laptop: keep the sizes only if the faster laptop
+can carry the extra runs within the schedule; otherwise cut to v2 splits.

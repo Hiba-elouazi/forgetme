@@ -35,10 +35,10 @@ terminal only needs the `source` line. If `python -m venv` fails on Ubuntu, run
 python -m forgetme.timing --epochs 2 --threads 4
 
 # 2. Convex track: the logistic-regression fit must reach a gradient norm below 1e-8.
-python -m forgetme.timing --logreg --l2 1e-3 --threads 4
+python -m forgetme.timing --logreg --threads 4
 
 # 3. Record the printed lines in docs/decisions/0002-compute-budget.md and apply the rule.
-# 4. Set model.epochs in configs/e1_mvp.yaml to the value fixed at G0, then start E1:
+# 4. Start E1 (epochs fixed at 20 in decision 0004):
 python -m forgetme.runner configs/e1_mvp.yaml
 ```
 

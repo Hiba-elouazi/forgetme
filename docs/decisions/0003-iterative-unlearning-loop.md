@@ -1,6 +1,7 @@
 # 0003: The iterative unlearning loop and its budget
 
-Status: proposed (week 2). Signed off by: Hiba ☐ Nourhane ☐
+Status: accepted (24 Oct). Signed off by: Hiba ☑ Nourhane ☑ (both asked for the
+recommended option; recorded at Hiba's request)
 
 ## Decision
 
