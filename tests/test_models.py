@@ -72,3 +72,16 @@ def test_logreg_fit_reaches_exact_optimum(tiny):
     model = LogReg()
     gnorm = fit(model, z, y, l2=1e-2)
     assert gnorm < 1e-8
+
+
+def test_logreg_newton_is_damped_far_from_optimum(tiny):
+    """Small l2 on Fashion-MNIST left L-BFGS far off and full Newton steps diverged."""
+    z, y = _small_problem(tiny)
+    theta = torch.randn(10, z.shape[1], dtype=torch.float64,
+                        generator=torch.Generator().manual_seed(0))
+    step = torch.linalg.solve(hessian(theta, z, 1e-3),
+                              gradient(theta, z, y, 1e-3).flatten()).view_as(theta)
+    assert objective(theta - step, z, y, 1e-3) > objective(theta, z, y, 1e-3)  # overshoots
+    model = LogReg()
+    model.theta.data.copy_(theta)
+    assert fit(model, z, y, l2=1e-3, lbfgs_iter=0) < 1e-8

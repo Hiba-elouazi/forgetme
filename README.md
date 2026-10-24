@@ -25,8 +25,11 @@ python -m forgetme.runner configs/smoke.yaml                # end to end, about 
 #    Run on BOTH laptops with the thread count you will use for experiments.
 python -m forgetme.timing --epochs 2 --threads 4
 
-# 2. Record both printed lines in docs/decisions/0002-compute-budget.md and apply the rule.
-# 3. Set model.epochs in configs/e1_mvp.yaml to the value fixed at G0, then start E1:
+# 2. Convex track: the logistic-regression fit must reach a gradient norm below 1e-8.
+python -m forgetme.timing --logreg --l2 1e-3 --threads 4
+
+# 3. Record the printed lines in docs/decisions/0002-compute-budget.md and apply the rule.
+# 4. Set model.epochs in configs/e1_mvp.yaml to the value fixed at G0, then start E1:
 python -m forgetme.runner configs/e1_mvp.yaml
 ```
 
@@ -58,7 +61,7 @@ it; regenerate with `python -m forgetme.data.splits` only to check it, and creat
 | Frozen splits v1; H_cal-only normalization | Week 2: noise-floor retrains, confidence and entropy attacks |
 | Random, dev and whole-class forget sets | Week 3: fine-tuning, NegGrad+, Newton removal |
 | CNN (421,642 parameters), seeded and bit-reproducible training | Week 5: SCRUB, SCRUB+R, difficulty proxy, atypical sets |
-| Logistic regression with exact Hessian and an L-BFGS + Newton fit | Weeks 5–6: ensemble tests (E4) |
+| Logistic regression with exact Hessian and an L-BFGS + damped Newton fit | Weeks 5–6: ensemble tests (E4) |
 | Original and retrained-oracle runs with caching | Weeks 6–7: MRS indicator and controller |
 | Loss-threshold membership AUC with bootstrap interval | Weeks 9–10: thin Streamlit demo |
 

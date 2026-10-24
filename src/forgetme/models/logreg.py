@@ -70,30 +70,44 @@ def hessian(theta: torch.Tensor, z: torch.Tensor, l2: float, chunk: int = 4096) 
 
 
 def fit(model: LogReg, z: torch.Tensor, y: torch.Tensor, l2: float, tol: float = 1e-8,
-        max_newton: int = 25) -> float:
-    """Fit to the unique optimum: L-BFGS warm start, then Newton polishing.
+        max_newton: int = 50, lbfgs_iter: int = 500) -> float:
+    """Fit to the unique optimum: L-BFGS warm start, then damped Newton polishing.
 
-    Returns the final gradient norm, which must be below `tol` for the retrained
-    model to count as the exact oracle (gate in week 1).
+    With a small l2 the problem is ill-conditioned: L-BFGS stops well short of the
+    optimum and a full Newton step from there overshoots and diverges (seen on
+    Fashion-MNIST at l2 = 1e-3). Backtracking on the objective keeps every Newton step
+    a descent step; near the optimum the full step is accepted and convergence is
+    quadratic. Returns the final gradient norm, which must be below `tol` for the
+    retrained model to count as the exact oracle (gate in week 1).
     """
     theta = model.theta
-    opt = torch.optim.LBFGS([theta], lr=1.0, max_iter=500, tolerance_grad=1e-12,
-                            tolerance_change=1e-14, history_size=20,
-                            line_search_fn="strong_wolfe")
+    if lbfgs_iter > 0:
+        opt = torch.optim.LBFGS([theta], lr=1.0, max_iter=lbfgs_iter, tolerance_grad=1e-12,
+                                tolerance_change=1e-14, history_size=20,
+                                line_search_fn="strong_wolfe")
 
-    def closure():
-        opt.zero_grad()
-        loss = objective(theta, z, y, l2)
-        loss.backward()
-        return loss
+        def closure():
+            opt.zero_grad()
+            loss = objective(theta, z, y, l2)
+            loss.backward()
+            return loss
 
-    opt.step(closure)
+        opt.step(closure)
     with torch.no_grad():
+        f = float(objective(theta, z, y, l2))
         for _ in range(max_newton):
             g = gradient(theta, z, y, l2)
             gnorm = float(g.norm())
             if gnorm < tol:
                 return gnorm
-            step = torch.linalg.solve(hessian(theta, z, l2), g.flatten())
-            theta -= step.view_as(theta)
+            step = torch.linalg.solve(hessian(theta, z, l2), g.flatten()).view_as(theta)
+            decrement = float((g * step).sum())  # g^T H^-1 g > 0
+            t = 1.0
+            while True:  # Armijo backtracking; the slack absorbs float64 rounding in f
+                f_new = float(objective(theta - t * step, z, y, l2))
+                if f_new <= f - 1e-4 * t * decrement + 1e-12 * abs(f) or t < 1e-8:
+                    break
+                t *= 0.5
+            theta -= t * step
+            f = f_new
         return float(gradient(theta, z, y, l2).norm())
