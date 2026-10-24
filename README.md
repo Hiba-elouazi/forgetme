@@ -18,6 +18,15 @@ pytest                                                      # about 10 seconds, 
 python -m forgetme.runner configs/smoke.yaml                # end to end, about 15 seconds
 ```
 
+### If `python -m forgetme...` says `No module named 'forgetme'`
+
+The package is not installed in the Python you are running. Activate the environment
+(`source .venv/bin/activate`; the prompt then starts with `(.venv)`) and run
+`pip install -e ".[dev]"` inside it. Do this once per clone; after that, every new
+terminal only needs the `source` line. If `python -m venv` fails on Ubuntu, run
+`sudo apt install python3-venv` first; if `pip install` says
+`externally-managed-environment`, you are outside the environment.
+
 ## Week 1 (gate G0)
 
 ```bash
@@ -60,7 +69,8 @@ it; regenerate with `python -m forgetme.data.splits` only to check it, and creat
 | --- | --- |
 | Frozen splits v1; H_cal-only normalization | Weeks 2–3: similarity metrics (KS, agreement, JS) with noise floor; more attacks |
 | Random, dev and whole-class forget sets | Weeks 3–4: dev tuning (needs the KS metric), E1 with unlearners |
-| Fine-tuning, NegGrad+ (shared checkpointed loop); Newton removal with convex metrics | |
+| Fine-tuning, NegGrad+, SCRUB (shared checkpointed loop); Newton removal with convex metrics | Weeks 6–7: MRS indicator (N8), then E5 |
+| MRS controller (section 7.3 rules), offline replay, E5 arms incl. SCRUB+R | |
 | CNN (421,642 parameters), seeded and bit-reproducible training | Week 5: SCRUB, SCRUB+R, difficulty proxy, atypical sets |
 | Logistic regression with exact Hessian and an L-BFGS + damped Newton fit | Weeks 5–6: ensemble tests (E4) |
 | Original and retrained-oracle runs with caching | Weeks 6–7: MRS indicator and controller |

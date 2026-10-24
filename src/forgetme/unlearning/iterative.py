@@ -8,7 +8,8 @@ CONTINUE / STOP / REWIND, and count every pass.
 Checkpoint i (0-based) holds the model after `(i + 1) * check_every` steps, plus the
 passes spent so far, so every stopping arm of E5 can be replayed from one run and
 charged only the compute up to its stop. A monitor that runs forward passes per check
-declares them as `monitor.check_cost` (examples per check); they are charged as 1/3.
+declares them as `monitor.check_cost` (examples scored at the latest check, read after
+each `update`); they are charged as 1/3.
 """
 
 from __future__ import annotations
@@ -66,6 +67,9 @@ class IterativeUnlearner:
         self.batch_size, self.threads = batch_size, threads
         self.checkpoint_dir = Path(checkpoint_dir) if checkpoint_dir else None
 
+    def begin(self, req: UnlearnRequest, model: nn.Module) -> None:
+        """Called once before the first step, e.g. to freeze a teacher copy."""
+
     def step(self, model: nn.Module, opt: torch.optim.Optimizer, retain: BatchStream,
              forget: BatchStream, cost: CostRecord) -> None:
         raise NotImplementedError
@@ -82,7 +86,7 @@ class IterativeUnlearner:
         retain = BatchStream(req.retain, self.batch_size, gen)
         forget = BatchStream(req.forget, self.batch_size, gen)
         folder = self.checkpoint_dir or Path(tempfile.mkdtemp(prefix=f"{self.name}-"))
-        check_cost = float(getattr(monitor, "check_cost", 0))
+        self.begin(req, model)
         cost, checkpoints, stopped_by = CostRecord(), [], "budget"
         k = max(1, req.budget.check_every)
         with measure(cost):
@@ -97,8 +101,9 @@ class IterativeUnlearner:
                 model.eval()
                 decision = monitor.update(model, step)
                 model.train()
+                check_cost = int(getattr(monitor, "check_cost", 0))  # read after update
                 if check_cost:
-                    cost.add_forward(int(check_cost), "monitor")
+                    cost.add_forward(check_cost, "monitor")
                 if decision.action is Action.CONTINUE:
                     continue
                 if decision.action is Action.REWIND:

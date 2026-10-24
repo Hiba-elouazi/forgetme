@@ -15,6 +15,7 @@ from forgetme.unlearning.finetune import FineTune
 from forgetme.unlearning.iterative import load_checkpoint
 from forgetme.unlearning.neggrad import NegGradPlus
 from forgetme.unlearning.newton_lr import NewtonRemoval, newton_removal
+from forgetme.unlearning.scrub import Scrub
 
 
 @pytest.fixture(scope="module")
@@ -42,7 +43,7 @@ def _mean_loss(model, data):
     return float(per_example_loss(model, data).mean())
 
 
-@pytest.mark.parametrize("cls", [FineTune, NegGradPlus])
+@pytest.mark.parametrize("cls", [FineTune, NegGradPlus, Scrub])
 def test_input_model_never_modified_and_runs_are_deterministic(setup, cls, tmp_path):
     before = _weights(setup["original"])
     a = cls(batch_size=64, threads=1, checkpoint_dir=tmp_path / "a").unlearn(_request(setup, 12))
@@ -81,6 +82,19 @@ def test_neggrad_plus_raises_forget_loss_and_keeps_retain_accuracy(setup, tmp_pa
                       checkpoint_dir=tmp_path).unlearn(_request(setup, 20))
     assert _mean_loss(res.model, setup["forget"]) > 1.5 * _mean_loss(original, setup["forget"])
     assert accuracy(res.model, setup["retain"]) >= accuracy(original, setup["retain"]) - 0.01
+
+
+def test_scrub_raises_forget_loss_and_counts_teacher_passes(setup, tmp_path):
+    original, bs = setup["original"], 64
+    steps_per_epoch = -(-len(setup["retain"]) // bs)
+    res = Scrub(max_epochs=3, lr=1e-2, batch_size=bs, threads=1,
+                checkpoint_dir=tmp_path).unlearn(_request(setup, 5 * steps_per_epoch, 8))
+    assert _mean_loss(res.model, setup["forget"]) > 1.5 * _mean_loss(original, setup["forget"])
+    assert accuracy(res.model, setup["retain"]) >= accuracy(original, setup["retain"]) - 0.01
+    n_f, n_retain_seen = len(setup["forget"]), 5 * steps_per_epoch * bs
+    assert res.cost.breakdown["forget"] == 3 * n_f  # one forget pass in each of 3 epochs
+    assert res.cost.breakdown["teacher_forget"] == pytest.approx(3 * n_f / 3)
+    assert res.cost.breakdown["teacher_retain"] == pytest.approx(n_retain_seen / 3)
 
 
 class ScriptedMonitor:

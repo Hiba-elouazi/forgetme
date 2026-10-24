@@ -40,6 +40,7 @@ from forgetme.unlearning.finetune import FineTune
 from forgetme.unlearning.neggrad import NegGradPlus
 from forgetme.unlearning.newton_lr import NewtonRemoval
 from forgetme.unlearning.retrain import Retrain
+from forgetme.unlearning.scrub import Scrub
 
 CODE_VERSION = "0.2.0"  # bump when a change invalidates cached models (0.2.0: synthetic data, exact logreg)
 
@@ -101,7 +102,7 @@ def _train_or_load(cache: ModelCache, spec: dict[str, Any], model_cfg: ModelConf
     return model, cost
 
 
-ITERATIVE = {"finetune": FineTune, "neggrad_plus": NegGradPlus}
+ITERATIVE = {"finetune": FineTune, "neggrad_plus": NegGradPlus, "scrub": Scrub}
 
 
 def budget_for(cfg: ExperimentConfig, params: dict[str, Any], n_retain: int) -> Budget:
