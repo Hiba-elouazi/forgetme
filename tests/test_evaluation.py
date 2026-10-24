@@ -1,0 +1,26 @@
+import numpy as np
+
+from forgetme.evaluation import mia
+
+
+def test_auc_extremes_and_ties(rng):
+    assert mia.auc(np.array([2.0, 3.0]), np.array([0.0, 1.0])) == 1.0
+    assert mia.auc(np.array([0.0, 1.0]), np.array([2.0, 3.0])) == 0.0
+    assert mia.auc(np.ones(5), np.ones(7)) == 0.5
+
+
+def test_auc_matches_pairwise_definition(rng):
+    m, n = rng.normal(0.3, 1, 200), rng.normal(0, 1, 300)
+    pairwise = (m[:, None] > n[None, :]).mean() + 0.5 * (m[:, None] == n[None, :]).mean()
+    assert abs(mia.auc(m, n) - pairwise) < 1e-12
+
+
+def test_identical_distributions_give_auc_near_half(rng):
+    a, lo, hi = mia.bootstrap_auc(rng.normal(size=500), rng.normal(size=5000), n_boot=200)
+    assert lo < 0.5 < hi and abs(a - 0.5) < 0.05
+
+
+def test_tpr_at_fpr(rng):
+    non = rng.normal(size=5000)
+    assert mia.tpr_at_fpr(non + 10, non) == 1.0
+    assert abs(mia.tpr_at_fpr(rng.normal(size=5000), non) - 0.01) < 0.01

@@ -1,0 +1,15 @@
+# End-to-end smoke run on synthetic data: no download, about a minute on a laptop.
+# CI runs this on every pull request; run it locally every Friday on both laptops.
+experiment: smoke
+dataset: synthetic
+synthetic: {n_train: 3000, n_test: 600, seed: 7}
+splits: null              # synthetic data builds its splits in memory
+model: {arch: cnn_small, epochs: 3, lr: 0.05, batch_size: 128, weight_decay: 5.0e-4}
+forget: {type: random, fraction: 0.05}
+methods:
+  - {name: original}      # no unlearning: the upper bound on leakage
+  - {name: retrain}       # the oracle: fresh seed, retained data only
+seeds: [0]
+threads: 2
+results_dir: results
+artifacts_dir: artifacts

@@ -1,0 +1,38 @@
+# Experimental protocol (draft; freeze at the end of week 4)
+
+Anything added after the freeze is labelled exploratory. Section numbers refer to the
+project proposal.
+
+## Data (6.1)
+Fashion-MNIST, frozen splits `splits/v1.json`: D_train 50,000; H_cal 5,000; H_eval
+5,000; test 10,000; pool P 20,000 ⊂ D_train. Normalization from H_cal only.
+
+## Models (6.2)
+- CNN, 421,642 parameters, padding 1, SGD momentum 0.9, batch 128, weight decay 5e-4,
+  cosine schedule, no augmentation. Epoch count fixed at G0: ____.
+- Logistic regression on 14×14 pooled images plus bias input, summed loss, L2 = ____
+  on all parameters, fit to gradient norm < 1e-8.
+- Retrained models: fresh seed `derive_seed(seed, "retrain")`.
+
+## Forget sets (6.3)
+Random and atypical at 1%, 5%, 10%; whole class (sanity); dev (random 1%, tuning only).
+
+## Primary metric (6.4)
+Kolmogorov–Smirnov distance between the forget-set loss distributions of the unlearned
+and retrained models. Used for dev tuning, the oracle-chosen stopping point and the
+MRS success criterion.
+
+## Secondary metrics (6.5)
+Forget and test accuracy; loss-threshold membership AUC and TPR at 1% FPR (forget vs
+H_eval; retained sample vs H_eval); prediction agreement, Jensen–Shannon divergence;
+KLoM-lite and the likelihood-ratio test (E4); cost in passes, seconds, peak memory.
+
+## Statistics (6.6)
+Example-bootstrap intervals within runs; all seeds plotted; no significance tests on 3
+seeds; noise-floor retrain for every E2 cell.
+
+## Hypotheses (section 2, RQ1–RQ7)
+Copy the hypothesis column here verbatim at the freeze, then do not edit it.
+
+## MRS (7.3)
+K = ____ steps between checks; ε = ____; δ_M = ____; hard cap = 2 × dev budget.

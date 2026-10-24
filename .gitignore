@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Data and models: never committed (content-addressed, rebuilt from configs)
+data/
+artifacts/
+
+# Results: per-run JSONL logs are local; the tracked summary lives in results/summary/
+results/*.jsonl
+results/figures/*.png
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/

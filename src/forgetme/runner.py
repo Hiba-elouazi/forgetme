@@ -1,0 +1,174 @@
+"""Experiment runner. Owner: Nourhane (N3).
+
+    python -m forgetme.runner configs/smoke.yaml
+
+Expands the config over seeds and methods, reuses cached models, skips runs whose
+result row already exists (so a killed run resumes), and appends one JSON row per run
+to results/<experiment>.jsonl with the commit, config hash, seed and environment.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+from forgetme.config import ExperimentConfig, ModelConfig, config_hash, load_config, stable_hash
+from forgetme.data.datasets import (
+    ArrayDataset,
+    RawData,
+    load_fashion_mnist,
+    make_synthetic,
+    normalization_stats,
+    to_dataset,
+)
+from forgetme.data.forget_sets import dev_forget, random_forget, whole_class_forget
+from forgetme.data.splits import Splits, load_splits, proportional_splits
+from forgetme.evaluation.cost import CostRecord, environment
+from forgetme.evaluation.suite import evaluate
+from forgetme.models import build_model
+from forgetme.models.cache import ModelCache
+from forgetme.models.train import init_and_train
+from forgetme.unlearning.retrain import Retrain
+
+CODE_VERSION = "0.1.0"  # bump when a change invalidates cached models
+
+
+def git_commit() -> str:
+    try:
+        sha = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True,
+                             check=True).stdout.strip()
+        dirty = subprocess.run(["git", "status", "--porcelain"], capture_output=True,
+                               text=True, check=True).stdout.strip()
+        return sha + ("-dirty" if dirty else "")
+    except (OSError, subprocess.CalledProcessError):
+        return "unknown"
+
+
+def load_data(cfg: ExperimentConfig) -> tuple[RawData, Splits]:
+    if cfg.dataset == "synthetic":
+        s = cfg.synthetic
+        raw = make_synthetic(s.n_train, s.n_test, s.seed)
+        return raw, proportional_splits(s.n_train, s.n_test, seed=s.seed)
+    if cfg.dataset == "fashion_mnist":
+        if not cfg.splits:
+            raise ValueError("fashion_mnist needs a frozen splits file")
+        return load_fashion_mnist(cfg.data_root), load_splits(cfg.splits)
+    raise ValueError(f"Unknown dataset: {cfg.dataset}")
+
+
+def make_forget_ids(cfg: ExperimentConfig, raw: RawData, splits: Splits, seed: int) -> np.ndarray:
+    f = cfg.forget
+    dev = dev_forget(splits.train)
+    if f.type == "random":
+        return random_forget(splits.train, f.fraction, seed, exclude=dev)
+    if f.type == "dev":
+        return dev
+    if f.type == "whole_class":
+        return whole_class_forget(splits.train, raw.y_train, int(f.cls or 0))
+    raise NotImplementedError(f"Forget type {f.type!r} is not implemented yet")
+
+
+def _spec(cfg: ExperimentConfig, splits: Splits, role: str, seed: int,
+          forget_ids: np.ndarray | None = None) -> dict[str, Any]:
+    spec = {"role": role, "dataset": cfg.dataset, "synthetic": vars(cfg.synthetic),
+            "model": vars(cfg.model), "seed": seed, "splits": splits.sha256(),
+            "code": CODE_VERSION}
+    if forget_ids is not None:
+        spec["forget"] = stable_hash(forget_ids.tolist())
+    return spec
+
+
+def _train_or_load(cache: ModelCache, spec: dict[str, Any], model_cfg: ModelConfig,
+                   train_fn) -> tuple[Any, CostRecord]:
+    key = cache.key(spec)
+    if cache.has(key):
+        model, meta = cache.load(key, build_model(model_cfg.arch))
+        cost = CostRecord(**{k: v for k, v in meta["cost"].items()})
+        return model, cost
+    model, cost = train_fn()
+    cache.save(key, model, {"spec": spec, "cost": cost.to_dict()})
+    return model, cost
+
+
+def _done_ids(path: Path) -> set[str]:
+    if not path.exists():
+        return set()
+    return {json.loads(line)["run_id"] for line in path.read_text().splitlines() if line}
+
+
+def run(cfg: ExperimentConfig) -> Path:
+    raw, splits = load_data(cfg)
+    mean, std = normalization_stats(raw.x_train[splits.h_cal])  # H_cal only
+    results = Path(cfg.results_dir) / f"{cfg.experiment}.jsonl"
+    results.parent.mkdir(parents=True, exist_ok=True)
+    done = _done_ids(results)
+    cache = ModelCache(Path(cfg.artifacts_dir) / "models")
+    chash, commit, env = config_hash(cfg), git_commit(), environment()
+
+    def ds(ids: np.ndarray) -> ArrayDataset:
+        return to_dataset(raw.x_train, raw.y_train, ids, mean, std)
+
+    for seed in cfg.seeds:
+        forget_ids = make_forget_ids(cfg, raw, splits, seed)
+        retain_ids = np.setdiff1d(splits.train, forget_ids)
+        train_ds, retain_ds, forget_ds = ds(splits.train), ds(retain_ids), ds(forget_ids)
+        eval_data = {"retain": retain_ds, "forget": forget_ds, "h_eval": ds(splits.h_eval),
+                     "test": to_dataset(raw.x_test, raw.y_test, splits.test, mean, std)}
+
+        def train_original(seed=seed, train_ds=train_ds):
+            r = init_and_train(cfg.model.arch, train_ds, cfg.model, seed, cfg.threads)
+            return r.model, r.cost
+
+        original, original_cost = _train_or_load(
+            cache, _spec(cfg, splits, "original", seed), cfg.model, train_original)
+
+        for method in cfg.methods:
+            run_id = stable_hash({"config": chash, "seed": seed, "method": method.name,
+                                  "params": method.params})
+            if run_id in done:
+                print(f"skip  {method.name:<10} seed={seed} (already in {results})")
+                continue
+            if method.name == "original":
+                model, cost = original, original_cost
+            elif method.name in ("retrain", "retrain_noise_floor"):
+                variant = "oracle" if method.name == "retrain" else "noise-floor"
+                oracle = Retrain(cfg.model, cfg.threads, variant)
+
+                def train_retrain(oracle=oracle, seed=seed, retain_ds=retain_ds):
+                    r = init_and_train(cfg.model.arch, retain_ds, cfg.model,
+                                       oracle.seed_for(seed), cfg.threads)
+                    return r.model, r.cost
+
+                model, cost = _train_or_load(
+                    cache, _spec(cfg, splits, f"retrain-{variant}", seed, forget_ids),
+                    cfg.model, train_retrain)
+            else:
+                raise NotImplementedError(f"Method {method.name!r} arrives in week 3 or 5")
+
+            row = {"run_id": run_id, "experiment": cfg.experiment, "method": method.name,
+                   "params": method.params, "seed": seed, "config_hash": chash,
+                   "git_commit": commit, "splits": splits.version, "n_forget": len(forget_ids),
+                   "normalization": {"mean": mean, "std": std}, "env": env,
+                   **evaluate(model, eval_data, cost=cost)}
+            with results.open("a", encoding="utf-8") as f:
+                f.write(json.dumps(row) + "\n")
+            print(f"done  {method.name:<10} seed={seed} acc_test={row['acc_test']:.3f} "
+                  f"acc_forget={row['acc_forget']:.3f} "
+                  f"mia_auc_forget={row['mia_auc_forget']:.3f}")
+    return results
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("config")
+    args = parser.parse_args(argv)
+    print(f"results -> {run(load_config(args.config))}")
+
+
+if __name__ == "__main__":
+    main()
