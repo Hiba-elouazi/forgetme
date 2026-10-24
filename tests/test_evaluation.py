@@ -24,3 +24,14 @@ def test_tpr_at_fpr(rng):
     non = rng.normal(size=5000)
     assert mia.tpr_at_fpr(non + 10, non) == 1.0
     assert abs(mia.tpr_at_fpr(rng.normal(size=5000), non) - 0.01) < 0.01
+
+
+def test_tail_share_and_paired_bootstrap(rng):
+    from forgetme.reporting.gate_g1 import bootstrap, tail_share
+
+    ref = rng.normal(size=5000)
+    assert abs(tail_share(rng.normal(size=5000), ref) - 0.1) < 0.02
+    assert tail_share(ref - 10, ref) == 0.0
+    a = rng.normal(size=300)
+    lo, hi = bootstrap(lambda f, r: float(f[0].mean() - f[1].mean()), [a, a], [ref], n_boot=200)
+    assert lo == hi == 0.0  # paired: the same indices for both arrays
