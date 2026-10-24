@@ -24,7 +24,22 @@ container:
 | 1e-2 | 1.3e-10 | 0.8566 | 61 | |
 | 1 | 9.6e-11 | 0.8557 | 20 | |
 
-All three pass the 1e-8 bar. Before 24 Oct the fit used undamped Newton steps after
+All three pass the 1e-8 bar.
+
+## Newton removal on Fashion-MNIST (H3 acceptance, random 1% = 500 examples, seed 0)
+
+| l2 | Retained gradient norm, original -> Newton | Reduction | Distance to retrain / original's | Request | One-off Hessian |
+| --- | --- | --- | --- | --- | --- |
+| 1e-3 | 119 -> 7.05 | 17x | 0.096 | 0.2 s, 4.7 GFLOP | 3.3 s, 213 GFLOP |
+| 1e-2 | 119 -> 6.97 | 17x | 0.068 | 0.1 s | 3.4 s |
+| 1 | 120 -> 5.34 | 23x | 0.028 | 0.1 s | 3.3 s |
+
+The proposal's provisional threshold (at least 100x) is not met at any l2; on
+synthetic data, removing a single example gives 280-520x, so the step behaves as a
+second-order method should and the shortfall reflects how far 500 deletions move the
+optimum. To decide at G2: keep 100x and report the miss, or restate the criterion as
+"closes at least 90% of the original-to-retrain distance" (met at every l2 above).
+ Before 24 Oct the fit used undamped Newton steps after
 L-BFGS; at l2 = 1e-3 and 1e-2, L-BFGS stopped at its 500-iteration cap with gradient
 norm about 100 and the full Newton steps diverged (gradient norm 3.7e5, train accuracy
 0.42). Newton steps now backtrack on the objective. The l2 value itself is still open:
@@ -36,6 +51,19 @@ Newton removal and for any Guo et al. certificate.
 - At most 60 s per epoch: keep D_train 50,000 and pool 20,000.
 - Above 60 s: cut D_train to 30,000 and the pool to 12,000 (new splits version v2).
 - Above 120 s: also cut E4 to 8 models per side and drop the 10% atypical cell.
+
+## Epoch count (measured 24 Oct, reference container, seed 0, full D_train)
+
+| Epochs | Training accuracy | H_cal accuracy | Final training loss |
+| --- | --- | --- | --- |
+| 15 | 0.9903 (below 0.995) | 0.9298 | 0.041 |
+| 20 | 0.9975 | 0.9266 | 0.019 |
+| 25 | 0.9995 | 0.9302 | 0.011 |
+| 30 | 0.9999 | 0.9286 | 0.008 |
+
+The cosine schedule spans the whole run, so each row is a separate run. 20 is the
+smallest count that passes; 25 passes with more margin for seeds 1 and 2. H_cal
+accuracy is flat, so the choice changes memorization, not generalization.
 
 ## Fixed at G0
 
