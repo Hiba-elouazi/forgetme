@@ -56,10 +56,11 @@ it; regenerate with `python -m forgetme.data.splits` only to check it, and creat
 
 ## What exists today and what comes next
 
-| Ready now (week 1) | Coming |
+| Ready now | Coming |
 | --- | --- |
-| Frozen splits v1; H_cal-only normalization | Week 2: noise-floor retrains, confidence and entropy attacks |
-| Random, dev and whole-class forget sets | Week 3: fine-tuning, NegGrad+, Newton removal |
+| Frozen splits v1; H_cal-only normalization | Weeks 2–3: similarity metrics (KS, agreement, JS) with noise floor; more attacks |
+| Random, dev and whole-class forget sets | Weeks 3–4: dev tuning (needs the KS metric), E1 with unlearners |
+| Fine-tuning, NegGrad+ (shared checkpointed loop); Newton removal with convex metrics | |
 | CNN (421,642 parameters), seeded and bit-reproducible training | Week 5: SCRUB, SCRUB+R, difficulty proxy, atypical sets |
 | Logistic regression with exact Hessian and an L-BFGS + damped Newton fit | Weeks 5–6: ensemble tests (E4) |
 | Original and retrained-oracle runs with caching | Weeks 6–7: MRS indicator and controller |

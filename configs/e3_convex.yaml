@@ -1,0 +1,18 @@
+# E3 (convex track, MVP): logistic regression on 14x14 pooled images, random 1% forget
+# sets, seeds 0-2. Newton removal against the exact retrained optimum. The original and
+# retrained models are fit to gradient norm < 1e-8, so seeds only change the forget set.
+# Set model.l2 to the value fixed in docs/protocol.md before the frozen run.
+experiment: e3_convex
+dataset: fashion_mnist
+data_root: data
+splits: splits/v1.json
+model: {arch: logreg, l2: 1.0e-3}
+forget: {type: random, fraction: 0.01}
+methods:
+  - {name: original}
+  - {name: retrain}
+  - {name: newton}
+seeds: [0, 1, 2]
+threads: 4
+results_dir: results
+artifacts_dir: artifacts

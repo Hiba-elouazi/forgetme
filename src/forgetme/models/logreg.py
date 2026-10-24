@@ -69,6 +69,11 @@ def hessian(theta: torch.Tensor, z: torch.Tensor, l2: float, chunk: int = 4096) 
     return h + l2 * torch.eye(k_cls * d, dtype=torch.float64)
 
 
+def hessian_flops(n: int, k: int, d: int) -> float:
+    """FLOPs of `hessian`: K(K+1)/2 blocks Z^T diag(w) Z, 2 n d^2 each."""
+    return 2.0 * n * d * d * k * (k + 1) / 2
+
+
 def fit(model: LogReg, z: torch.Tensor, y: torch.Tensor, l2: float, tol: float = 1e-8,
         max_newton: int = 50, lbfgs_iter: int = 500) -> float:
     """Fit to the unique optimum: L-BFGS warm start, then damped Newton polishing.

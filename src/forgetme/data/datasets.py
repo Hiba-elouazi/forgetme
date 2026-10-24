@@ -108,14 +108,18 @@ def load_fashion_mnist(root: str | Path = "data") -> RawData:
 
 
 def make_synthetic(n_train: int = 3000, n_test: int = 600, seed: int = 7,
-                   n_classes: int = 10, noise: float = 60.0) -> RawData:
+                   n_classes: int = 10, spread: float = 40.0, noise: float = 60.0) -> RawData:
     """Fashion-MNIST-shaped synthetic data for tests and the smoke run.
 
-    Each class is a smooth random 28x28 prototype; examples add pixel noise and a small
-    random shift, so classes are learnable but individual examples can be memorized.
+    Class prototypes are blocky 28x28 patterns that deviate from one shared base by
+    `spread`; examples add pixel noise and a small random shift. Classes overlap, so a
+    small CNN fits its training set (about 99%) better than held-out data (about 94%)
+    and leaves a membership signal, as Fashion-MNIST does. Well-separated classes would
+    not: forgetting could then not be measured, even in tests.
     """
     rng = np.random.default_rng(seed)
-    coarse = rng.uniform(0, 255, size=(n_classes, 7, 7))
+    base = rng.uniform(0, 255, size=(7, 7))
+    coarse = np.clip(base + rng.normal(0, spread, size=(n_classes, 7, 7)), 0, 255)
     protos = np.kron(coarse, np.ones((4, 4)))  # (C, 28, 28) blocky prototypes
 
     def draw(n: int) -> tuple[np.ndarray, np.ndarray]:

@@ -34,3 +34,26 @@ def test_config_hash_is_stable(tmp_path):
     from forgetme.config import config_hash
 
     assert config_hash(_cfg(tmp_path)) == config_hash(_cfg(tmp_path))
+
+
+def test_runner_unlearners_and_convex_track(tmp_path):
+    base = {"dataset": "synthetic", "synthetic": {"n_train": 600, "n_test": 200, "seed": 3},
+            "splits": None, "forget": {"type": "random", "fraction": 0.05}, "seeds": [0],
+            "threads": 1, "results_dir": str(tmp_path / "results"),
+            "artifacts_dir": str(tmp_path / "artifacts")}
+    cnn = from_dict({**base, "experiment": "cnn", "model": {"epochs": 2, "batch_size": 64},
+                     "methods": [{"name": "finetune", "steps": 6, "check_every": 3},
+                                 {"name": "neggrad_plus", "epochs": 1, "beta": 0.8}]})
+    rows = [json.loads(line) for line in run(cnn).read_text().splitlines()]
+    assert [r["method"] for r in rows] == ["finetune", "neggrad_plus"]
+    assert rows[0]["max_steps"] == 6 and rows[0]["n_checkpoints"] == 2
+    assert rows[1]["max_steps"] == 8  # ceil(n_retain / 64) for n_retain = 475
+    assert all(r["stopped_by"] == "budget" and r["cost_passes"] > 0 for r in rows)
+
+    lr = from_dict({**base, "experiment": "convex", "model": {"arch": "logreg", "l2": 1.0},
+                    "methods": [{"name": "original"}, {"name": "retrain"}, {"name": "newton"}]})
+    rows = {r["method"]: r for r in map(json.loads, run(lr).read_text().splitlines())}
+    assert rows["retrain"]["convex_dist_to_retrain"] == 0.0
+    assert rows["original"]["convex_dist_vs_original"] == 1.0
+    assert rows["newton"]["convex_dist_vs_original"] < 0.1
+    assert rows["newton"]["cost_flops"] > 0 and rows["newton"]["cost_precompute_flops"] > 0

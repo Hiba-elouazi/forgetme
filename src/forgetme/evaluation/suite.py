@@ -39,7 +39,7 @@ def evaluate(model: nn.Module, data: Mapping[str, ArrayDataset],
         out.update(mia_auc_forget=a, mia_auc_forget_lo=lo, mia_auc_forget_hi=hi,
                    mia_tpr1_forget=mia.tpr_at_fpr(-losses["forget"], -losses["h_eval"]))
     if cost is not None:
-        out.update(cost_passes=cost.passes, cost_seconds=cost.seconds,
+        out.update(cost_passes=cost.passes, cost_flops=cost.flops, cost_seconds=cost.seconds,
                    cost_peak_rss_mb=cost.peak_rss_mb)
     return out
 

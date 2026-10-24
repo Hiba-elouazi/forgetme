@@ -37,7 +37,27 @@ def init_and_train(arch: str, data: ArrayDataset, cfg: ModelConfig, seed: int,
     from forgetme.models import build_model
 
     seed_everything(seed, threads)
+    if arch == "logreg":
+        return train_logreg(data, cfg)
     return train_sgd(build_model(arch), data, cfg, seed, threads)
+
+
+def train_logreg(data: ArrayDataset, cfg: ModelConfig, tol: float = 1e-8) -> TrainResult:
+    """Fit to the unique optimum, so originals and retrains need no seed (convex track)."""
+    from forgetme.models.logreg import LogReg, features, fit, hessian_flops
+
+    model, cost = LogReg(), CostRecord()
+    with measure(cost):
+        z = features(data.x)
+        gnorm = fit(model, z, data.y, cfg.l2, tol=tol)
+    if gnorm >= tol:
+        raise RuntimeError(f"logreg fit stopped at gradient norm {gnorm:.1e} >= {tol:g}")
+    k, d = model.theta.shape
+    cost.flops = hessian_flops(len(z), k, d)  # lower bound: one Newton polish step
+    model.eval()
+    with torch.no_grad():
+        loss = float(F.cross_entropy(model(z), data.y))
+    return TrainResult(model=model, cost=cost, final_train_loss=loss)
 
 
 def train_sgd(model: nn.Module, data: ArrayDataset, cfg: ModelConfig, seed: int,
