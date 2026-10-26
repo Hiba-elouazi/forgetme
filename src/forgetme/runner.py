@@ -31,7 +31,7 @@ from forgetme.data.forget_sets import dev_forget, random_forget, whole_class_for
 from forgetme.data.splits import Splits, load_splits, proportional_splits
 from forgetme.evaluation.convex import convex_metrics
 from forgetme.evaluation.cost import CostRecord, environment
-from forgetme.evaluation.suite import evaluate
+from forgetme.evaluation.suite import ReferenceModels, evaluate
 from forgetme.models import build_model
 from forgetme.models.cache import ModelCache
 from forgetme.models.train import init_and_train
@@ -194,11 +194,15 @@ def run(cfg: ExperimentConfig) -> Path:
                     newton.precompute(original, train_ds.x)  # once per original model
                 req = UnlearnRequest(original, forget_ds, retain_ds,
                                      budget_for(cfg, method.params, len(retain_ds)), seed)
-                res = unlearn(cfg, method.name, method.params, req,
-                              Path(cfg.artifacts_dir) / "checkpoints" / run_id, newton)
+                seconds = []
+                for _ in range(max(1, cfg.timing_repeats)):  # deterministic: same model
+                    res = unlearn(cfg, method.name, method.params, req,
+                                  Path(cfg.artifacts_dir) / "checkpoints" / run_id, newton)
+                    seconds.append(res.cost.seconds)
                 model, cost = res.model, res.cost
+                cost.seconds = float(np.median(seconds))
                 extra = {"stopped_by": res.stopped_by, "n_checkpoints": len(res.checkpoints),
-                         "max_steps": req.budget.max_steps}
+                         "max_steps": req.budget.max_steps, "seconds_all": seconds}
                 if method.name == "newton":
                     extra["cost_precompute_flops"] = newton.precompute_cost.flops
                     extra["cost_precompute_seconds"] = newton.precompute_cost.seconds
@@ -210,7 +214,8 @@ def run(cfg: ExperimentConfig) -> Path:
                    "params": method.params, "seed": seed, "config_hash": chash,
                    "git_commit": commit, "splits": splits.version, "n_forget": len(forget_ids),
                    "normalization": {"mean": mean, "std": std}, "env": env, **extra,
-                   **evaluate(model, eval_data, cost=cost)}
+                   **evaluate(model, eval_data, refs=ReferenceModels([retrained()[0]]),
+                              cost=cost)}
             with results.open("a", encoding="utf-8") as f:
                 f.write(json.dumps(row) + "\n")
             print(f"done  {method.name:<10} seed={seed} acc_test={row['acc_test']:.3f} "

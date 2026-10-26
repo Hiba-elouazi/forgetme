@@ -7,8 +7,12 @@ Paste the line printed by `python -m forgetme.timing --epochs 2 --threads <n>`:
 | Laptop | CPU | Threads | Seconds per 50k epoch | Projected CPU-hours | G0 decision |
 | --- | --- | --- | --- | --- | --- |
 | Hiba (24 Oct) | see `results/e0_timing.jsonl` | 4 | 54.6 | 37.9 at 25 epochs, about 30 at 20 | keep the planned sizes |
+| Hiba (26 Oct, rerun) | same laptop | 4 | 40.9 | 22.7 at 20 epochs | keep the planned sizes |
 | Nourhane | | | | | |
 | Reference: cloud container, 24 Oct | Xeon @ 2.10 GHz, 4 cores | 4 | 10.7 | 7.4 | keep the planned sizes |
+
+Hiba's two runs differ by 25% (54.6 vs 40.9 s), likely background load during the
+first one: reported seconds must be the median of three runs on an idle machine (H4).
 
 The reference row is not one of your laptops and does not decide G0; it shows what the
 command prints and gives a scale for comparison.

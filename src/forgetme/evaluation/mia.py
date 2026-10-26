@@ -37,3 +37,12 @@ def bootstrap_auc(member_scores: np.ndarray, nonmember_scores: np.ndarray,
     stats = [auc(rng.choice(m, len(m)), rng.choice(n, len(n))) for _ in range(n_boot)]
     lo, hi = np.percentile(stats, [2.5, 97.5])
     return auc(m, n), float(lo), float(hi)
+
+
+def tail_share(forget_loss: np.ndarray, ref_loss: np.ndarray, q: float = 0.9) -> float:
+    """Share of forget losses above the q-quantile of never-seen losses (decision 0005).
+
+    Equals 1 - q when forget and never-seen examples look alike; memorized forget sets
+    score well below it (E1: 0.012-0.016 against 0.10).
+    """
+    return float((np.asarray(forget_loss) > np.quantile(np.asarray(ref_loss), q)).mean())

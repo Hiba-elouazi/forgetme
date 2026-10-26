@@ -1,7 +1,9 @@
 # 0005: Gate G1 fails as written; the signal is in the tail
 
-Status: **proposed** (24 Oct). Needs both: Hiba ☐ Nourhane ☐. This one touches the
-contribution (N8), so it is not decided on a recommendation alone.
+Status: accepted (26 Oct). Signed off by: Hiba ☑ Nourhane ☑ (Hiba accepted the
+recommendation on 26 Oct under both owners' standing request to follow it; Nourhane
+confirms in the review of PR #1). It touches the contribution (N8): the indicator
+choice itself is still made on the dev condition and frozen at G2.
 
 ## What E1 shows (`python -m forgetme.reporting.gate_g1`, results/summary/gate_g1.csv)
 

@@ -31,10 +31,7 @@ from forgetme.models.cache import ModelCache
 from forgetme.runner import _spec, load_data, make_forget_ids
 
 TAIL_Q = 0.9
-
-
-def tail_share(forget_loss: np.ndarray, ref_loss: np.ndarray, q: float = TAIL_Q) -> float:
-    return float((forget_loss > np.quantile(ref_loss, q)).mean())
+tail_share = mia.tail_share
 
 
 def bootstrap(stat, forget: list[np.ndarray], ref: list[np.ndarray], n_boot: int = 2000,

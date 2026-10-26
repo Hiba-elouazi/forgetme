@@ -1,0 +1,189 @@
+"""The week-4 minimum viable result (proposal 10.1): one table, two figures. Owner: Hiba (H7).
+
+    python -m forgetme.reporting.mvp
+
+Reads results/e1_mvp.jsonl and results/e3_convex.jsonl and writes
+results/summary/mvp.md (tracked) and results/figures/mvp_forgetting.png and
+mvp_cost.png. Every seed is plotted; summaries are mean [min, max] over seeds.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+import numpy as np
+
+ORDER = ["original", "retrain", "finetune", "neggrad_plus", "scrub"]
+LABEL = {"original": "Original", "retrain": "Retrain (oracle)", "finetune": "Fine-tune",
+         "neggrad_plus": "NegGrad+", "scrub": "SCRUB"}
+# Reference palette (dataviz skill), light mode: first three categorical slots, which
+# validate all-pairs for scatter; grays for the two reference models; text tokens.
+SERIES = {"finetune": "#2a78d6", "neggrad_plus": "#eb6834", "scrub": "#1baf7a"}
+REFERENCE_GRAY, SURFACE = "#8a8984", "#fcfcfb"
+INK, INK_2, GRID = "#0b0b0b", "#52514e", "#e4e3df"
+TABLE_COLUMNS = [  # (row key, header, format)
+    ("acc_forget", "Forget acc", "{:.3f}"), ("acc_test", "Test acc", "{:.3f}"),
+    ("mia_auc_forget", "Loss AUC", "{:.3f}"), ("tail_forget", "Tail share", "{:.3f}"),
+    ("ks_forget_vs_retrain", "KS to retrain", "{:.3f}"),
+    ("cost_fraction", "Cost / retrain", "{:.1%}"), ("cost_seconds", "Seconds", "{:.0f}"),
+]
+
+
+def load(path: Path) -> list[dict]:
+    return [json.loads(line) for line in path.read_text().splitlines() if line] \
+        if path.exists() else []
+
+
+def with_cost_fraction(rows: list[dict]) -> list[dict]:
+    """Passes relative to retraining the same seed: hardware-independent cost."""
+    retrain = {r["seed"]: r["cost_passes"] for r in rows if r["method"] == "retrain"}
+    for r in rows:
+        if r["seed"] in retrain and r["method"] != "original":
+            r["cost_fraction"] = r["cost_passes"] / retrain[r["seed"]]
+    return rows
+
+
+def summarize(values: list[float], fmt: str) -> str:
+    if not values:
+        return "–"
+    v = np.asarray(values, dtype=float)
+    if len(v) == 1:
+        return fmt.format(v[0])
+    return f"{fmt.format(v.mean())} [{fmt.format(v.min())}, {fmt.format(v.max())}]"
+
+
+def table(rows: list[dict]) -> str:
+    methods = [m for m in ORDER if any(r["method"] == m for r in rows)]
+    head = "| Method | Seeds | " + " | ".join(h for _, h, _ in TABLE_COLUMNS) + " |"
+    lines = [head, "|" + " --- |" * (len(TABLE_COLUMNS) + 2)]
+    for m in methods:
+        rs = [r for r in rows if r["method"] == m]
+        cells = [summarize([r[k] for r in rs if k in r], fmt) for k, _, fmt in TABLE_COLUMNS]
+        lines.append(f"| {LABEL[m]} | {len(rs)} | " + " | ".join(cells) + " |")
+    return "\n".join(lines)
+
+
+def convex_table(rows: list[dict]) -> str:
+    by = {(r["method"], r["seed"]): r for r in rows}
+    lines = ["| Seed | Distance closed | Retained gradient drop | Newton request | Retrain |",
+             "| --- | --- | --- | --- | --- |"]
+    for seed in sorted({r["seed"] for r in rows}):
+        n, o, rt = by.get(("newton", seed)), by.get(("original", seed)), by.get(("retrain", seed))
+        if not (n and o and rt):
+            continue
+        drop = o["convex_retain_grad_norm"] / n["convex_retain_grad_norm"]
+        lines.append(f"| {seed} | {1 - n['convex_dist_vs_original']:.1%} | {drop:.1f}x | "
+                     f"{n['cost_seconds']:.2f} s | {rt['cost_seconds']:.1f} s |")
+    return "\n".join(lines)
+
+
+def _style(ax) -> None:
+    ax.set_facecolor(SURFACE)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    for side in ("left", "bottom"):
+        ax.spines[side].set_color(GRID)
+    ax.tick_params(colors=INK_2, labelsize=9)
+    ax.grid(axis="y", color=GRID, linewidth=0.8)
+    ax.set_axisbelow(True)
+
+
+def figure_forgetting(rows: list[dict], out: Path) -> None:
+    import matplotlib.pyplot as plt
+
+    panels = [("acc_forget", "Forget-set accuracy"),
+              ("tail_forget", "Tail share (forget losses above\nH_eval's 90th percentile)"),
+              ("ks_forget_vs_retrain", "KS distance to the retrained\nmodel's forget losses")]
+    methods = [m for m in ORDER if any(r["method"] == m for r in rows)]
+    fig, axes = plt.subplots(1, 3, figsize=(12, 3.8), facecolor=SURFACE)
+    for ax, (key, title) in zip(axes, panels, strict=True):
+        _style(ax)
+        target = [r[key] for r in rows if r["method"] == "retrain" and key in r]
+        if target:
+            ax.axhline(np.mean(target), color=REFERENCE_GRAY, linestyle="--", linewidth=1.2)
+            ax.annotate("retrain", (len(methods) - 0.5, np.mean(target)), color=INK_2,
+                        fontsize=8, ha="right", va="bottom")
+        for i, m in enumerate(methods):
+            vals = [r[key] for r in rows if r["method"] == m and key in r]
+            if not vals:
+                continue
+            jitter = np.linspace(-0.12, 0.12, len(vals)) if len(vals) > 1 else [0.0]
+            color = SERIES.get(m, REFERENCE_GRAY)
+            ax.scatter(i + np.asarray(jitter), vals, s=55, color=color, edgecolor=SURFACE,
+                       linewidth=1.5, zorder=3)
+            ax.hlines(np.mean(vals), i - 0.25, i + 0.25, color=INK, linewidth=2, zorder=4)
+        ax.set_xticks(range(len(methods)), [LABEL[m] for m in methods], rotation=20,
+                      ha="right", color=INK)
+        ax.set_title(title, fontsize=10, color=INK, loc="left")
+    fig.suptitle("Random 1% forget sets: each dot is one seed, the bar is the mean",
+                 fontsize=10, color=INK_2, x=0.01, ha="left")
+    fig.tight_layout()
+    fig.savefig(out, dpi=160, facecolor=SURFACE)
+    plt.close(fig)
+
+
+def figure_cost(rows: list[dict], out: Path) -> None:
+    import matplotlib.pyplot as plt
+
+    fig, ax = plt.subplots(figsize=(6.4, 4.2), facecolor=SURFACE)
+    _style(ax)
+    ax.grid(axis="x", color=GRID, linewidth=0.8)
+    for m in ("original", "retrain"):
+        rs = [r for r in rows if r["method"] == m and "ks_forget_vs_retrain" in r]
+        if rs:
+            x = [0.0 if m == "original" else 1.0] * len(rs)
+            ax.scatter(x, [r["ks_forget_vs_retrain"] for r in rs], s=55, color=REFERENCE_GRAY,
+                       edgecolor=SURFACE, linewidth=1.5, zorder=3)
+            ax.annotate(LABEL[m], (x[0], np.mean([r["ks_forget_vs_retrain"] for r in rs])),
+                        xytext=(6, 6), textcoords="offset points", color=INK_2, fontsize=8)
+    for m, color in SERIES.items():
+        rs = [r for r in rows if r["method"] == m and "cost_fraction" in r]
+        if not rs:
+            continue
+        xs, ys = [r["cost_fraction"] for r in rs], [r["ks_forget_vs_retrain"] for r in rs]
+        ax.scatter(xs, ys, s=55, color=color, edgecolor=SURFACE, linewidth=1.5, zorder=3,
+                   label=LABEL[m])
+        ax.annotate(LABEL[m], (np.mean(xs), np.mean(ys)), xytext=(8, -3),
+                    textcoords="offset points", color=INK, fontsize=8)
+    ax.set_xlabel("Compute, as a fraction of one retraining (example passes)", color=INK_2)
+    ax.set_ylabel("KS distance to retrained (lower is better)", color=INK_2)
+    if ax.get_legend_handles_labels()[0]:
+        ax.legend(frameon=False, fontsize=8, labelcolor=INK)
+    ax.set_title("Closeness to retraining against cost, every seed", fontsize=10, color=INK,
+                 loc="left")
+    fig.tight_layout()
+    fig.savefig(out, dpi=160, facecolor=SURFACE)
+    plt.close(fig)
+
+
+def main(argv: list[str] | None = None) -> None:
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p.add_argument("--results", default="results")
+    args = p.parse_args(argv)
+    root = Path(args.results)
+    e1 = with_cost_fraction(load(root / "e1_mvp.jsonl"))
+    e3 = load(root / "e3_convex.jsonl")
+    if not e1:
+        raise SystemExit("No E1 rows: run `python -m forgetme.runner configs/e1_mvp.yaml`")
+    (root / "summary").mkdir(parents=True, exist_ok=True)
+    (root / "figures").mkdir(parents=True, exist_ok=True)
+    md = ["# MVP result (proposal 10.1)", "",
+          "Fashion-MNIST, random 1% forget sets (500 examples), mean [min, max] over seeds.",
+          "Tail share: forget losses above H_eval's 90th loss percentile (0.10 = looks "
+          "never seen; decision 0005). Cost: example passes relative to retraining.", "",
+          table(e1), ""]
+    if e3:
+        md += ["## Convex track: Newton removal vs the exact retrained optimum (l2 = 1)", "",
+               convex_table(e3), ""]
+    md += ["Figures: `results/figures/mvp_forgetting.png`, `results/figures/mvp_cost.png` "
+           "(regenerate with `python -m forgetme.reporting.mvp`)."]
+    (root / "summary" / "mvp.md").write_text("\n".join(md) + "\n")
+    figure_forgetting(e1, root / "figures" / "mvp_forgetting.png")
+    figure_cost(e1, root / "figures" / "mvp_cost.png")
+    print("\n".join(md))
+
+
+if __name__ == "__main__":
+    main()

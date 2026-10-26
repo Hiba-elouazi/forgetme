@@ -43,12 +43,15 @@ def test_runner_unlearners_and_convex_track(tmp_path):
             "artifacts_dir": str(tmp_path / "artifacts")}
     cnn = from_dict({**base, "experiment": "cnn", "model": {"epochs": 2, "batch_size": 64},
                      "methods": [{"name": "finetune", "steps": 6, "check_every": 3},
-                                 {"name": "neggrad_plus", "epochs": 1, "beta": 0.8}]})
+                                 {"name": "neggrad_plus", "epochs": 1, "beta": 0.8}],
+                     "timing_repeats": 3})
     rows = [json.loads(line) for line in run(cnn).read_text().splitlines()]
     assert [r["method"] for r in rows] == ["finetune", "neggrad_plus"]
     assert rows[0]["max_steps"] == 6 and rows[0]["n_checkpoints"] == 2
     assert rows[1]["max_steps"] == 8  # ceil(n_retain / 64) for n_retain = 475
     assert all(r["stopped_by"] == "budget" and r["cost_passes"] > 0 for r in rows)
+    assert all(len(r["seconds_all"]) == 3 for r in rows)
+    assert rows[0]["cost_seconds"] == sorted(rows[0]["seconds_all"])[1]  # median of 3
 
     lr = from_dict({**base, "experiment": "convex", "model": {"arch": "logreg", "l2": 1.0},
                     "methods": [{"name": "original"}, {"name": "retrain"}, {"name": "newton"}]})

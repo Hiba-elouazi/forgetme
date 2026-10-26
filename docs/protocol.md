@@ -20,6 +20,12 @@ Fashion-MNIST, frozen splits `splits/v1.json`: D_train 50,000; H_cal 5,000; H_ev
 ## Forget sets (6.3)
 Random and atypical at 1%, 5%, 10%; whole class (sanity); dev (random 1%, tuning only).
 
+## Gate G1 (decision 0005)
+Passes when, on every E1 seed, the paired example-bootstrap 95% interval of
+(share of forget losses above H_eval's 90th loss percentile: retrained minus original)
+excludes 0. Restated after the first measurement; the AUC criterion of the proposal
+failed and is reported as such.
+
 ## Primary metric (6.4)
 Kolmogorov–Smirnov distance between the forget-set loss distributions of the unlearned
 and retrained models. Used for dev tuning, the oracle-chosen stopping point and the

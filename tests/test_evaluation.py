@@ -35,3 +35,14 @@ def test_tail_share_and_paired_bootstrap(rng):
     a = rng.normal(size=300)
     lo, hi = bootstrap(lambda f, r: float(f[0].mean() - f[1].mean()), [a, a], [ref], n_boot=200)
     assert lo == hi == 0.0  # paired: the same indices for both arrays
+
+
+def test_ks_distance(rng):
+    from forgetme.evaluation.similarity import ks_distance
+
+    a, b = rng.normal(size=300), rng.normal(0.5, 1, size=200)
+    grid = np.concatenate([a, b])
+    brute = max(abs((a <= x).mean() - (b <= x).mean()) for x in grid)
+    assert abs(ks_distance(a, b) - brute) < 1e-12
+    assert ks_distance(a, a) == 0.0
+    assert ks_distance(np.zeros(5), np.ones(7)) == 1.0
