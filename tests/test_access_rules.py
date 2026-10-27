@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 
 FORBIDDEN = re.compile(r"\bh_eval\b|\.test\b|x_test|y_test")
-GUARDED = ["models", "unlearning", "calibrate", "tune.py"]  # tune may use the oracle only
+GUARDED = ["models", "unlearning", "calibrate", "tune.py", "stopping.py"]  # may use the oracle only
 ROOT = Path(__file__).resolve().parents[1] / "src" / "forgetme"
 
 

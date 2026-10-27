@@ -1,0 +1,65 @@
+# Runbook: E2 main grid with E5 arms (timing laptop: Nourhane's, decision 0002)
+
+Five cells (`configs/e2/`): random 5%, 10%; atypical 1%, 5%, 10%. E1 (random 1%) is the
+sixth. Each cell has 3 seeds, a retrain per seed and one noise-floor retrain on seed 0
+(6.6). One config per cell drives both commands:
+
+- `forgetme.runner`: fixed-budget rows (methods at their dev-tuned `steps`, timed 3x);
+- `forgetme.stopping`: E5 arms, each method run once to 2 x `steps` (0008).
+
+Everything is frozen: settings (0006), MRS rules (0008 + 0009), indicator variants (all
+four recorded until 0007 is settled). Run E1 first (`docs/runbook-week2.md`): its
+originals are reused here.
+
+## Time (28.3 s per 50k-example epoch, 4 threads)
+
+| Work | Count | About |
+| --- | --- | --- |
+| Retrains (20 epochs on 45-49.5k examples) | 15 + 5 noise floor | 3 h |
+| Difficulty half-models (atypical cells; shared by all cells) | 6 | 30 min |
+| Fixed-budget unlearning, timed 3x | 45 runs | 1 h 45 min |
+| E5 trajectories to the cap, scored at every check | 45 runs + 3 dev | 1 h 30 min |
+| **Total** | | **about 7 h: two nights** |
+
+Keep the laptop plugged in and awake (power settings: sleep "Never" while plugged in).
+Everything resumes: a stopped run restarts where it was (cached models, rows,
+trajectories).
+
+## Windows (PowerShell)
+
+```powershell
+cd ~\forgetme
+.venv\Scripts\Activate.ps1
+git pull
+pip install -e ".[dev]"
+pytest
+
+& {
+  foreach ($c in "atypical_05", "random_05", "atypical_10", "random_10", "atypical_01") {
+    python -m forgetme.runner "configs/e2/$c.yaml"
+    python -m forgetme.stopping "configs/e2/$c.yaml"
+  }
+} *> e2.log
+```
+
+Follow it from a second window with `Get-Content e2.log -Wait`. The 5% cells run first:
+if only one night is available, they are the most informative (more forget examples give
+the indicator power, RQ7).
+
+## Linux / macOS
+
+```bash
+for c in atypical_05 random_05 atypical_10 random_10 atypical_01; do
+  python -m forgetme.runner configs/e2/$c.yaml
+  python -m forgetme.stopping configs/e2/$c.yaml
+done > e2.log 2>&1
+```
+
+## Afterwards (minutes)
+
+```bash
+python -m forgetme.reporting.e5 results/e2_*_arms.jsonl --out e2_arms   # criterion over all cells
+```
+
+(PowerShell does not expand `*`: list the five files, or use
+`(Get-ChildItem results\e2_*_arms.jsonl).FullName`.) Then commit `results/summary/`.

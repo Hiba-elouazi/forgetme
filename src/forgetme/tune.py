@@ -149,7 +149,7 @@ def run(cfg: ExperimentConfig) -> Path:
     if cfg.primary_metric not in PRIMARY:
         raise ValueError(f"primary_metric must be one of {sorted(PRIMARY)}")
     with summary.open("w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=fields)
+        writer = csv.DictWriter(f, fieldnames=fields, lineterminator="\n")  # LF, as git stores it
         writer.writeheader()
         for name, rows in rows_by_method.items():
             best = select(rows, orig_probe, cfg.primary_metric)

@@ -111,7 +111,7 @@ def main(argv: list[str] | None = None) -> None:
     out = Path(cfg.results_dir) / "summary" / "gate_g1.csv"
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=list(rows[0]))
+        writer = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator="\n")  # LF, not CRLF
         writer.writeheader()
         writer.writerows(rows)
     print(f"-> {out}")

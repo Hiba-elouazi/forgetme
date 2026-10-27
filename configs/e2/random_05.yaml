@@ -1,0 +1,24 @@
+# E2 cell: random 5% forget set, seeds 0-2 (proposal 6.3, 6.7).
+# One config, two commands (docs/runbook-e2.md):
+#   python -m forgetme.runner configs/e2/random_05.yaml     # fixed-budget rows, noise floor
+#   python -m forgetme.stopping configs/e2/random_05.yaml   # E5 arms, cap = 2 x steps (0008)
+# Settings frozen in decision 0006; MRS rules frozen in 0008 + 0009.
+experiment: e2_random_05
+dataset: fashion_mnist
+data_root: data
+splits: splits/v1.json
+model: {arch: cnn_small, epochs: 20, lr: 0.05, batch_size: 128, weight_decay: 5.0e-4}
+forget: {type: random, fraction: 0.05}
+methods:
+  - {name: original}
+  - {name: retrain}
+  - {name: retrain_noise_floor, seeds: [0]}   # one per cell, on seed 0's forget set (6.6)
+  - {name: finetune, lr: 0.01, steps: 450}
+  - {name: neggrad_plus, lr: 0.01, beta: 0.95, steps: 300}
+  - {name: scrub, lr: 0.02, max_epochs: 1, steps: 550}
+monitor: {type: mrs, match: [class, difficulty], check_every: 50, patience: 2}
+seeds: [0, 1, 2]
+threads: 4
+timing_repeats: 3          # seconds = median of 3 unlearning runs (H4)
+results_dir: results
+artifacts_dir: artifacts

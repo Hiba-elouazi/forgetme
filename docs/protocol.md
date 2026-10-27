@@ -1,58 +1,164 @@
-# Experimental protocol (draft; freeze at the end of week 4)
+# Experimental protocol: FROZEN (proposal 6.6, gate G2)
 
-Anything added after the freeze is labelled exploratory. Section numbers refer to the
-project proposal.
+Status: **ready to freeze, 28 Oct; frozen once both sign.** Signed off by: Hiba ☐
+Nourhane ☐. Prepared with Claude Code from decisions 0001-0009. After the freeze, any
+change needs a decision record signed by both, and anything added is labelled
+**exploratory**. Section numbers refer to the proposal.
+
+## What had been seen before the freeze
+
+The freeze comes after the MVP, so some results were known when it was written. They are
+reported as such and are never presented as confirmatory evidence for a rule that was
+changed after them:
+
+| Seen before the freeze | Where | Rules changed after seeing it |
+| --- | --- | --- |
+| E1 (random 1%, original / retrain / noise floor / three unlearners) | `results/summary/mvp.md`, `gate_g1.csv` | G1 restated (0005) |
+| E3 (Newton removal) | `results/summary/week1.md` | Newton criterion revised (0004) |
+| Dev tuning (KS, then W1) | `results/summary/dev_tuning*.csv` | Primary metric KS -> W1 (0006) |
+| Indicator study (dev) | `results/summary/indicator_study.md` | 0007 (proposed) |
+| E5, random 1% (v1, v2) | `results/summary/e5_random_v1.md`, `e5_random.md` | Drift guard and averaging (0009) |
+| E5, atypical 1% | `results/summary/e5_atypical.md` | none (rules frozen before it) |
+
+**Not seen at the freeze (confirmatory):** E2 at random 5%, 10% and atypical 5%, 10%;
+E4 (ensembles); every H7a/H7b measurement outside the dev condition.
 
 ## Data (6.1)
-Fashion-MNIST, frozen splits `splits/v1.json`: D_train 50,000; H_cal 5,000; H_eval
-5,000; test 10,000; pool P 20,000 ⊂ D_train. Normalization from H_cal only.
+Fashion-MNIST, frozen splits `splits/v1.json` (sha256 f238f46e...): D_train 50,000; H_cal
+5,000; H_eval 5,000; test 10,000; pool P 20,000 ⊂ D_train. Normalization from H_cal only.
+Only evaluation code reads H_eval and the test set (tested).
 
 ## Models (6.2)
 - CNN, 421,642 parameters, padding 1, SGD momentum 0.9, batch 128, weight decay 5e-4,
-  cosine schedule, no augmentation. Epoch count fixed at G0: 20 (decision 0004).
-- Logistic regression on 14×14 pooled images plus bias input, summed loss, L2 = 1.0
-  on all parameters, fit to gradient norm < 1e-8 (decision 0004).
-- Retrained models: fresh seed `derive_seed(seed, "retrain")`.
-- Newton removal check (H3): closes ≥ 90% of the original-to-retrain parameter
-  distance and cuts the retained gradient norm ≥ 10× at random 1% (decision 0004;
-  revised from a provisional 100×).
+  cosine schedule, no augmentation, **20 epochs** (0004; every original passed 99.5%
+  training accuracy on seeds 0-2).
+- Logistic regression on 14×14 pooled images plus bias input, summed loss, **L2 = 1.0** on
+  all parameters, fit to gradient norm < 1e-8 (0004).
+- Retrained models: fresh seed `derive_seed(seed, "retrain")`; noise-floor retrains
+  `derive_seed(seed, "retrain", "noise-floor")`.
+- Newton removal check (H3): closes ≥ 90% of the original-to-retrain parameter distance
+  and cuts the retained gradient norm ≥ 10× at random 1% (0004; revised from a
+  provisional 100×, **post hoc**). Met on seeds 0-2.
 
 ## Forget sets (6.3)
-Random and atypical at 1%, 5%, 10%; whole class (sanity); dev (random 1%, tuning only).
+Random and atypical at 1%, 5%, 10% of D_train (500, 2,500, 5,000); whole class (sanity);
+dev (random 1% under its own seed, tuning only). Atypical: uniform from the hardest
+within-class quintile of a cross-fitted difficulty proxy (two half-size models per
+seed), class-balanced as D_train (N6). Composition caveat (0007): about 40% of an
+atypical 1% set has low out-of-sample loss, because easy classes have no truly hard
+examples; reported with the results. A global-hardest variant is exploratory only.
 
-## Gate G1 (decision 0005)
-Passes when, on every E1 seed, the paired example-bootstrap 95% interval of
-(share of forget losses above H_eval's 90th loss percentile: retrained minus original)
-excludes 0. Restated after the first measurement; the AUC criterion of the proposal
+## Gate G1 (0005, post hoc)
+Passes when, on every E1 seed, the paired example-bootstrap 95% interval of the tail-share
+difference (share of forget losses above H_eval's 90th loss percentile, retrained minus
+original) excludes 0. Passed on seeds 0-2, on two machines. The proposal's AUC criterion
 failed and is reported as such.
 
-## Primary metric (6.4, changed by decision 0006)
+## Methods and dev-tuned settings (6.4, 0006)
+Tuned on the dev condition only (oracle allowed there), smallest W1 subject to at most
+1 point of retained-probe accuracy lost; settings then frozen and transferred unchanged
+to every condition (the RQ7 fixed budget):
+
+| Method | Setting | Fixed budget (steps of 128 retained examples) |
+| --- | --- | --- |
+| Fine-tune | lr 0.01 | 450 |
+| NegGrad+ | lr 0.01, beta 0.95 | 300 |
+| SCRUB | lr 0.02, max_epochs 1 (alpha 0.001, gamma 0.99, T 4) | 550 |
+| Newton removal (convex track) | closed form, precomputed full-data Hessian | - |
+
+## Primary metric (6.4, 0006, changed before any E5 or E2 data)
 1-Wasserstein distance (W1) between the forget-set loss distributions of the unlearned
-and retrained models. Used for dev tuning, the oracle-chosen stopping point and the
-MRS success criterion. Originally the Kolmogorov–Smirnov distance; replaced before the
-freeze because at 500 forget examples KS did not separate the original model from a
-second retrain (signal/noise 1.4x vs 9.5x for W1). KS remains a secondary metric.
+and the retrained model. Used for the oracle-chosen stopping point and the MRS success
+criterion. Replaced the KS distance, which at 500 forget examples did not separate the
+original model from a second retrain (signal/noise 1.4× vs 9.5× for W1). KS is reported
+as secondary.
 
 ## Secondary metrics (6.5)
 - Utility: accuracy and mean loss on F, the retained set and D_test; per-class test accuracy.
-- Population attacks (`evaluation/mia.py`): loss, top-1 confidence and entropy thresholds;
-  AUC with an example-bootstrap 95% interval and TPR at 1% FPR; F vs H_eval, and a fixed
-  5,000-example retained sample vs H_eval. The probability of the true label is not a
-  separate attack: it is exp(−loss) and ranks examples identically.
-- Similarity (`evaluation/similarity.py`), each against the retrained model AND for a
-  second retrain against the same retrained model (noise floor): prediction agreement and
-  mean Jensen–Shannon divergence (bits) on F and on D_test; W1 and KS of the forget-set
-  losses; relative parameter distance (CNN: diagnostic only, never evidence). Paired
-  bootstrap 95% intervals of the excess over the noise floor for W1 and agreement on F:
-  an interval reaching 0 means "not measurably further from retraining than retraining".
-- KLoM-lite and the likelihood-ratio test (E4); cost in passes, seconds, peak memory.
+- Population attacks: loss, top-1 confidence and entropy thresholds; AUC with an
+  example-bootstrap 95% interval and TPR at 1% FPR; F vs H_eval, and a fixed
+  5,000-example retained sample vs H_eval; tail share (0005).
+- Similarity, each against the retrained model AND for a second retrain against the same
+  retrained model (noise floor): agreement and mean JS divergence (bits) on F and D_test;
+  W1 and KS of forget-set losses; relative parameter distance (CNN: diagnostic only).
+  Paired bootstrap intervals of the excess over the noise floor for W1 and agreement on F.
+- E4: KLoM-lite and the fixed-forget-set likelihood-ratio test (N7).
+- Cost: example passes (forward-only 1/3), FLOPs for logistic regression, wall-clock
+  as the median of 3 unlearning runs on one laptop (Nourhane's, 0002), peak memory.
+
+## Experiments
+- **E1**: random 1%, seeds 0-2, noise floor on every seed (`configs/e1_mvp.yaml`).
+- **E2**: random 5%, 10%; atypical 1%, 5%, 10%; seeds 0-2; noise floor on seed 0 per cell
+  (`configs/e2/*.yaml`, `docs/runbook-e2.md`).
+- **E3**: logistic regression, random 1%, seeds 0-2 (`configs/e3_convex.yaml`).
+- **E4**: 16 originals and 2 × 16 retrains on the pool P, random 1% and atypical 1% of P
+  (proposal 6.7, N7); config to be added by its owner before it runs, with no change to
+  anything above.
+- **E5**: every stopping arm read off one run per (condition, seed, method) to twice the
+  fixed budget, from E1 and E2 (`forgetme.stopping`, 0008).
+
+## MRS (7.3, 0008, 0009)
+- Checks every **K = 50** steps; hard cap **2 × the fixed budget**.
+- References: all of H_cal in the strata F occupies, weighted as in F. Strata: class, or
+  class × difficulty quintile.
+- Statistic: stratified AUC gap or tail gap (q = 0.9); tau = 95th percentile of |g| over
+  1,000 within-stratum permutations.
+- **Band** epsilon = max(tau at the run's first check, |g| of the retrained dev model for
+  that variant); **patience 2** checks in band to stop; rewind to the smallest |g| on
+  overshoot (g < -epsilon).
+- **Drift guard**: delta_M = the largest reference drift legitimate unlearning reaches on
+  the dev condition up to each method's best dev checkpoint (measured: **0.0476**), firing
+  only after **2 consecutive checks** (0009, **post hoc** after E5 v1).
+- **Utility guard**: 1 point of accuracy on a fixed 1,000-example retained probe, below
+  the original's; kept unchanged after E5 at 1% (0009 addendum).
+- Charging: passes up to the check where MRS decided, plus F + H_cal + probe forward
+  passes per check (1/3 each).
+- **Which statistic is primary** is decision 0007 (proposed: AUC with class × difficulty;
+  Hiba's replication favoured the tail statistic). It must be accepted at this freeze;
+  all four variants are computed either way and the others are reported as sensitivity.
 
 ## Statistics (6.6)
-Example-bootstrap intervals within runs; all seeds plotted; no significance tests on 3
-seeds; noise-floor retrain for every E2 cell.
+Units of replication are (seed, forget-set draw) pairs. Example-bootstrap 95% intervals
+within runs; every seed plotted, mean and range across seeds; no significance tests on 3
+seeds. Paired comparisons: every method starts from the same original and forget set.
 
-## Hypotheses (section 2, RQ1–RQ7)
-Copy the hypothesis column here verbatim at the freeze, then do not edit it.
+## Hypotheses (section 2 and 7.5, verbatim)
 
-## MRS (7.3)
-K = ____ steps between checks; ε = ____; δ_M = ____; hard cap = 2 × dev budget.
+| RQ | Hypothesis | Primary measurement | Block |
+| --- | --- | --- | --- |
+| RQ1 | On random 1% forget sets, NegGrad+ and SCRUB bring forget-vs-unseen distinguishability to the retrained model's level; fine-tuning does not. | Membership AUC and TPR at 1% FPR, forget set vs never-seen set | E2, E4 |
+| RQ2 | On test data all methods fall inside the retrain-vs-retrain noise floor; on the forget set they do not. | Prediction agreement, output divergence, loss-distribution distance, each vs the noise floor | E2 |
+| RQ3 | Test-accuracy loss grows with forget-set size and is largest for ascent-based methods. | Accuracy on retain and test sets, gap to retrain | E2 |
+| RQ4 | Population-level attacks report less residual signal than per-example ensemble tests, as Hayes et al. 2024 found at larger scale. | Population MIA vs per-example ensemble tests on the same models | E4 |
+| RQ5 | Approximate methods need a small fraction of retraining's gradient evaluations at 1%; the advantage shrinks as the forget set grows. For logistic regression, building the Hessian costs about as much as an L-BFGS retrain, so Newton removal pays off only with a precomputed full-data Hessian, and then its cost grows with forget-set size. | Gradient evaluations, wall-clock, peak memory; speed-up vs retrain | E2, E3 |
+| RQ6 | Atypical (hard-to-learn) forget sets leave more residual signal than random ones at equal utility, as Zhao et al. 2024 report for larger models. | All of the above, by forget-set type and size | E2 |
+| RQ7 | Matched-reference stopping comes closer to oracle-tuned budgets than a fixed budget transferred from another condition, most of all on atypical forget sets. | Gap to oracle-tuned result on oracle metrics; compute used | E5 |
+
+- **H7a, calibration.** The indicator accepts the retrained model in at least 90% of
+  draws and rejects the original model; report rejection power as a function of
+  forget-set size.
+- **H7b, validity.** Across checkpoints, |g_t| rank-correlates with oracle distance:
+  loss-distribution distance to the retrained model in E2, KLoM-lite in E4.
+- **H7c, usefulness.** MRS with difficulty matching ends closer to retraining than the
+  transferred fixed budget at no more compute, and matches rewind at less compute.
+- **H7d, why difficulty matters.** On atypical forget sets, class-only matching stops too
+  early: typical never-seen examples have lower loss than a retrained model gives atypical
+  ones. Difficulty matching should close that gap; on random sets the two should agree.
+
+**Pre-registered success criterion.** For at least two of the three methods, MRS with
+difficulty matching closes at least half of the gap in the primary metric (section 6.4)
+between the transferred fixed budget and the oracle-chosen stopping point, averaged over
+conditions, without using more compute. If it does not, report that clearly; with H7a and
+H7b measured it is still a useful negative result.
+
+Operationalized (0006, 0009): the primary metric is W1; "averaged over conditions" is the
+ratio of means over all (condition, seed) runs of E1 and E2; "without more compute" holds
+on every run. The verdict is computed by `python -m forgetme.reporting.e5`, and reported
+both over all six conditions and over the four not seen at the freeze.
+
+## Deviations from the proposal (all recorded)
+0004 (Newton criterion, post hoc), 0005 (G1 statistic, post hoc), 0006 (primary metric W1,
+before any E2/E5 data), 0008 (arm definitions and calibration, before E5), 0009 (drift
+guard and averaging, post hoc after E5 v1). Proposal 6.6's "freeze at the end of week 4,
+before the main grid runs" holds for E2 and E4; it does not hold for E1, E3 and the two
+1% E5 conditions, which are labelled above.

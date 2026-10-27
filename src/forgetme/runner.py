@@ -164,7 +164,8 @@ def budget_for(cfg: ExperimentConfig, params: dict[str, Any], n_retain: int) -> 
 def unlearn(cfg: ExperimentConfig, name: str, params: dict[str, Any], req: UnlearnRequest,
             checkpoint_dir: Path, newton: NewtonRemoval | None = None) -> UnlearnResult:
     if name in ITERATIVE:
-        kwargs = {k: v for k, v in params.items() if k not in ("epochs", "steps", "check_every")}
+        kwargs = {k: v for k, v in params.items()
+                  if k not in ("epochs", "steps", "check_every", "seeds")}
         kwargs.setdefault("batch_size", cfg.model.batch_size)
         method = ITERATIVE[name](threads=cfg.threads, checkpoint_dir=checkpoint_dir, **kwargs)
         return method.unlearn(req)  # MRS monitors arrive in weeks 6-7
@@ -246,6 +247,8 @@ def run(cfg: ExperimentConfig) -> Path:
             return seed_refs[0]
 
         for method in cfg.methods:
+            if "seeds" in method.params and seed not in method.params["seeds"]:
+                continue  # e.g. a noise-floor retrain on seed 0 only (6.6)
             # code and metric versions are part of the id: after a fix, rows are recomputed
             # instead of silently kept (models stay cached unless CODE_VERSION changes)
             run_id = stable_hash({"config": chash, "seed": seed, "method": method.name,
