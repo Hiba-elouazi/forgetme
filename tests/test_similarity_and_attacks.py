@@ -128,6 +128,12 @@ def test_runner_recomputes_rows_after_a_metric_change_without_rerunning_unlearni
     assert len(new) == 3 and len(calls) == 1  # rows recomputed, unlearning loaded from cache
     assert new[2]["cost_seconds"] == rows[2]["cost_seconds"]  # timing kept from the real run
     assert new[2]["acc_forget"] == rows[2]["acc_forget"]
+    assert new[2]["eval_version"] == 999 and rows[2]["code_version"] == new[2]["code_version"]
+    # checkpoints are named after the model's cache key, so a metric bump keeps them reachable
+    from pathlib import Path
+
+    assert new[2]["checkpoint_dir"] == rows[2]["checkpoint_dir"]
+    assert len(list(Path(new[2]["checkpoint_dir"]).glob("check_*.pt"))) == 2
 
 
 def test_log1p_w1_bounds_the_weight_of_exploding_losses(rng):

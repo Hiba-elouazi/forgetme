@@ -130,15 +130,16 @@ class MatchedReferenceIndicator:
 
     `forget_strata` / `ref_strata` come from `make_strata`; `forget_offset` /
     `ref_offset` (optional) are per-example cross-fitted difficulty losses for the
-    calibrated variant. Pass the original model to anchor the reference drift;
-    otherwise the first model scored is the anchor.
+    calibrated variant. `original` is required: the reference drift (7.3 rule 5) is
+    measured against it. Anchoring on the first model scored would, inside the unlearning
+    loop, anchor on the model after K steps and understate the drift (review of #4).
     """
 
     def __init__(self, forget: ArrayDataset, reference: ArrayDataset,
-                 forget_strata: np.ndarray, ref_strata: np.ndarray, statistic: str = "auc",
-                 q: float = 0.9, forget_offset: np.ndarray | None = None,
-                 ref_offset: np.ndarray | None = None, n_perm: int = 1000, seed: int = 0,
-                 original: nn.Module | None = None):
+                 forget_strata: np.ndarray, ref_strata: np.ndarray, *, original: nn.Module,
+                 statistic: str = "auc", q: float = 0.9,
+                 forget_offset: np.ndarray | None = None,
+                 ref_offset: np.ndarray | None = None, n_perm: int = 1000, seed: int = 0):
         if statistic not in STATISTICS:
             raise ValueError(f"statistic must be one of {STATISTICS}")
         if len(forget_strata) != len(forget) or len(ref_strata) != len(reference):
@@ -154,9 +155,7 @@ class MatchedReferenceIndicator:
         self.ref_offset = np.zeros(int(occupied.sum())) if ref_offset is None \
             else np.asarray(ref_offset, np.float64)[occupied]
         self.statistic, self.q, self.n_perm, self.seed = statistic, q, n_perm, seed
-        self._anchor: float | None = None
-        if original is not None:
-            self._anchor = float(per_example_loss(original, self.reference).mean())
+        self._anchor = float(per_example_loss(original, self.reference).mean())
         self.check_cost = len(self.forget) + len(self.reference)  # examples scored per check
 
     def losses(self, model: nn.Module) -> tuple[np.ndarray, np.ndarray]:
@@ -168,10 +167,7 @@ class MatchedReferenceIndicator:
         g, tau = stratified_gap(loss_f - self.forget_offset, loss_m - self.ref_offset,
                                 self.forget_strata, self.ref_strata, self.statistic, self.q,
                                 self.n_perm, self.seed)
-        mean_ref = float(np.mean(loss_m))
-        if self._anchor is None:
-            self._anchor = mean_ref
-        return GapResult(g, tau, mean_ref - self._anchor, len(loss_f), len(loss_m))
+        return GapResult(g, tau, float(np.mean(loss_m)) - self._anchor, len(loss_f), len(loss_m))
 
     def gap(self, model: nn.Module) -> GapResult:
         return self.gap_from_losses(*self.losses(model))

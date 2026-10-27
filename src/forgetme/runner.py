@@ -264,7 +264,8 @@ def run(cfg: ExperimentConfig) -> Path:
                 # unlearned models are cached like trained ones, so adding a metric later
                 # re-evaluates them instead of re-running (and re-timing) the unlearning
                 spec = {**_spec(cfg, splits, f"unlearn-{method.name}", seed, forget_ids),
-                        "params": method.params, "timing_repeats": cfg.timing_repeats}
+                        "params": method.params, "timing_repeats": cfg.timing_repeats,
+                        "threads": cfg.threads}  # cached seconds are only valid at that count
                 key = cache.key(spec)
                 if cache.has(key):
                     log(f"load  {method.name:<10} seed={seed} (cached unlearned model)")
@@ -280,12 +281,15 @@ def run(cfg: ExperimentConfig) -> Path:
                     seconds = []
                     for _ in range(max(1, cfg.timing_repeats)):  # deterministic: same model
                         res = unlearn(cfg, method.name, method.params, req,
-                                      Path(cfg.artifacts_dir) / "checkpoints" / run_id, newton)
+                                      # named after the model's cache key, not the row's id:
+                                      # a metric-version bump must not orphan checkpoints
+                                      Path(cfg.artifacts_dir) / "checkpoints" / key, newton)
                         seconds.append(res.cost.seconds)
                     model, cost = res.model, res.cost
                     cost.seconds = float(np.median(seconds))
                     extra = {"stopped_by": res.stopped_by, "n_checkpoints": len(res.checkpoints),
-                             "max_steps": req.budget.max_steps, "seconds_all": seconds}
+                             "max_steps": req.budget.max_steps, "seconds_all": seconds,
+                             "checkpoint_dir": str(Path(cfg.artifacts_dir) / "checkpoints" / key)}
                     if method.name == "newton":
                         extra["cost_precompute_flops"] = newton.precompute_cost.flops
                         extra["cost_precompute_seconds"] = newton.precompute_cost.seconds
@@ -293,7 +297,8 @@ def run(cfg: ExperimentConfig) -> Path:
 
             if cfg.model.arch == "logreg":
                 extra.update(convex_metrics(model, ref(), original, retain_ds, cfg.model.l2))
-            row = {"run_id": run_id, "experiment": cfg.experiment, "method": method.name,
+            row = {"run_id": run_id, "code_version": CODE_VERSION, "eval_version": EVAL_VERSION,
+                   "experiment": cfg.experiment, "method": method.name,
                    "params": method.params, "seed": seed, "config_hash": chash,
                    "git_commit": commit, "splits": splits.version, "n_forget": len(forget_ids),
                    "normalization": {"mean": mean, "std": std}, "env": env, **extra,
