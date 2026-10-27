@@ -15,8 +15,9 @@ from pathlib import Path
 
 import numpy as np
 
-ORDER = ["original", "retrain", "finetune", "neggrad_plus", "scrub"]
-LABEL = {"original": "Original", "retrain": "Retrain (oracle)", "finetune": "Fine-tune",
+ORDER = ["original", "retrain", "retrain_noise_floor", "finetune", "neggrad_plus", "scrub"]
+LABEL = {"original": "Original", "retrain": "Retrain (oracle)",
+         "retrain_noise_floor": "Second retrain (noise floor)", "finetune": "Fine-tune",
          "neggrad_plus": "NegGrad+", "scrub": "SCRUB"}
 # Reference palette (dataviz skill), light mode: first three categorical slots, which
 # validate all-pairs for scatter; grays for the two reference models; text tokens.
@@ -101,11 +102,13 @@ def figure_forgetting(rows: list[dict], out: Path) -> None:
     fig, axes = plt.subplots(1, 3, figsize=(12, 3.8), facecolor=SURFACE)
     for ax, (key, title) in zip(axes, panels, strict=True):
         _style(ax)
-        target = [r[key] for r in rows if r["method"] == "retrain" and key in r]
-        if target:
-            ax.axhline(np.mean(target), color=REFERENCE_GRAY, linestyle="--", linewidth=1.2)
-            ax.annotate("retrain", (len(methods) - 0.5, np.mean(target)), color=INK_2,
-                        fontsize=8, ha="right", va="bottom")
+        for ref, style in (("retrain", "--"), ("retrain_noise_floor", ":")):
+            target = [r[key] for r in rows if r["method"] == ref and key in r]
+            if target and (ref == "retrain" or key.endswith("_vs_retrain")):
+                ax.axhline(np.mean(target), color=REFERENCE_GRAY, linestyle=style, linewidth=1.2)
+                ax.annotate("retrain" if ref == "retrain" else "noise floor",
+                            (len(methods) - 0.5, np.mean(target)), color=INK_2, fontsize=8,
+                            ha="right", va="bottom")
         for i, m in enumerate(methods):
             vals = [r[key] for r in rows if r["method"] == m and key in r]
             if not vals:
@@ -131,27 +134,38 @@ def figure_cost(rows: list[dict], out: Path) -> None:
     fig, ax = plt.subplots(figsize=(6.4, 4.2), facecolor=SURFACE)
     _style(ax)
     ax.grid(axis="x", color=GRID, linewidth=0.8)
-    for m in ("original", "retrain"):
-        rs = [r for r in rows if r["method"] == m and "w1_forget_vs_retrain" in r]
-        if rs:
-            x = [0.0 if m == "original" else 1.0] * len(rs)
-            ax.scatter(x, [r["w1_forget_vs_retrain"] for r in rs], s=55, color=REFERENCE_GRAY,
-                       edgecolor=SURFACE, linewidth=1.5, zorder=3)
-            ax.annotate(LABEL[m], (x[0], np.mean([r["w1_forget_vs_retrain"] for r in rs])),
-                        xytext=(6, 6), textcoords="offset points", color=INK_2, fontsize=8)
-    for m, color in SERIES.items():
+    def mean_w1(method: str) -> float | None:
+        vals = [r["w1_forget_vs_retrain"] for r in rows
+                if r["method"] == method and "w1_forget_vs_retrain" in r]
+        return float(np.mean(vals)) if vals else None
+
+    # references as labelled lines, so the crowded low-cost corner holds only the methods
+    for m, style in (("original", "--"), ("retrain_noise_floor", ":")):
+        level = mean_w1(m)
+        if level is not None:
+            ax.axhline(level, color=REFERENCE_GRAY, linestyle=style, linewidth=1.2, zorder=1)
+            ax.annotate(f"{LABEL[m]}, mean", (1.0, level), xytext=(0, 4),
+                        textcoords="offset points", color=INK_2, fontsize=8, ha="right",
+                        va="bottom")
+    if mean_w1("retrain") is not None:
+        ax.scatter([1.0], [0.0], s=55, color=REFERENCE_GRAY, edgecolor=SURFACE,
+                   linewidth=1.5, zorder=3)
+        ax.annotate(LABEL["retrain"], (1.0, 0.0), xytext=(0, 8), textcoords="offset points",
+                    color=INK_2, fontsize=8, ha="right", va="bottom")
+    # identity: hue plus marker shape plus legend, never colour alone
+    for (m, color), marker in zip(SERIES.items(), ("o", "s", "^"), strict=True):
         rs = [r for r in rows if r["method"] == m and "cost_fraction" in r]
         if not rs:
             continue
-        xs, ys = [r["cost_fraction"] for r in rs], [r["w1_forget_vs_retrain"] for r in rs]
-        ax.scatter(xs, ys, s=55, color=color, edgecolor=SURFACE, linewidth=1.5, zorder=3,
-                   label=LABEL[m])
-        ax.annotate(LABEL[m], (np.mean(xs), np.mean(ys)), xytext=(8, -3),
-                    textcoords="offset points", color=INK, fontsize=8)
+        ax.scatter([r["cost_fraction"] for r in rs], [r["w1_forget_vs_retrain"] for r in rs],
+                   s=60, color=color, marker=marker, edgecolor=SURFACE, linewidth=1.5,
+                   zorder=3, label=LABEL[m])
+    ax.set_xlim(-0.03, 1.05)
+    ax.set_ylim(bottom=-0.01)
     ax.set_xlabel("Compute, as a fraction of one retraining (example passes)", color=INK_2)
     ax.set_ylabel("W1 distance to retrained (lower is better)", color=INK_2)
     if ax.get_legend_handles_labels()[0]:
-        ax.legend(frameon=False, fontsize=8, labelcolor=INK)
+        ax.legend(frameon=False, fontsize=8, labelcolor=INK, loc="center right")
     ax.set_title("Closeness to retraining against cost, every seed", fontsize=10, color=INK,
                  loc="left")
     fig.tight_layout()

@@ -34,4 +34,23 @@ statistic dilutes and a distance that weighs *how far* losses differ keeps.
 
 ## Dev-tuned settings (frozen; later arms vary only the stopping point)
 
-FILLED IN FROM results/summary/dev_tuning.csv
+Grid: 21 settings, each run to 2 epochs over the retained set, every 50-step checkpoint
+scored (`configs/dev.yaml`, `results/summary/dev_tuning.csv`). Selection: smallest W1,
+retained-probe accuracy at most 1 point below the original's (0.9964 -> floor 0.9864).
+
+| Method | Setting | Budget (steps) | W1 | KS | Forget acc | Retain probe |
+| --- | --- | --- | --- | --- | --- | --- |
+| Fine-tune | lr 0.01 | 450 | 0.219 | 0.074 | 0.988 | 0.9924 |
+| NegGrad+ | lr 0.01, beta 0.95 | 300 | 0.041 | 0.076 | 0.940 | 0.9920 |
+| SCRUB | lr 0.02, max_epochs 1 | 550 | 0.189 | 0.062 | 0.976 | 0.9868 |
+| *Original* | | | 0.236 | 0.088 | 0.996 | 0.9964 |
+| *Second retrain (noise floor)* | | | 0.025 | 0.064 | 0.932 | |
+| *Retrain (target)* | | | 0 | 0 | 0.938 | 0.9910 |
+
+- These budgets are the **transferred fixed budget** of RQ7; E5 runs go to twice them
+  (600, 900, 1,100 steps) with a checkpoint every 50 steps.
+- SCRUB's winner sits at the retain-accuracy limit and fine-tuning barely moves: at this
+  scale both stay far from retraining within 1 point of utility. NegGrad+ reaches the
+  retrained forget accuracy; its W1 (0.041) is still above the noise floor (0.025).
+- SCRUB at the authors' learning rate (5e-4) did not move at all (W1 0.23); the H5
+  check against the authors' code on this condition is still to do.
