@@ -67,3 +67,17 @@ def test_e5_criterion_counts_methods_and_compute():
     assert criterion(good + short + costly, "mrs_classdiff_auc")[0] is False  # only "a"
     assert criterion(good + rows("d", 0.5, 0.1), "mrs_classdiff_auc")[0] is True
     assert "NOT MET" in report(good + short + costly)
+
+
+def test_e5_figure_renders_from_curves(tmp_path):
+    from forgetme.reporting.e5_figure import condition_label, figure
+
+    assert condition_label("e5_random", 500) == "random 1%"
+    assert condition_label("e2_atypical_05", 2500) == "atypical 5%"
+    curve = {"experiment": "e5_random", "method": "neggrad_plus", "n_forget": 500,
+             "steps": [50, 100, 150, 200], "w1": [0.3, 0.2, 0.1, 0.4],
+             "stops": {"fixed": 100, "oracle": 150, "mrs_classdiff_auc": 150,
+                       "mrs_class_auc": 50}}
+    out = tmp_path / "e5.png"
+    figure([curve, {**curve, "w1": [0.25, 0.15, 0.12, 0.3]}], out)
+    assert out.stat().st_size > 10_000

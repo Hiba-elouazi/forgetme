@@ -29,6 +29,11 @@ def test_arms_from_one_trajectory(tmp_path):
     assert rows["oracle"]["gap_closed"] in (None, 1.0) and rows["fixed"]["gap_closed"] in (None, 0.0)
     for r in rows.values():  # charged at least up to the checkpoint it ends at
         assert r["decided_at"] >= r["index"] and r["cost_fraction"] > 0
+    [curve] = [json.loads(x) for x in (tmp_path / "results" / "e5_test_curves.jsonl")
+               .read_text(encoding="utf-8").splitlines()]
+    assert curve["steps"] == [2, 4, 6, 8, 10, 12] and len(curve["w1"]) == 6
+    assert all(len(curve[v[0]]["g"]) == 6 for v in VARIANTS)
+    assert curve["stops"]["fixed"] == 6
     traj = list((tmp_path / "artifacts" / "trajectories").glob("*.npz"))
     assert len(traj) == 1
     stamp = traj[0].stat().st_mtime_ns
