@@ -32,3 +32,10 @@ than "the guard fires at once" was used.
    nearly tie (0.075 vs 0.071). Decided before the v2 numbers.
 
 Everything else in 0008 is unchanged (arms, band, charging, success criterion).
+
+## Addendum (28 Oct, after E5 on random and atypical 1%)
+
+The utility guard (1 point on the 1,000-example retained probe) decides most NegGrad+ and
+SCRUB MRS outcomes on both conditions. Hiba decided to **keep it unchanged**: loosening it
+would let MRS accept more damage than each method's own dev tuning allows, and changing
+it now would tune the rule on evaluation results. The E2 grid runs with the rules above.

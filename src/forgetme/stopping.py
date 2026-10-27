@@ -1,6 +1,12 @@
 """E5: stopping arms read off one checkpointed run per method (section 7.5). Owner: Hiba (H6).
 
     python -m forgetme.stopping configs/e5_random.yaml
+    python -m forgetme.stopping configs/e2/random_05.yaml   # a runner config works too
+
+A runner config (E1, E2) is read in E5 form: each iterative method's `steps` is its
+fixed (dev-tuned) budget, and its run goes to the cap, 2 x steps (decision 0008).
+Configs written for E5 give `dev_budget` and the cap as `steps` explicitly. Output goes
+to results/<experiment>_arms.jsonl, next to the runner's own results file.
 
 Each method runs once to its hard cap (twice the dev-tuned budget, `steps`), with a
 checkpoint every `monitor.check_every` steps. Every checkpoint is scored once, and the
@@ -37,7 +43,7 @@ import torch
 from forgetme.calibrate.arms import class_matched_error, fixed_budget, oracle_select, scrub_r_select
 from forgetme.calibrate.controller import Check, Rules, replay_detail
 from forgetme.calibrate.indicator import make_strata, stratified_gap
-from forgetme.config import ExperimentConfig, load_config, stable_hash
+from forgetme.config import ExperimentConfig, MethodConfig, load_config, stable_hash
 from forgetme.data.datasets import ArrayDataset, normalization_stats, to_dataset
 from forgetme.evaluation.similarity import ks_distance, wasserstein1
 from forgetme.evaluation.utility import logits
@@ -45,6 +51,7 @@ from forgetme.models import build_model
 from forgetme.models.cache import ModelCache
 from forgetme.models.train import init_and_train
 from forgetme.runner import (
+    ITERATIVE,
     _spec,
     _train_or_load,
     budget_for,
@@ -201,17 +208,17 @@ def calibrate(cfg: ExperimentConfig, raw, splits, ds, cache: ModelCache) -> dict
     """
     dev = replace(cfg, forget=replace(cfg.forget, type="dev"))
     f_ids = make_forget_ids(dev, raw, splits, 0)
-    original = _train_or_load(cache, _spec(dev, splits, "original", 0), cfg.model,
-                              _never_train)[0]
-    oracle = _train_or_load(cache, _spec(dev, splits, "retrain-oracle", 0, f_ids), cfg.model,
-                            _never_train)[0]
-    forget, reference = ds(f_ids), ds(splits.h_cal)
     retain_ids = np.setdiff1d(splits.train, f_ids)
+    forget, reference = ds(f_ids), ds(splits.h_cal)
     retain, probe = ds(retain_ids), _probe(ds, retain_ids, 0)
+    original = _train_or_load(cache, _spec(dev, splits, "original", 0), cfg.model,
+                              _trainer(cfg, ds(splits.train), 0))[0]
+    oracle = _train_or_load(cache, _spec(dev, splits, "retrain-oracle", 0, f_ids), cfg.model,
+                            _trainer(cfg, retain, Retrain(cfg.model).seed_for(0)))[0]
     fl, _ = _scores(oracle, forget)
     rl, _ = _scores(oracle, reference)
     delta_m = 0.0
-    for method in cfg.methods:
+    for method, _ in e5_methods(cfg):
         traj = trajectory(dev, splits, cache, method, 0, f_ids, original, forget, retain,
                           reference, probe)[0]
         best = oracle_select([wasserstein1(traj.forget_loss[i], fl)
@@ -256,9 +263,28 @@ def trajectory(cfg: ExperimentConfig, splits, cache: ModelCache, method, seed: i
     return traj, spec, params
 
 
-def _never_train():
-    raise RuntimeError("E5 calibration needs the dev models: run `python -m forgetme.tune "
-                       "configs/dev.yaml` first")
+def _trainer(cfg: ExperimentConfig, data, seed: int):
+    def fn():
+        r = init_and_train(cfg.model.arch, data, cfg.model, seed, cfg.threads)
+        return r.model, r.cost
+    return fn
+
+
+def e5_methods(cfg: ExperimentConfig) -> list[tuple[MethodConfig, int]]:
+    """Iterative methods in E5 form: (method with `steps` = the cap, fixed budget)."""
+    out = []
+    for m in cfg.methods:
+        if m.name not in ITERATIVE:
+            continue  # original, retrain, noise floor: nothing to stop
+        drop = ("seeds", "check_every") if cfg.monitor else ("seeds",)  # monitor sets K
+        params = {k: v for k, v in m.params.items() if k not in drop}
+        if "dev_budget" in params:
+            budget = int(params.pop("dev_budget"))
+        else:  # a runner config: `steps` is the fixed budget, the cap is twice it (0008)
+            budget = int(params["steps"])
+            params["steps"] = 2 * budget
+        out.append((MethodConfig(m.name, params), budget))
+    return out
 
 
 def run(cfg: ExperimentConfig) -> Path:
@@ -274,7 +300,7 @@ def run(cfg: ExperimentConfig) -> Path:
     log("bands " + json.dumps({k: round(v.g_dev_oracle, 4) for k, v in bands.items()})
         + f" delta_M {next(iter(bands.values())).delta_m:.4f}")
     patience = cfg.monitor.patience if cfg.monitor else 2
-    out = Path(cfg.results_dir) / f"{cfg.experiment}.jsonl"
+    out = Path(cfg.results_dir) / f"{cfg.experiment}_arms.jsonl"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("", encoding="utf-8")  # arms are cheap to replay: always rewrite
     reference = ds(splits.h_cal)
@@ -284,27 +310,21 @@ def run(cfg: ExperimentConfig) -> Path:
         forget, retain = ds(f_ids), ds(r_ids)
         probe = _probe(ds, r_ids, seed)
 
-        def train(data, s):
-            def fn():
-                r = init_and_train(cfg.model.arch, data, cfg.model, s, cfg.threads)
-                return r.model, r.cost
-            return fn
-
         original, _ = _train_or_load(cache, _spec(cfg, splits, "original", seed), cfg.model,
-                                     train(ds(splits.train), seed))
+                                     _trainer(cfg, ds(splits.train), seed))
         oracle, retrain_cost = _train_or_load(
             cache, _spec(cfg, splits, "retrain-oracle", seed, f_ids), cfg.model,
-            train(retain, Retrain(cfg.model).seed_for(seed)))
+            _trainer(cfg, retain, Retrain(cfg.model).seed_for(seed)))
         oracle_fl, _ = _scores(oracle, forget)
         strata = (_strata(raw, splits, difficulty_scores(cfg, raw, splits, seed), f_ids)
                   if cfg.dataset == "fashion_mnist" else
                   {b: (make_strata(raw.y_train[f_ids]), make_strata(raw.y_train[splits.h_cal]))
                    for b in (False, True)})
-        for method in cfg.methods:
+        for method, budget in e5_methods(cfg):
             traj, spec, params = trajectory(cfg, splits, cache, method, seed, f_ids, original,
                                             forget, retain, reference, probe)
             chosen = arms(traj, oracle_fl, raw.y_train[splits.h_cal], raw.y_train[f_ids],
-                          strata, bands, int(method.params["dev_budget"]), patience, len(probe))
+                          strata, bands, budget, patience, len(probe))
             fixed, best = chosen["fixed"]["w1"], chosen["oracle"]["w1"]
             with out.open("a", encoding="utf-8") as f:
                 for arm, c in chosen.items():

@@ -1,6 +1,7 @@
 """E5 summary and the pre-registered success criterion (proposal 7.5). Owner: Hiba (H7).
 
-    python -m forgetme.reporting.e5 results/e5_random.jsonl
+    python -m forgetme.reporting.e5 results/e5_random_arms.jsonl
+    python -m forgetme.reporting.e5 results/e2_*_arms.jsonl --out e2_all   # all conditions
 
 Per method and arm: W1 to the retrained model, forget accuracy, retained-probe accuracy,
 compute relative to one retraining, the step the arm ends at, and the share of the
@@ -41,7 +42,8 @@ def criterion(rows: list[dict], arm: str) -> tuple[bool, list[str]]:
     """Section 7.5: >= 2 of 3 methods with mean gap closed >= 0.5 at no more compute."""
     lines, passed = [], 0
     for method in sorted({r["method"] for r in rows}):
-        rs = {(r["seed"], r["arm"]): r for r in rows if r["method"] == method}
+        rs = {((r["experiment"], r["seed"]), r["arm"]): r for r in rows
+              if r["method"] == method}  # a run = (condition, seed)
         seeds = sorted({s for s, a in rs if a == arm})
         if not seeds:
             lines.append(f"- {method}: {arm} not recorded")
@@ -55,7 +57,7 @@ def criterion(rows: list[dict], arm: str) -> tuple[bool, list[str]]:
         ok = bool(np.isfinite(closed)) and closed >= 0.5 and cost_ok
         passed += ok
         lines.append(f"- {method}: W1 fixed {w1['fixed']:.3f}, oracle {w1['oracle']:.3f}, "
-                     f"{arm} {w1[arm]:.3f} -> gap closed {closed:.0%} ({len(seeds)} seeds), "
+                     f"{arm} {w1[arm]:.3f} -> gap closed {closed:.0%} ({len(seeds)} runs), "
                      f"compute {'within' if cost_ok else 'ABOVE'} the fixed budget "
                      f"-> {'meets' if ok else 'does not meet'}")
     return passed >= 2, lines
@@ -63,11 +65,13 @@ def criterion(rows: list[dict], arm: str) -> tuple[bool, list[str]]:
 
 def report(rows: list[dict]) -> str:
     methods = sorted({r["method"] for r in rows})
+    conditions = sorted({(r["experiment"], r["n_forget"]) for r in rows})
     md = ["# E5: stopping arms (proposal 7.5)", "",
-          f"Condition: {rows[0]['experiment']}, {rows[0]['n_forget']} forget examples, seeds "
-          f"{sorted({r['seed'] for r in rows})}. Mean [min, max] over seeds. Gap closed: share "
-          "of the fixed-budget-to-oracle W1 gap (decision 0008). The oracle arm is an upper "
-          "bound, unavailable in practice.", ""]
+          "Conditions: " + ", ".join(f"{e} ({n} forget examples)" for e, n in conditions)
+          + f"; seeds {sorted({r['seed'] for r in rows})}. Mean [min, max] over all runs "
+          "(condition x seed). Gap closed: share of the fixed-budget-to-oracle W1 gap "
+          "(decisions 0008, 0009). The oracle arm is an upper bound, unavailable in "
+          "practice.", ""]
     for method in methods:
         md += [f"## {method}", "",
                "| Arm | " + " | ".join(h for _, h, _ in COLUMNS) + " |",
@@ -90,12 +94,14 @@ def report(rows: list[dict]) -> str:
 
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("results", nargs="?", default="results/e5_random.jsonl")
+    p.add_argument("results", nargs="*", default=["results/e5_random_arms.jsonl"])
+    p.add_argument("--out", default=None, help="summary name (default: the file's stem)")
     args = p.parse_args(argv)
-    path = Path(args.results)
-    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
+    paths = [Path(r) for r in args.results]
+    rows = [json.loads(line) for path in paths
+            for line in path.read_text(encoding="utf-8").splitlines() if line]
     md = report(rows)
-    out = path.parent / "summary" / f"{path.stem}.md"
+    out = paths[0].parent / "summary" / f"{args.out or paths[0].stem}.md"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(md, encoding="utf-8")
     print(md + f"-> {out}")

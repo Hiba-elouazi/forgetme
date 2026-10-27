@@ -66,7 +66,8 @@ it; regenerate with `python -m forgetme.data.splits` only to check it, and creat
 
 ## Commands
 
-To reproduce the MVP on the timing laptop, follow `docs/runbook-week2.md`.
+To reproduce the MVP on the timing laptop, follow `docs/runbook-week2.md`; for the E2
+main grid with its E5 stopping arms, `docs/runbook-e2.md`.
 
 | Command | What it does | Time on a laptop |
 | --- | --- | --- |
@@ -79,6 +80,8 @@ To reproduce the MVP on the timing laptop, follow `docs/runbook-week2.md`.
 | `python -m forgetme.runner configs/e3_convex.yaml` | E3: Newton removal vs exact retrain | about 10 min |
 | `python -m forgetme.reporting.gate_g1` | Gate G1 from the cached E1 models | about 2 min |
 | `python -m forgetme.reporting.mvp` | MVP table (`results/summary/mvp.md`) and two figures | seconds |
+| `python -m forgetme.stopping configs/e2/<cell>.yaml` | E5 arms: one run to 2x budget, every arm replayed | 15-25 min per cell |
+| `python -m forgetme.reporting.e5 results/<x>_arms.jsonl` | E5 table and the pre-registered criterion (7.5) | seconds |
 
 ## What exists today and what comes next
 

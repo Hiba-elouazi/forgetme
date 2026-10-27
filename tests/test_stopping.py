@@ -39,3 +39,32 @@ def test_arms_from_one_trajectory(tmp_path):
 def test_gap_closed():
     assert gap_closed(0.3, 0.2, 0.1) == pytest.approx(0.5)
     assert gap_closed(0.3, 0.3, 0.1) == 0.0 and gap_closed(0.1, 0.1, 0.1) is None
+
+
+def test_runner_and_stopping_share_one_config(tmp_path):
+    """E2 cells: one config drives the runner (fixed budget) and E5 (cap = 2 x steps)."""
+    from forgetme.runner import run as run_rows
+    from forgetme.stopping import e5_methods
+
+    cfg = from_dict({
+        "experiment": "e2_cell", "dataset": "synthetic",
+        "synthetic": {"n_train": 600, "n_test": 200, "seed": 3}, "splits": None,
+        "model": {"epochs": 2, "batch_size": 64}, "forget": {"type": "random", "fraction": 0.05},
+        "methods": [{"name": "original"}, {"name": "retrain"},
+                    {"name": "retrain_noise_floor", "seeds": [0]},
+                    {"name": "neggrad_plus", "lr": 0.01, "beta": 0.8, "steps": 6,
+                     "check_every": 2, "batch_size": 64}],
+        "seeds": [0, 1], "threads": 1, "results_dir": str(tmp_path / "results"),
+        "artifacts_dir": str(tmp_path / "artifacts")})
+    [(method, budget)] = e5_methods(cfg)
+    assert budget == 6 and method.params["steps"] == 12 and method.params["check_every"] == 2
+    rows = [json.loads(line) for line in run_rows(cfg).read_text(encoding="utf-8").splitlines()]
+    floors = [r["seed"] for r in rows if r["method"] == "retrain_noise_floor"]
+    assert floors == [0] and len(rows) == 7  # 3 methods x 2 seeds + 1 noise floor
+    arms_path = run(cfg)
+    assert arms_path.name == "e2_cell_arms.jsonl"
+    arms = [json.loads(line) for line in arms_path.read_text(encoding="utf-8").splitlines()]
+    assert {a["method"] for a in arms} == {"neggrad_plus"}
+    assert {a["step"] for a in arms if a["arm"] == "fixed"} == {6}
+    runner_rows = (tmp_path / "results" / "e2_cell.jsonl").read_text(encoding="utf-8")
+    assert len(runner_rows.splitlines()) == 7  # untouched by the E5 run
