@@ -63,18 +63,30 @@ it; regenerate with `python -m forgetme.data.splits` only to check it, and creat
 | `configs/` | `smoke.yaml` (CI), `e1_mvp.yaml`; more per block | Shared |
 | `docs/` | Protocol, decision records, literature notes | Shared |
 
+## Commands
+
+| Command | What it does | Time on a laptop |
+| --- | --- | --- |
+| `pytest` | All tests, synthetic data only | about 1 min |
+| `python -m forgetme.runner configs/smoke.yaml` | End-to-end smoke run (CI runs it) | under 1 min |
+| `python -m forgetme.timing --epochs 2 --threads 4` | E0 timing and the G0 rule | about 2 min |
+| `python -m forgetme.timing --logreg --threads 4` | Convex-track fit check (gradient norm < 1e-8) | 1–4 min |
+| `python -m forgetme.tune configs/dev.yaml` | Dev tuning: grid × every checkpoint, KS to retrain, noise floor | about 1 h (container) |
+| `python -m forgetme.runner configs/e1_mvp.yaml` | E1: original, retrain and unlearners, seeds 0–2 | hours: models are cached |
+| `python -m forgetme.runner configs/e3_convex.yaml` | E3: Newton removal vs exact retrain | about 10 min |
+| `python -m forgetme.reporting.gate_g1` | Gate G1 from the cached E1 models | about 2 min |
+| `python -m forgetme.reporting.mvp` | MVP table (`results/summary/mvp.md`) and two figures | seconds |
+
 ## What exists today and what comes next
 
-| Ready now | Coming |
+| Ready now | Coming (owner) |
 | --- | --- |
-| Frozen splits v1; H_cal-only normalization | Weeks 2–3: similarity metrics (KS, agreement, JS) with noise floor; more attacks |
-| Random, dev and whole-class forget sets | Weeks 3–4: dev tuning (needs the KS metric), E1 with unlearners |
-| Fine-tuning, NegGrad+, SCRUB (shared checkpointed loop); Newton removal with convex metrics | Weeks 6–7: MRS indicator (N8), then E5 |
-| MRS controller (section 7.3 rules), offline replay, E5 arms incl. SCRUB+R | |
-| CNN (421,642 parameters), seeded and bit-reproducible training | Week 5: SCRUB, SCRUB+R, difficulty proxy, atypical sets |
-| Logistic regression with exact Hessian and an L-BFGS + damped Newton fit | Weeks 5–6: ensemble tests (E4) |
-| Original and retrained-oracle runs with caching | Weeks 6–7: MRS indicator and controller |
-| Loss-threshold membership AUC with bootstrap interval | Weeks 9–10: thin Streamlit demo |
+| Frozen splits v1; H_cal-only normalization; random, dev, whole-class forget sets | Difficulty proxy and atypical sets, week 5 (Nourhane) |
+| CNN and logistic regression; seeded, bit-reproducible training; model cache | Agreement, JS divergence and noise floor for every cell, weeks 2–3 (Nourhane) |
+| Fine-tuning, NegGrad+, SCRUB on one checkpointed loop; Newton removal | Confidence and entropy attacks, weeks 2–3 (Nourhane) |
+| MRS controller (section 7.3), offline replay, E5 arms incl. SCRUB+R | MRS indicator, weeks 6–7 (Nourhane), then E5 |
+| Loss AUC, TPR at 1% FPR, tail share (0005), KS to retrain, convex metrics | Ensemble tests (E4), weeks 5–6 (Nourhane) |
+| Dev tuning, gate G1, MVP table and figures, median-of-3 timing | Thin Streamlit demo, weeks 9–10 (both) |
 
 ## Rules that the tests enforce
 

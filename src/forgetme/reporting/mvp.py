@@ -26,6 +26,7 @@ INK, INK_2, GRID = "#0b0b0b", "#52514e", "#e4e3df"
 TABLE_COLUMNS = [  # (row key, header, format)
     ("acc_forget", "Forget acc", "{:.3f}"), ("acc_test", "Test acc", "{:.3f}"),
     ("mia_auc_forget", "Loss AUC", "{:.3f}"), ("tail_forget", "Tail share", "{:.3f}"),
+    ("w1_forget_vs_retrain", "W1 to retrain", "{:.3f}"),
     ("ks_forget_vs_retrain", "KS to retrain", "{:.3f}"),
     ("cost_fraction", "Cost / retrain", "{:.1%}"), ("cost_seconds", "Seconds", "{:.0f}"),
 ]
@@ -95,7 +96,7 @@ def figure_forgetting(rows: list[dict], out: Path) -> None:
 
     panels = [("acc_forget", "Forget-set accuracy"),
               ("tail_forget", "Tail share (forget losses above\nH_eval's 90th percentile)"),
-              ("ks_forget_vs_retrain", "KS distance to the retrained\nmodel's forget losses")]
+              ("w1_forget_vs_retrain", "W1 distance to the retrained\nmodel's forget losses")]
     methods = [m for m in ORDER if any(r["method"] == m for r in rows)]
     fig, axes = plt.subplots(1, 3, figsize=(12, 3.8), facecolor=SURFACE)
     for ax, (key, title) in zip(axes, panels, strict=True):
@@ -131,24 +132,24 @@ def figure_cost(rows: list[dict], out: Path) -> None:
     _style(ax)
     ax.grid(axis="x", color=GRID, linewidth=0.8)
     for m in ("original", "retrain"):
-        rs = [r for r in rows if r["method"] == m and "ks_forget_vs_retrain" in r]
+        rs = [r for r in rows if r["method"] == m and "w1_forget_vs_retrain" in r]
         if rs:
             x = [0.0 if m == "original" else 1.0] * len(rs)
-            ax.scatter(x, [r["ks_forget_vs_retrain"] for r in rs], s=55, color=REFERENCE_GRAY,
+            ax.scatter(x, [r["w1_forget_vs_retrain"] for r in rs], s=55, color=REFERENCE_GRAY,
                        edgecolor=SURFACE, linewidth=1.5, zorder=3)
-            ax.annotate(LABEL[m], (x[0], np.mean([r["ks_forget_vs_retrain"] for r in rs])),
+            ax.annotate(LABEL[m], (x[0], np.mean([r["w1_forget_vs_retrain"] for r in rs])),
                         xytext=(6, 6), textcoords="offset points", color=INK_2, fontsize=8)
     for m, color in SERIES.items():
         rs = [r for r in rows if r["method"] == m and "cost_fraction" in r]
         if not rs:
             continue
-        xs, ys = [r["cost_fraction"] for r in rs], [r["ks_forget_vs_retrain"] for r in rs]
+        xs, ys = [r["cost_fraction"] for r in rs], [r["w1_forget_vs_retrain"] for r in rs]
         ax.scatter(xs, ys, s=55, color=color, edgecolor=SURFACE, linewidth=1.5, zorder=3,
                    label=LABEL[m])
         ax.annotate(LABEL[m], (np.mean(xs), np.mean(ys)), xytext=(8, -3),
                     textcoords="offset points", color=INK, fontsize=8)
     ax.set_xlabel("Compute, as a fraction of one retraining (example passes)", color=INK_2)
-    ax.set_ylabel("KS distance to retrained (lower is better)", color=INK_2)
+    ax.set_ylabel("W1 distance to retrained (lower is better)", color=INK_2)
     if ax.get_legend_handles_labels()[0]:
         ax.legend(frameon=False, fontsize=8, labelcolor=INK)
     ax.set_title("Closeness to retraining against cost, every seed", fontsize=10, color=INK,
@@ -172,7 +173,8 @@ def main(argv: list[str] | None = None) -> None:
     md = ["# MVP result (proposal 10.1)", "",
           "Fashion-MNIST, random 1% forget sets (500 examples), mean [min, max] over seeds.",
           "Tail share: forget losses above H_eval's 90th loss percentile (0.10 = looks "
-          "never seen; decision 0005). Cost: example passes relative to retraining.", "",
+          "never seen; decision 0005). W1 is the primary metric (decision 0006). Cost: "
+          "example passes relative to retraining.", "",
           table(e1), ""]
     if e3:
         md += ["## Convex track: Newton removal vs the exact retrained optimum (l2 = 1)", "",

@@ -4,15 +4,17 @@
 
 Each method entry may list values (`lr: [0.01, 0.03]`); every combination is one run
 to the budget cap, checkpointed every `check_every` steps, and EVERY checkpoint is
-scored, so the run also tunes the stopping budget. Selection: the smallest
-Kolmogorov-Smirnov distance between the forget-set losses of the unlearned and the
-retrained dev model, subject to at most `max_retain_drop` (1 point) of accuracy lost on a
+scored, so the run also tunes the stopping budget. Selection: the smallest primary
+metric (`primary_metric`, W1 by default; decision 0006) between the forget-set losses
+of the unlearned and the retrained dev model, subject to at most `max_retain_drop` (1 point) of accuracy lost on a
 fixed retained probe. The retrained oracle is allowed here and only here; H_eval and the
-test set are never read. Learning rates are frozen afterwards; later arms vary only the
+test set are never read. A second retrain with a fresh seed gives the noise floor: the KS
+distance between two retrained models, i.e. how close "as close as retraining" is. Learning rates are frozen afterwards; later arms vary only the
 stopping point, with a hard cap of twice the selected budget.
 
-Rows go to results/dev_tuning.jsonl (one per checkpoint, resumable); the winners to
-results/summary/dev_tuning.csv.
+Rows go to results/dev_tuning.jsonl (one per checkpoint, resumable) and keep the
+per-example forget losses, so another metric can be applied later without rerunning;
+the winners go to results/summary/dev_tuning.csv.
 """
 
 from __future__ import annotations
@@ -29,7 +31,7 @@ import numpy as np
 
 from forgetme.config import ExperimentConfig, load_config, stable_hash
 from forgetme.data.datasets import normalization_stats, to_dataset
-from forgetme.evaluation.similarity import ks_distance
+from forgetme.evaluation.similarity import PRIMARY, ks_distance, wasserstein1
 from forgetme.evaluation.utility import accuracy, per_example_loss
 from forgetme.models import build_model
 from forgetme.models.cache import ModelCache
@@ -51,10 +53,10 @@ def expand(params: dict[str, Any]) -> list[dict[str, Any]]:
     return [dict(zip(keys, combo, strict=True)) for combo in itertools.product(*values)]
 
 
-def select(rows: list[dict[str, Any]], orig_probe_acc: float,
+def select(rows: list[dict[str, Any]], orig_probe_acc: float, metric: str = "w1",
            max_drop: float = MAX_RETAIN_DROP) -> dict[str, Any] | None:
     ok = [r for r in rows if r["probe_acc"] >= orig_probe_acc - max_drop]
-    return min(ok, key=lambda r: (r["ks"], r["step"])) if ok else None
+    return min(ok, key=lambda r: (r[metric], r["step"])) if ok else None
 
 
 def run(cfg: ExperimentConfig) -> Path:
@@ -85,13 +87,22 @@ def run(cfg: ExperimentConfig) -> Path:
     oracle = Retrain(cfg.model, cfg.threads)
     retrained, _ = _train_or_load(cache, _spec(cfg, splits, "retrain-oracle", seed, forget_ids),
                                   cfg.model, train(retain, oracle.seed_for(seed)))
+    noise = Retrain(cfg.model, cfg.threads, "noise-floor")
+    second, _ = _train_or_load(cache, _spec(cfg, splits, "retrain-noise-floor", seed, forget_ids),
+                               cfg.model, train(retain, noise.seed_for(seed)))
     ref_loss = per_example_loss(retrained, forget).numpy()
     orig_probe = accuracy(original, probe)
-    baseline = {"original_ks": ks_distance(per_example_loss(original, forget).numpy(), ref_loss),
+    orig_loss = per_example_loss(original, forget).numpy()
+    second_loss = per_example_loss(second, forget).numpy()
+    baseline = {"original_ks": ks_distance(orig_loss, ref_loss),
+                "original_w1": wasserstein1(orig_loss, ref_loss),
+                "noise_floor_ks": ks_distance(second_loss, ref_loss),
+                "noise_floor_w1": wasserstein1(second_loss, ref_loss),
                 "original_probe_acc": orig_probe,
                 "retrained_probe_acc": accuracy(retrained, probe),
                 "original_forget_acc": accuracy(original, forget),
-                "retrained_forget_acc": accuracy(retrained, forget)}
+                "retrained_forget_acc": accuracy(retrained, forget),
+                "noise_floor_forget_acc": accuracy(second, forget)}
     print("baseline " + json.dumps({k: round(v, 4) for k, v in baseline.items()}))
 
     out = Path(cfg.results_dir) / f"{cfg.experiment}.jsonl"
@@ -118,9 +129,11 @@ def run(cfg: ExperimentConfig) -> Path:
                         row = {"run_id": run_id, "method": method.name, "params": params,
                                "check": i, "step": blob["step"], "passes": blob["passes"],
                                "ks": ks_distance(loss, ref_loss),
+                               "w1": wasserstein1(loss, ref_loss),
                                "forget_acc": accuracy(model, forget),
                                "forget_loss": float(loss.mean()),
-                               "probe_acc": accuracy(model, probe), **baseline}
+                               "probe_acc": accuracy(model, probe),
+                               "forget_losses": [round(float(v), 6) for v in loss]}
                         f.write(json.dumps(row) + "\n")
                 shutil.rmtree(folder, ignore_errors=True)  # metrics kept, weights not needed
                 print(f"tuned {method.name:<13} {json.dumps(params)}")
@@ -130,21 +143,24 @@ def run(cfg: ExperimentConfig) -> Path:
 
     summary = Path(cfg.results_dir) / "summary" / f"{cfg.experiment}.csv"
     summary.parent.mkdir(parents=True, exist_ok=True)
-    fields = ["method", "params", "step", "passes", "ks", "forget_acc", "probe_acc",
-              "original_ks", "original_probe_acc", "original_forget_acc",
-              "retrained_forget_acc"]
+    fields = ["method", "params", "step", "passes", "w1", "ks", "forget_acc", "probe_acc",
+              *baseline]
+    if cfg.primary_metric not in PRIMARY:
+        raise ValueError(f"primary_metric must be one of {sorted(PRIMARY)}")
     with summary.open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=fields)
         writer.writeheader()
         for name, rows in rows_by_method.items():
-            best = select(rows, orig_probe)
+            best = select(rows, orig_probe, cfg.primary_metric)
             if best is None:
                 print(f"best  {name:<13} none within {MAX_RETAIN_DROP:.0%} retain accuracy")
                 continue
+            best = {**best, **baseline}  # baseline as measured now (rows may predate it)
             writer.writerow({k: json.dumps(best[k]) if k == "params" else best[k]
                              for k in fields})
             print(f"best  {name:<13} {json.dumps(best['params'])} step={best['step']} "
-                  f"ks={best['ks']:.4f} (original {best['original_ks']:.4f}) "
+                  f"w1={best['w1']:.4f} (original {baseline['original_w1']:.4f}, noise floor "
+                  f"{baseline['noise_floor_w1']:.4f}) ks={best['ks']:.4f} "
                   f"forget_acc={best['forget_acc']:.3f} probe_acc={best['probe_acc']:.4f}")
     return summary
 

@@ -11,10 +11,11 @@ def test_expand_grid():
 
 
 def test_select_respects_retain_constraint():
-    rows = [{"ks": 0.1, "step": 5, "probe_acc": 0.95},
-            {"ks": 0.05, "step": 10, "probe_acc": 0.90},  # best KS but too much damage
-            {"ks": 0.1, "step": 2, "probe_acc": 0.955}]
+    rows = [{"w1": 0.1, "ks": 0.3, "step": 5, "probe_acc": 0.95},
+            {"w1": 0.05, "ks": 0.1, "step": 10, "probe_acc": 0.90},  # best, too much damage
+            {"w1": 0.1, "ks": 0.2, "step": 2, "probe_acc": 0.955}]
     assert select(rows, orig_probe_acc=0.96)["step"] == 2  # ties go to the cheaper stop
+    assert select(rows, orig_probe_acc=0.96, metric="ks")["step"] == 2
     assert select(rows, orig_probe_acc=0.99) is None
 
 
@@ -29,6 +30,7 @@ def test_tune_end_to_end_on_synthetic(tmp_path):
     summary = run(cfg)
     rows = [json.loads(line) for line in (tmp_path / "results" / "dev_test.jsonl").open()]
     assert len(rows) == 4 and {r["step"] for r in rows} == {3, 6}  # 2 settings x 2 checks
+    assert all(len(r["forget_losses"]) == len(rows[0]["forget_losses"]) > 0 for r in rows)
     assert not (tmp_path / "artifacts" / "tuning").exists() or not any(
         (tmp_path / "artifacts" / "tuning").iterdir())
     assert summary.read_text().count("finetune") == 1

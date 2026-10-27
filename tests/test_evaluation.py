@@ -46,3 +46,13 @@ def test_ks_distance(rng):
     assert abs(ks_distance(a, b) - brute) < 1e-12
     assert ks_distance(a, a) == 0.0
     assert ks_distance(np.zeros(5), np.ones(7)) == 1.0
+
+
+def test_wasserstein1(rng):
+    from forgetme.evaluation.similarity import wasserstein1
+
+    a, b = rng.exponential(size=400), rng.exponential(2.0, size=400)
+    assert abs(wasserstein1(a, b) - np.abs(np.sort(a) - np.sort(b)).mean()) < 1e-9  # equal n
+    assert wasserstein1(a, a) == 0.0
+    assert abs(wasserstein1(np.zeros(3), np.full(5, 2.0)) - 2.0) < 1e-12  # unequal n
+    assert abs(wasserstein1(a, a + 0.5) - 0.5) < 1e-9  # a shift moves mass by exactly 0.5

@@ -26,10 +26,12 @@ Passes when, on every E1 seed, the paired example-bootstrap 95% interval of
 excludes 0. Restated after the first measurement; the AUC criterion of the proposal
 failed and is reported as such.
 
-## Primary metric (6.4)
-Kolmogorov–Smirnov distance between the forget-set loss distributions of the unlearned
+## Primary metric (6.4, changed by decision 0006)
+1-Wasserstein distance (W1) between the forget-set loss distributions of the unlearned
 and retrained models. Used for dev tuning, the oracle-chosen stopping point and the
-MRS success criterion.
+MRS success criterion. Originally the Kolmogorov–Smirnov distance; replaced before the
+freeze because at 500 forget examples KS did not separate the original model from a
+second retrain (signal/noise 1.4x vs 9.5x for W1). KS remains a secondary metric.
 
 ## Secondary metrics (6.5)
 Forget and test accuracy; loss-threshold membership AUC and TPR at 1% FPR (forget vs

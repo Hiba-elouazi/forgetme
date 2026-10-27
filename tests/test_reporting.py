@@ -9,9 +9,10 @@ def _rows():
         rows += [
             {"method": "original", "seed": seed, "acc_forget": 1.0, "cost_passes": 100.0},
             {"method": "retrain", "seed": seed, "acc_forget": 0.9, "cost_passes": 100.0,
-             "ks_forget_vs_retrain": 0.0},
+             "ks_forget_vs_retrain": 0.0, "w1_forget_vs_retrain": 0.0},
             {"method": "finetune", "seed": seed, "acc_forget": 0.95 + seed / 100,
-             "cost_passes": 10.0, "ks_forget_vs_retrain": 0.2, "tail_forget": 0.05},
+             "cost_passes": 10.0, "ks_forget_vs_retrain": 0.2, "w1_forget_vs_retrain": 0.1,
+             "tail_forget": 0.05},
         ]
     return with_cost_fraction(rows)
 
