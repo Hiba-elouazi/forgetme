@@ -1,0 +1,4 @@
+method,params,step,passes,ks,forget_acc,probe_acc,original_ks,noise_floor_ks,original_probe_acc,retrained_probe_acc,original_forget_acc,retrained_forget_acc,noise_floor_forget_acc
+finetune,"{""lr"": 0.01, ""epochs"": 2, ""check_every"": 50}",300,38400.0,0.06999999999999995,0.986,0.994,0.08799999999999997,0.064,0.9964,0.991,0.996,0.938,0.932
+neggrad_plus,"{""lr"": 0.01, ""beta"": 0.99, ""epochs"": 2, ""check_every"": 50}",700,179200.0,0.04799999999999993,0.974,0.9946,0.08799999999999997,0.064,0.9964,0.991,0.996,0.938,0.932
+scrub,"{""lr"": 0.02, ""max_epochs"": 1, ""epochs"": 2, ""check_every"": 50}",450,77482.66666666663,0.061999999999999944,0.976,0.9868,0.08799999999999997,0.064,0.9964,0.991,0.996,0.938,0.932

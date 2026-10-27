@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -28,14 +29,20 @@ from forgetme.data.datasets import (
 )
 from forgetme.data.forget_sets import dev_forget, random_forget, whole_class_forget
 from forgetme.data.splits import Splits, load_splits, proportional_splits
+from forgetme.evaluation.convex import convex_metrics
 from forgetme.evaluation.cost import CostRecord, environment
-from forgetme.evaluation.suite import evaluate
+from forgetme.evaluation.suite import ReferenceModels, evaluate
 from forgetme.models import build_model
 from forgetme.models.cache import ModelCache
 from forgetme.models.train import init_and_train
+from forgetme.unlearning.base import Budget, UnlearnRequest, UnlearnResult
+from forgetme.unlearning.finetune import FineTune
+from forgetme.unlearning.neggrad import NegGradPlus
+from forgetme.unlearning.newton_lr import NewtonRemoval
 from forgetme.unlearning.retrain import Retrain
+from forgetme.unlearning.scrub import Scrub
 
-CODE_VERSION = "0.1.0"  # bump when a change invalidates cached models
+CODE_VERSION = "0.2.0"  # bump when a change invalidates cached models (0.2.0: synthetic data, exact logreg)
 
 
 def git_commit() -> str:
@@ -95,10 +102,38 @@ def _train_or_load(cache: ModelCache, spec: dict[str, Any], model_cfg: ModelConf
     return model, cost
 
 
+ITERATIVE = {"finetune": FineTune, "neggrad_plus": NegGradPlus, "scrub": Scrub}
+
+
+def budget_for(cfg: ExperimentConfig, params: dict[str, Any], n_retain: int) -> Budget:
+    """`steps`, or `epochs` over the retained set (one step = one retained batch)."""
+    bs = int(params.get("batch_size", cfg.model.batch_size))
+    if "steps" in params:
+        steps = int(params["steps"])
+    else:
+        steps = max(1, round(float(params.get("epochs", 1)) * math.ceil(n_retain / bs)))
+    check_every = cfg.monitor.check_every if cfg.monitor else int(params.get("check_every", 50))
+    return Budget(max_steps=steps, check_every=check_every)
+
+
+def unlearn(cfg: ExperimentConfig, name: str, params: dict[str, Any], req: UnlearnRequest,
+            checkpoint_dir: Path, newton: NewtonRemoval | None = None) -> UnlearnResult:
+    if name in ITERATIVE:
+        kwargs = {k: v for k, v in params.items() if k not in ("epochs", "steps", "check_every")}
+        kwargs.setdefault("batch_size", cfg.model.batch_size)
+        method = ITERATIVE[name](threads=cfg.threads, checkpoint_dir=checkpoint_dir, **kwargs)
+        return method.unlearn(req)  # MRS monitors arrive in weeks 6-7
+    if name == "newton":
+        if cfg.model.arch != "logreg" or newton is None:
+            raise ValueError("newton needs model.arch: logreg")
+        return newton.unlearn(req)
+    raise NotImplementedError(f"Method {name!r} arrives in week 5 or later")
+
+
 def _done_ids(path: Path) -> set[str]:
     if not path.exists():
         return set()
-    return {json.loads(line)["run_id"] for line in path.read_text().splitlines() if line}
+    return {json.loads(line)["run_id"] for line in path.read_text(encoding="utf-8").splitlines() if line}
 
 
 def run(cfg: ExperimentConfig) -> Path:
@@ -126,6 +161,20 @@ def run(cfg: ExperimentConfig) -> Path:
 
         original, original_cost = _train_or_load(
             cache, _spec(cfg, splits, "original", seed), cfg.model, train_original)
+        newton: NewtonRemoval | None = None
+
+        def retrained(variant: str = "oracle", seed=seed, retain_ds=retain_ds,
+                      forget_ids=forget_ids) -> tuple[Any, CostRecord]:
+            oracle = Retrain(cfg.model, cfg.threads, variant)
+
+            def train_retrain():
+                r = init_and_train(cfg.model.arch, retain_ds, cfg.model,
+                                   oracle.seed_for(seed), cfg.threads)
+                return r.model, r.cost
+
+            return _train_or_load(
+                cache, _spec(cfg, splits, f"retrain-{variant}", seed, forget_ids),
+                cfg.model, train_retrain)
 
         for method in cfg.methods:
             run_id = stable_hash({"config": chash, "seed": seed, "method": method.name,
@@ -133,28 +182,40 @@ def run(cfg: ExperimentConfig) -> Path:
             if run_id in done:
                 print(f"skip  {method.name:<10} seed={seed} (already in {results})")
                 continue
+            extra: dict[str, Any] = {}
             if method.name == "original":
                 model, cost = original, original_cost
             elif method.name in ("retrain", "retrain_noise_floor"):
                 variant = "oracle" if method.name == "retrain" else "noise-floor"
-                oracle = Retrain(cfg.model, cfg.threads, variant)
-
-                def train_retrain(oracle=oracle, seed=seed, retain_ds=retain_ds):
-                    r = init_and_train(cfg.model.arch, retain_ds, cfg.model,
-                                       oracle.seed_for(seed), cfg.threads)
-                    return r.model, r.cost
-
-                model, cost = _train_or_load(
-                    cache, _spec(cfg, splits, f"retrain-{variant}", seed, forget_ids),
-                    cfg.model, train_retrain)
+                model, cost = retrained(variant)
             else:
-                raise NotImplementedError(f"Method {method.name!r} arrives in week 3 or 5")
+                if method.name == "newton" and newton is None:
+                    newton = NewtonRemoval(l2=cfg.model.l2)
+                    newton.precompute(original, train_ds.x)  # once per original model
+                req = UnlearnRequest(original, forget_ds, retain_ds,
+                                     budget_for(cfg, method.params, len(retain_ds)), seed)
+                seconds = []
+                for _ in range(max(1, cfg.timing_repeats)):  # deterministic: same model
+                    res = unlearn(cfg, method.name, method.params, req,
+                                  Path(cfg.artifacts_dir) / "checkpoints" / run_id, newton)
+                    seconds.append(res.cost.seconds)
+                model, cost = res.model, res.cost
+                cost.seconds = float(np.median(seconds))
+                extra = {"stopped_by": res.stopped_by, "n_checkpoints": len(res.checkpoints),
+                         "max_steps": req.budget.max_steps, "seconds_all": seconds}
+                if method.name == "newton":
+                    extra["cost_precompute_flops"] = newton.precompute_cost.flops
+                    extra["cost_precompute_seconds"] = newton.precompute_cost.seconds
 
+            if cfg.model.arch == "logreg":
+                extra.update(convex_metrics(model, retrained()[0], original, retain_ds,
+                                            cfg.model.l2))
             row = {"run_id": run_id, "experiment": cfg.experiment, "method": method.name,
                    "params": method.params, "seed": seed, "config_hash": chash,
                    "git_commit": commit, "splits": splits.version, "n_forget": len(forget_ids),
-                   "normalization": {"mean": mean, "std": std}, "env": env,
-                   **evaluate(model, eval_data, cost=cost)}
+                   "normalization": {"mean": mean, "std": std}, "env": env, **extra,
+                   **evaluate(model, eval_data, refs=ReferenceModels([retrained()[0]]),
+                              cost=cost)}
             with results.open("a", encoding="utf-8") as f:
                 f.write(json.dumps(row) + "\n")
             print(f"done  {method.name:<10} seed={seed} acc_test={row['acc_test']:.3f} "

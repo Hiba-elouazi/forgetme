@@ -7,14 +7,15 @@ import re
 from pathlib import Path
 
 FORBIDDEN = re.compile(r"\bh_eval\b|\.test\b|x_test|y_test")
-GUARDED = ["models", "unlearning", "calibrate"]
+GUARDED = ["models", "unlearning", "calibrate", "tune.py"]  # tune may use the oracle only
 ROOT = Path(__file__).resolve().parents[1] / "src" / "forgetme"
 
 
 def test_guarded_packages_never_reference_held_out_data():
     offenders = []
     for pkg in GUARDED:
-        for path in (ROOT / pkg).rglob("*.py"):
+        paths = [ROOT / pkg] if pkg.endswith(".py") else (ROOT / pkg).rglob("*.py")
+        for path in paths:
             for i, line in enumerate(path.read_text().splitlines(), 1):
                 code = line.split("#", 1)[0]
                 if FORBIDDEN.search(code):

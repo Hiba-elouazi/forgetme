@@ -1,0 +1,18 @@
+# Dev-condition tuning (proposal 6.4): random 1% under its own seed, seed-0 original,
+# one retrained dev oracle. Every run goes to the cap (2 epochs over the retained set)
+# and every checkpoint (every 50 steps) is scored, so this also picks the budget.
+#   python -m forgetme.tune configs/dev.yaml
+experiment: dev_tuning
+dataset: fashion_mnist
+data_root: data
+splits: splits/v1.json
+model: {arch: cnn_small, epochs: 20, lr: 0.05, batch_size: 128, weight_decay: 5.0e-4}
+forget: {type: dev}
+methods:
+  - {name: finetune, lr: [0.003, 0.01, 0.03, 0.1], epochs: 2, check_every: 50}
+  - {name: neggrad_plus, lr: [0.003, 0.01, 0.03], beta: [0.9, 0.95, 0.99], epochs: 2, check_every: 50}
+  - {name: scrub, lr: [5.0e-4, 2.0e-3, 5.0e-3, 2.0e-2], max_epochs: [1, 2], epochs: 2, check_every: 50}
+seeds: [0]
+threads: 4
+results_dir: results
+artifacts_dir: artifacts

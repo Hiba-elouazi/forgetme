@@ -13,6 +13,8 @@ from typing import Protocol
 
 from torch import nn
 
+from forgetme.evaluation.utility import accuracy
+
 
 class Action(str, Enum):
     CONTINUE = "continue"
@@ -36,3 +38,80 @@ class NeverStop:
 
     def update(self, model: nn.Module, step: int) -> Decision:
         return Decision(Action.CONTINUE)
+
+
+@dataclass
+class Rules:
+    """The section 7.3 rules. epsilon and delta_m are fixed once on the dev condition."""
+
+    epsilon: float  # equivalence band: max(tau, |g| of the dev retrained model)
+    patience: int = 2  # consecutive in-band checks before stopping
+    delta_m: float = float("inf")  # reference-drift guard on the mean loss of M
+    max_utility_drop: float = 0.01  # retained-probe accuracy below the original's
+    original_probe_acc: float | None = None
+
+
+@dataclass
+class Check:
+    """One check: the indicator's output plus the retained-probe accuracy."""
+
+    step: int
+    g: float
+    tau: float = 0.0
+    ref_drift: float = 0.0
+    probe_acc: float | None = None
+
+
+def decide(history: list[Check], rules: Rules) -> Decision:
+    """The MRS decision after the latest check. Pure: the online controller and the
+    offline replay of stopping arms both call it, so they cannot disagree."""
+    cur = history[-1]
+    best = min(range(len(history)), key=lambda i: abs(history[i].g))
+    if cur.ref_drift > rules.delta_m:
+        return Decision(Action.REWIND, best, "guard: reference drift")
+    if (rules.original_probe_acc is not None and cur.probe_acc is not None
+            and rules.original_probe_acc - cur.probe_acc > rules.max_utility_drop):
+        return Decision(Action.REWIND, best, "guard: utility")
+    if cur.g < -rules.epsilon:
+        return Decision(Action.REWIND, best, "overshoot")
+    recent = history[-rules.patience:]
+    if len(recent) == rules.patience and all(abs(c.g) <= rules.epsilon for c in recent):
+        return Decision(Action.STOP, None, "in band")
+    return Decision(Action.CONTINUE)
+
+
+def replay(history: list[Check], rules: Rules) -> tuple[int, Decision]:
+    """Where MRS would have stopped on a recorded trajectory: (checkpoint index, decision).
+
+    The index is the checkpoint the model ends at (the rewind target, if any). Runs that
+    never stop end at the last checkpoint, i.e. the hard cap.
+    """
+    for i in range(len(history)):
+        d = decide(history[: i + 1], rules)
+        if d.action is Action.STOP:
+            return i, d
+        if d.action is Action.REWIND:
+            return int(d.rewind_to), d  # type: ignore[arg-type]
+    return len(history) - 1, Decision(Action.STOP, None, "budget")
+
+
+class MRSController:
+    """StopMonitor that asks an Indicator for g at every check and applies `decide`.
+
+    `probe` is a fixed 1,000-example retained sample for the utility guard. The examples
+    scored per check (forget + references + probe) are exposed as `check_cost`, so the
+    unlearning loop charges them (decision record 0003).
+    """
+
+    def __init__(self, indicator, rules: Rules, probe=None):
+        self.indicator, self.rules, self.probe = indicator, rules, probe
+        self.history: list[Check] = []
+        self.check_cost = 0
+
+    def update(self, model: nn.Module, step: int) -> Decision:
+        gap = self.indicator.gap(model)
+        acc = accuracy(model, self.probe) if self.probe is not None else None
+        self.history.append(Check(step, gap.g, gap.tau, gap.ref_drift, acc))
+        n_probe = len(self.probe) if self.probe is not None else 0
+        self.check_cost = gap.n_forget + gap.n_ref + n_probe
+        return decide(self.history, self.rules)

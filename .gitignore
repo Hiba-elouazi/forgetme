@@ -7,9 +7,9 @@ venv/
 .pytest_cache/
 .ruff_cache/
 
-# Data and models: never committed (content-addressed, rebuilt from configs)
-data/
-artifacts/
+# Data and models at the repo root only (a bare "data/" would also hide src/forgetme/data/)
+/data/
+/artifacts/
 
 # Results: per-run JSONL logs are local; the tracked summary lives in results/summary/
 results/*.jsonl

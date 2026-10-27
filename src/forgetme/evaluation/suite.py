@@ -16,6 +16,7 @@ from torch import nn
 from forgetme.data.datasets import ArrayDataset
 from forgetme.evaluation import mia
 from forgetme.evaluation.cost import CostRecord
+from forgetme.evaluation.similarity import ks_distance, wasserstein1
 from forgetme.evaluation.utility import accuracy, per_example_loss
 
 
@@ -37,9 +38,14 @@ def evaluate(model: nn.Module, data: Mapping[str, ArrayDataset],
     if "forget" in losses and "h_eval" in losses:
         a, lo, hi = mia.bootstrap_auc(-losses["forget"], -losses["h_eval"], n_boot=300)
         out.update(mia_auc_forget=a, mia_auc_forget_lo=lo, mia_auc_forget_hi=hi,
-                   mia_tpr1_forget=mia.tpr_at_fpr(-losses["forget"], -losses["h_eval"]))
+                   mia_tpr1_forget=mia.tpr_at_fpr(-losses["forget"], -losses["h_eval"]),
+                   tail_forget=mia.tail_share(losses["forget"], losses["h_eval"]))
+    if "forget" in losses and refs is not None and refs.retrained:
+        ref_loss = per_example_loss(refs.retrained[0], data["forget"]).numpy()
+        out["ks_forget_vs_retrain"] = ks_distance(losses["forget"], ref_loss)
+        out["w1_forget_vs_retrain"] = wasserstein1(losses["forget"], ref_loss)
     if cost is not None:
-        out.update(cost_passes=cost.passes, cost_seconds=cost.seconds,
+        out.update(cost_passes=cost.passes, cost_flops=cost.flops, cost_seconds=cost.seconds,
                    cost_peak_rss_mb=cost.peak_rss_mb)
     return out
 

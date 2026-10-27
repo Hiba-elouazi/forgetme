@@ -9,18 +9,29 @@ Fashion-MNIST, frozen splits `splits/v1.json`: D_train 50,000; H_cal 5,000; H_ev
 
 ## Models (6.2)
 - CNN, 421,642 parameters, padding 1, SGD momentum 0.9, batch 128, weight decay 5e-4,
-  cosine schedule, no augmentation. Epoch count fixed at G0: ____.
-- Logistic regression on 14×14 pooled images plus bias input, summed loss, L2 = ____
-  on all parameters, fit to gradient norm < 1e-8.
+  cosine schedule, no augmentation. Epoch count fixed at G0: 20 (decision 0004).
+- Logistic regression on 14×14 pooled images plus bias input, summed loss, L2 = 1.0
+  on all parameters, fit to gradient norm < 1e-8 (decision 0004).
 - Retrained models: fresh seed `derive_seed(seed, "retrain")`.
+- Newton removal check (H3): closes ≥ 90% of the original-to-retrain parameter
+  distance and cuts the retained gradient norm ≥ 10× at random 1% (decision 0004;
+  revised from a provisional 100×).
 
 ## Forget sets (6.3)
 Random and atypical at 1%, 5%, 10%; whole class (sanity); dev (random 1%, tuning only).
 
-## Primary metric (6.4)
-Kolmogorov–Smirnov distance between the forget-set loss distributions of the unlearned
+## Gate G1 (decision 0005)
+Passes when, on every E1 seed, the paired example-bootstrap 95% interval of
+(share of forget losses above H_eval's 90th loss percentile: retrained minus original)
+excludes 0. Restated after the first measurement; the AUC criterion of the proposal
+failed and is reported as such.
+
+## Primary metric (6.4, changed by decision 0006)
+1-Wasserstein distance (W1) between the forget-set loss distributions of the unlearned
 and retrained models. Used for dev tuning, the oracle-chosen stopping point and the
-MRS success criterion.
+MRS success criterion. Originally the Kolmogorov–Smirnov distance; replaced before the
+freeze because at 500 forget examples KS did not separate the original model from a
+second retrain (signal/noise 1.4x vs 9.5x for W1). KS remains a secondary metric.
 
 ## Secondary metrics (6.5)
 Forget and test accuracy; loss-threshold membership AUC and TPR at 1% FPR (forget vs

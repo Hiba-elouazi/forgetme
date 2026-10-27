@@ -17,12 +17,12 @@ import yaml
 @dataclass
 class ModelConfig:
     arch: str = "cnn_small"  # "cnn_small" | "logreg"
-    epochs: int = 25  # fixed at gate G0; the same for originals and retrains
+    epochs: int = 20  # fixed at gate G0 (decision 0004); the same for originals and retrains
     lr: float = 0.05
     momentum: float = 0.9
     batch_size: int = 128
     weight_decay: float = 5e-4
-    l2: float = 1e-3  # logreg only: penalty on ALL parameters, biases included
+    l2: float = 1.0  # logreg only (decision 0004): penalty on ALL parameters, biases included
 
 
 @dataclass
@@ -66,6 +66,8 @@ class ExperimentConfig:
     monitor: MonitorConfig | None = None
     seeds: list[int] = field(default_factory=lambda: [0])
     threads: int = 4
+    primary_metric: str = "w1"  # forget-loss distance to retrain (decision 0006): w1 | ks
+    timing_repeats: int = 1  # unlearning runs repeated; seconds = median (H4: 3 for the report)
     results_dir: str = "results"
     artifacts_dir: str = "artifacts"
 
@@ -97,6 +99,8 @@ def from_dict(raw: dict[str, Any]) -> ExperimentConfig:
         monitor=MonitorConfig(**raw["monitor"]) if raw.get("monitor") else None,
         seeds=list(raw.get("seeds", [0])),
         threads=int(raw.get("threads", 4)),
+        primary_metric=raw.get("primary_metric", "w1"),
+        timing_repeats=int(raw.get("timing_repeats", 1)),
         results_dir=raw.get("results_dir", "results"),
         artifacts_dir=raw.get("artifacts_dir", "artifacts"),
     )
