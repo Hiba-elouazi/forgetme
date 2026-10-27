@@ -13,7 +13,11 @@ al. 2024).
   "lite" version the proposal calls for.
 * Fixed-forget-set likelihood-ratio test: hold out one model, fit Gaussians to the
   REMAINING models of each side, and guess "unlearned" when its margin is more likely
-  under the unlearned fit. Per-example accuracy over all held-out models; 0.5 means the
+  under the unlearned fit. The fits are size-matched: when a model is held out from one
+  side, one model is also left out of the other side's fit. Otherwise the held-out side's
+  fit has one model fewer, is estimated more narrowly, and the test leans toward the
+  other side. With 3 models per side the E4 pilot gave 0.42 instead of 0.5 for two halves
+  of the SAME retrained ensemble. Per-example accuracy over all held-out models; 0.5 means the
   two ensembles cannot be told apart (ideal), 1.0 means every model is caught. It follows
   the spirit of U-LiRA (Hayes et al. 2024), not its exact protocol, and is fooled by a
   broken model alone, so it is always read next to utility.
@@ -75,20 +79,19 @@ def lrt_accuracy(m_unlearned: np.ndarray, m_retrained: np.ndarray,
                  var_floor: float = VAR_FLOOR) -> np.ndarray:
     """Per-example leave-one-model-out likelihood-ratio accuracy (0.5 is ideal).
 
-    For each held-out model, Gaussians are fitted to the other models of each side (its
-    own side without it); the guess is the side with the higher likelihood, ties
-    counting one half. Returns the mean over the n_u + n_r held-out models.
+    For each held-out model, Gaussians are fitted to the other models of its own side and
+    to all but one model of the other side (size-matched, so the test is unbiased when
+    the two sides come from the same distribution); the guess is the side with the higher
+    likelihood, ties counting one half. Returns the mean over the n_u + n_r held-out models.
     """
     m_u, m_r = np.asarray(m_unlearned, np.float64), np.asarray(m_retrained, np.float64)
     if m_u.shape[1] != m_r.shape[1] or min(len(m_u), len(m_r)) < 3:
         raise ValueError("Need >= 3 models per side, scored on the same points")
-    fit_u, fit_r = _fit(m_u, var_floor), _fit(m_r, var_floor)
     correct = np.zeros(m_u.shape[1])
-    # held-out unlearned models are scored against the retrained fit, and vice versa
-    for m_own, fit_other in ((m_u, fit_r), (m_r, fit_u)):
+    for m_own, m_other in ((m_u, m_r), (m_r, m_u)):
         for i in range(len(m_own)):
-            rest = np.delete(m_own, i, axis=0)
-            fit_own = _fit(rest, var_floor)
+            fit_own = _fit(np.delete(m_own, i, axis=0), var_floor)
+            fit_other = _fit(np.delete(m_other, i % len(m_other), axis=0), var_floor)
             x = m_own[i]
             llr = _log_normal(x, *fit_own) - _log_normal(x, *fit_other)
             correct += np.where(llr > 0, 1.0, np.where(llr == 0, 0.5, 0.0))

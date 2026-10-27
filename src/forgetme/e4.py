@@ -6,7 +6,7 @@
 For each forget-set type (random 1% and atypical 1% of P; atypical from seed 0's
 difficulty scores, never from the dev set):
 
-* n originals trained on P, each from its own seed (shared by both forget sets);
+* n originals trained on P, each from its own seed (shared by both forget sets), n even;
 * n retrained models on P minus F, each from its own seed: the oracle ensemble;
 * every method of the config applied to every original, with the dev-tuned settings and
   the budget transferred in epochs over the retained set (decision 0009).
@@ -14,8 +14,9 @@ difficulty scores, never from the dev set):
 Then, per example of F, of a retained sample of P and of a never-seen sample of H_eval:
 KLoM-lite and the leave-one-out likelihood-ratio accuracy (evaluation/ensemble.py) of
 each ensemble against the retrained one. Two references bracket the methods: the
-originals (no unlearning, should be caught) and a split of the retrained ensemble into
-two halves (should sit at chance: the N7 acceptance check). Test accuracy is reported
+originals (no unlearning, should be caught) and retrained models compared with retrained
+models (chance level: the N7 acceptance check). Every comparison is n/2 vs n/2 models,
+cross-fitted (`cross_halves`), because both statistics depend on ensemble size. Test accuracy is reported
 next to every ensemble, since a broken model also fools a likelihood-ratio test.
 
 Everything is cached (models under artifacts/models, checkpoints under
@@ -76,6 +77,33 @@ def _sample(ids: np.ndarray, n: int, *parts: object) -> np.ndarray:
     return np.sort(rng.choice(ids, min(n, len(ids)), replace=False))
 
 
+def _average(frames: list) -> Any:
+    """Per-example mean of KLoM-lite and LRT accuracy over comparisons of equal size."""
+    out = frames[0].copy()
+    for col in ("klom", "lrt_acc"):
+        out[col] = np.mean([f[col].to_numpy() for f in frames], axis=0)
+    return out
+
+
+def cross_halves(models: list, retrained: list, points) -> Any:
+    """n/2 vs n/2 both ways: models[:h] vs retrained[h:], models[h:] vs retrained[:h].
+
+    Every comparison in E4 uses the same ensemble sizes, so KLoM-lite and the LRT have
+    the same null behaviour for every method and for the reference split (the E4 pilot
+    showed both depend on ensemble size), and no trained or unlearned model is wasted.
+    """
+    h = len(retrained) // 2
+    return _average([evaluate_ensembles(models[:h], retrained[h:2 * h], points),
+                     evaluate_ensembles(models[h:2 * h], retrained[:h], points)])
+
+
+def split_reference(retrained: list, points) -> Any:
+    """The chance level: retrained vs retrained, n/2 vs n/2, averaged over two splits."""
+    h = len(retrained) // 2
+    return _average([evaluate_ensembles(retrained[:h], retrained[h:2 * h], points),
+                     evaluate_ensembles(retrained[0::2][:h], retrained[1::2][:h], points)])
+
+
 def forget_set(kind: str, cfg: ExperimentConfig, raw, splits, fraction: float) -> np.ndarray:
     pool = splits.pool
     dev = np.intersect1d(dev_forget(splits.train), pool)
@@ -92,8 +120,8 @@ def run(cfg: ExperimentConfig, e4: dict[str, Any]) -> Path:
     mean, std = normalization_stats(raw.x_train[splits.h_cal])  # H_cal only
     cache = ModelCache(Path(cfg.artifacts_dir) / "models")
     n = int(e4["n_models"])
-    if n < 6:
-        raise ValueError("E4 needs at least 6 models per side (the half-split needs 3 + 3)")
+    if n < 6 or n % 2:
+        raise ValueError("E4 needs an even number of models per side, at least 6 (3 vs 3)")
 
     def ds(ids) -> ArrayDataset:
         return to_dataset(raw.x_train, raw.y_train, ids, mean, std)
@@ -125,7 +153,7 @@ def run(cfg: ExperimentConfig, e4: dict[str, Any]) -> Path:
         points = {"forget": forget,
                   "retain": ds(_sample(retain_ids, e4["points"]["retain"], kind, "retain")),
                   "h_eval": ds(_sample(splits.h_eval, e4["points"]["h_eval"], kind, "h_eval"))}
-        ensembles = {"original": originals, "retrain_half": retrained[: n // 2]}
+        ensembles = {"original": originals, "retrain_split": retrained}
         for method in cfg.methods:
             models = []
             for i, original in enumerate(originals):
@@ -148,8 +176,8 @@ def run(cfg: ExperimentConfig, e4: dict[str, Any]) -> Path:
             ensembles[method.name] = models
 
         for name, models in ensembles.items():
-            ref = retrained[n // 2:] if name == "retrain_half" else retrained
-            df = evaluate_ensembles(models, ref, points)
+            df = (split_reference(retrained, points) if name == "retrain_split"
+                  else cross_halves(models, retrained, points))
             df.insert(0, "forget_set", kind)
             df.insert(1, "ensemble", name)
             with examples.open("a", encoding="utf-8") as f:
@@ -158,7 +186,7 @@ def run(cfg: ExperimentConfig, e4: dict[str, Any]) -> Path:
             acc = [accuracy(m, test) for m in models]
             for pts, row in summarize(df).iterrows():
                 summary_rows.append({"forget_set": kind, "ensemble": name, "points": pts,
-                                     "n_models": len(models), "n_ref": len(ref),
+                                     "n_per_side": n // 2,
                                      **{k: round(float(v), 4) for k, v in row.items()},
                                      "test_acc_mean": round(float(np.mean(acc)), 4)})
             log(f"done  {name:<12} {kind}: LRT acc on F "
@@ -171,12 +199,14 @@ def run(cfg: ExperimentConfig, e4: dict[str, Any]) -> Path:
         w.writeheader()
         w.writerows(summary_rows)
     md = [f"# E4 ensemble tests ({n} models per side, pool P = {len(splits.pool)})", "",
-          "LRT accuracy: 0.5 = unlearned and retrained models cannot be told apart (ideal). "
-          "`retrain_half` compares two halves of the retrained ensemble (chance level, the "
-          "N7 acceptance check); `original` is no unlearning at all.", "",
-          "| Forget set | Ensemble | Points | KLoM mean | KLoM p90 | LRT acc | share LRT > 0.75 "
-          "| Test acc |", "| --- | --- | --- | --- | --- | --- | --- | --- |"]
-    md += [f"| {r['forget_set']} | {r['ensemble']} | {r['points']} | {r['klom_mean']:.3f} | "
+          f"Every comparison is {n // 2} vs {n // 2} models, cross-fitted over the two halves "
+          "of the retrained ensemble. LRT accuracy: 0.5 = the ensemble cannot be told apart "
+          "from retraining (ideal). `retrain_split` compares retrained models with retrained "
+          "models: the chance level and the KLoM-lite noise floor (N7 acceptance). "
+          "`original` is no unlearning at all. KLoM is heavy-tailed, so its median is shown.",
+          "", "| Forget set | Ensemble | Points | KLoM median | KLoM p90 | LRT acc "
+          "| share LRT > 0.75 | Test acc |", "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+    md += [f"| {r['forget_set']} | {r['ensemble']} | {r['points']} | {r['klom_median']:.3f} | "
            f"{r['klom_p90']:.3f} | {r['lrt_acc_mean']:.3f} | {r['share_lrt_above_0.75']:.3f} | "
            f"{r['test_acc_mean']:.3f} |" for r in summary_rows]
     (out / f"{cfg.experiment}.md").write_text("\n".join(md) + "\n", encoding="utf-8")

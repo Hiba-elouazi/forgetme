@@ -40,6 +40,16 @@ def test_split_of_one_ensemble_gives_chance_and_original_vs_retrained_does_not()
     assert klom_lite(originals, retrained).mean() > 10 * klom_lite(retrained[:8], retrained[8:]).mean()
 
 
+@pytest.mark.parametrize("n", [3, 8])
+def test_size_matched_lrt_is_unbiased_for_small_ensembles(n):
+    """Two draws from the same distribution: mean accuracy 0.5, even with 3 models per side
+    (the unmatched leave-one-out gave 0.42 there in the E4 pilot)."""
+    rng = np.random.default_rng(n)
+    mu = rng.normal(2.0, 1.0, size=4000)
+    acc = lrt_accuracy(_ensemble(rng, n, 4000, mu), _ensemble(rng, n, 4000, mu))
+    assert abs(acc.mean() - 0.5) < 0.02
+
+
 def test_lrt_and_klom_need_enough_models():
     rng = np.random.default_rng(1)
     with pytest.raises(ValueError):
@@ -107,7 +117,7 @@ def test_e4_campaign_end_to_end_on_synthetic_data(tmp_path):
     assert e4["n_models"] == 6 and cfg.experiment == "e4_test"
     md = run(cfg, e4)
     text = md.read_text(encoding="utf-8")
-    for name in ("original", "retrain_half", "finetune", "neggrad_plus"):
+    for name in ("original", "retrain_split", "finetune", "neggrad_plus"):
         assert f"| random | {name} |" in text and f"| atypical | {name} |" in text
     rows = (tmp_path / "results" / "e4_test_examples.jsonl").read_text(encoding="utf-8")
     # sets x ensembles x points; the synthetic pool is 40% of 1,250 = 500, so F = 25

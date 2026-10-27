@@ -37,3 +37,20 @@ original and retrained model.
   per step for NegGrad+, one max-pass per epoch for SCRUB). That is part of "same relative
   budget", and the report states it.
 - E2 is unaffected: it runs on D_train with E1's step counts.
+
+## Addendum (27 Oct, after the E4 pilot): how ensembles are compared
+
+A pilot with 6 models per side (`results/summary/e4_ensembles_n6.md`) showed that two halves
+of the same retrained ensemble gave an LRT accuracy of 0.42 instead of 0.5, and a KLoM-lite
+larger than the original's. Both statistics depend on ensemble size, and the leave-one-out
+fit on the held-out model's own side had one model fewer than the other side's. Two fixes,
+decided on the pilot's reference comparisons only (no method result was used):
+
+1. **The LRT is size-matched**: when a model is held out from one side, one model is also left
+   out of the other side's fit. Tested unbiased at 3 and 8 models per side.
+2. **Every E4 comparison is n/2 vs n/2, cross-fitted**: models[:h] vs retrained[h:] and
+   models[h:] vs retrained[:h], averaged per example. The chance reference compares retrained
+   with retrained over two splits. All comparisons then share the same null behaviour, and no
+   model is wasted (16 per side give 8 vs 8, as the N7 acceptance criterion states).
+
+With these fixes, the pilot's reference sits at 0.49–0.51 on every point set.
