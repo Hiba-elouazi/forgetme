@@ -34,9 +34,18 @@ freeze because at 500 forget examples KS did not separate the original model fro
 second retrain (signal/noise 1.4x vs 9.5x for W1). KS remains a secondary metric.
 
 ## Secondary metrics (6.5)
-Forget and test accuracy; loss-threshold membership AUC and TPR at 1% FPR (forget vs
-H_eval; retained sample vs H_eval); prediction agreement, Jensen–Shannon divergence;
-KLoM-lite and the likelihood-ratio test (E4); cost in passes, seconds, peak memory.
+- Utility: accuracy and mean loss on F, the retained set and D_test; per-class test accuracy.
+- Population attacks (`evaluation/mia.py`): loss, top-1 confidence and entropy thresholds;
+  AUC with an example-bootstrap 95% interval and TPR at 1% FPR; F vs H_eval, and a fixed
+  5,000-example retained sample vs H_eval. The probability of the true label is not a
+  separate attack: it is exp(−loss) and ranks examples identically.
+- Similarity (`evaluation/similarity.py`), each against the retrained model AND for a
+  second retrain against the same retrained model (noise floor): prediction agreement and
+  mean Jensen–Shannon divergence (bits) on F and on D_test; W1 and KS of the forget-set
+  losses; relative parameter distance (CNN: diagnostic only, never evidence). Paired
+  bootstrap 95% intervals of the excess over the noise floor for W1 and agreement on F:
+  an interval reaching 0 means "not measurably further from retraining than retraining".
+- KLoM-lite and the likelihood-ratio test (E4); cost in passes, seconds, peak memory.
 
 ## Statistics (6.6)
 Example-bootstrap intervals within runs; all seeds plotted; no significance tests on 3
