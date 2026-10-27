@@ -255,8 +255,6 @@ def run(cfg: ExperimentConfig) -> Path:
                 log(f"skip  {method.name:<10} seed={seed} (already in {results})")
                 continue
             extra: dict[str, Any] = {}
-            if method.name not in ("original", "retrain", "retrain_noise_floor"):
-                log(f"start {method.name:<10} seed={seed} x{max(1, cfg.timing_repeats)}")
             if method.name == "original":
                 model, cost = original, original_cost
             elif method.name in ("retrain", "retrain_noise_floor"):
@@ -269,9 +267,11 @@ def run(cfg: ExperimentConfig) -> Path:
                         "params": method.params, "timing_repeats": cfg.timing_repeats}
                 key = cache.key(spec)
                 if cache.has(key):
+                    log(f"load  {method.name:<10} seed={seed} (cached unlearned model)")
                     model, meta = cache.load(key, build_model(cfg.model.arch))
                     cost, extra = CostRecord(**meta["cost"]), dict(meta["extra"])
                 else:
+                    log(f"start {method.name:<10} seed={seed} x{max(1, cfg.timing_repeats)}")
                     if method.name == "newton" and newton is None:
                         newton = NewtonRemoval(l2=cfg.model.l2)
                         newton.precompute(original, train_ds.x)  # once per original model
