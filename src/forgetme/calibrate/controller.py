@@ -80,19 +80,31 @@ def decide(history: list[Check], rules: Rules) -> Decision:
     return Decision(Action.CONTINUE)
 
 
+def replay_detail(history: list[Check], rules: Rules) -> tuple[int, int, Decision]:
+    """MRS on a recorded trajectory: (checkpoint it ends at, check it decided at, decision).
+
+    The two indices differ after a rewind: the model ends at the rewind target, but the
+    run was paid for up to the check that triggered the rewind, so E5 charges compute up
+    to `decided_at`. Runs that never stop end and decide at the last check (the cap).
+    """
+    for i in range(len(history)):
+        d = decide(history[: i + 1], rules)
+        if d.action is Action.STOP:
+            return i, i, d
+        if d.action is Action.REWIND:
+            return int(d.rewind_to), i, d  # type: ignore[arg-type]
+    last = len(history) - 1
+    return last, last, Decision(Action.STOP, None, "budget")
+
+
 def replay(history: list[Check], rules: Rules) -> tuple[int, Decision]:
     """Where MRS would have stopped on a recorded trajectory: (checkpoint index, decision).
 
     The index is the checkpoint the model ends at (the rewind target, if any). Runs that
     never stop end at the last checkpoint, i.e. the hard cap.
     """
-    for i in range(len(history)):
-        d = decide(history[: i + 1], rules)
-        if d.action is Action.STOP:
-            return i, d
-        if d.action is Action.REWIND:
-            return int(d.rewind_to), d  # type: ignore[arg-type]
-    return len(history) - 1, Decision(Action.STOP, None, "budget")
+    end, _, decision = replay_detail(history, rules)
+    return end, decision
 
 
 class MRSController:

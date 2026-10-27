@@ -1,0 +1,309 @@
+"""E5: stopping arms read off one checkpointed run per method (section 7.5). Owner: Hiba (H6).
+
+    python -m forgetme.stopping configs/e5_random.yaml
+
+Each method runs once to its hard cap (twice the dev-tuned budget, `steps`), with a
+checkpoint every `monitor.check_every` steps. Every checkpoint is scored once, and the
+per-example losses are stored as a trajectory, so every arm is a pure function of it:
+
+* fixed:   the transferred fixed budget (`dev_budget`), RQ7's baseline;
+* oracle:  the checkpoint with the smallest primary metric (W1 to the retrained model),
+           an upper bound that is unavailable in practice;
+* scrub_r: SCRUB+R-style rewind after the full run, to the checkpoint whose forget error
+           is closest to the final model's class-matched H_cal error;
+* mrs_<match>_<statistic>: the section 7.3 rules (`controller.replay_detail`) on the
+           indicator's gap, with class or class x difficulty strata and the AUC or tail
+           statistic (decision 0007 is still open, so all four are recorded).
+
+Stopping decisions use only the forget set, H_cal and a retained probe; the retrained
+model is used for the oracle arm and for scoring, never for a stopping decision. Each
+arm is charged the passes up to the check where it decided, plus its monitor's forward
+passes (1/3 each). The band follows section 7.3: epsilon = max(tau of the condition,
+|g| of the retrained dev model), and the drift guard delta_M is set on the dev condition.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from dataclasses import dataclass, replace
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import torch
+
+from forgetme.calibrate.arms import class_matched_error, fixed_budget, oracle_select, scrub_r_select
+from forgetme.calibrate.controller import Check, Rules, replay_detail
+from forgetme.calibrate.indicator import make_strata, stratified_gap
+from forgetme.config import ExperimentConfig, load_config, stable_hash
+from forgetme.data.datasets import ArrayDataset, normalization_stats, to_dataset
+from forgetme.evaluation.similarity import ks_distance, wasserstein1
+from forgetme.evaluation.utility import logits
+from forgetme.models import build_model
+from forgetme.models.cache import ModelCache
+from forgetme.models.train import init_and_train
+from forgetme.runner import (
+    _spec,
+    _train_or_load,
+    budget_for,
+    difficulty_scores,
+    load_data,
+    log,
+    make_forget_ids,
+    unlearn,
+)
+from forgetme.seeding import derive_seed
+from forgetme.unlearning.base import UnlearnRequest
+from forgetme.unlearning.iterative import load_checkpoint
+from forgetme.unlearning.retrain import Retrain
+
+PROBE_SIZE = 1000  # retained probe of the utility guard (section 7.3, rule 6)
+VARIANTS = [(f"mrs_{m}_{s}", s, m == "classdiff") for m in ("class", "classdiff")
+            for s in ("auc", "tail")]
+
+
+@dataclass
+class Trajectory:
+    """Per-example scores at every checkpoint of one run, plus the original model's."""
+
+    steps: np.ndarray  # (C,)
+    passes: np.ndarray  # (C,) cumulative example passes at each checkpoint
+    forget_loss: np.ndarray  # (C, n_F)
+    forget_correct: np.ndarray  # (C, n_F) bool
+    ref_loss: np.ndarray  # (C, n_M) H_cal
+    ref_correct: np.ndarray  # (C, n_M) bool
+    probe_acc: np.ndarray  # (C,)
+    orig_ref_loss: np.ndarray  # (n_M,)
+    orig_probe_acc: float
+
+    def save(self, path: Path) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".tmp.npz")
+        np.savez_compressed(tmp, **{k: np.asarray(v) for k, v in vars(self).items()})
+        tmp.replace(path)
+
+    @classmethod
+    def load(cls, path: Path) -> Trajectory:
+        with np.load(path) as z:
+            d = {k: z[k] for k in z.files}
+        d["orig_probe_acc"] = float(d["orig_probe_acc"])
+        return cls(**d)
+
+
+def _scores(model, data: ArrayDataset) -> tuple[np.ndarray, np.ndarray]:
+    z = logits(model, data).double()
+    loss = torch.nn.functional.cross_entropy(z, data.y, reduction="none").numpy()
+    return loss, (z.argmax(1) == data.y).numpy()
+
+
+def record(model_factory, checkpoints: list[Path], original, forget: ArrayDataset,
+           reference: ArrayDataset, probe: ArrayDataset) -> Trajectory:
+    """Score every checkpoint once on F, H_cal and the probe."""
+    rows: dict[str, list] = {k: [] for k in ("steps", "passes", "fl", "fc", "rl", "rc", "pa")}
+    for path in checkpoints:
+        model = model_factory()
+        blob = load_checkpoint(path, model)
+        model.eval()
+        fl, fc = _scores(model, forget)
+        rl, rc = _scores(model, reference)
+        for k, v in zip(("steps", "passes", "fl", "fc", "rl", "rc"),
+                        (blob["step"], blob["passes"], fl, fc, rl, rc), strict=True):
+            rows[k].append(v)
+        rows["pa"].append(float(_scores(model, probe)[1].mean()))
+    orig_rl, _ = _scores(original, reference)
+    return Trajectory(np.array(rows["steps"]), np.array(rows["passes"], dtype=float),
+                      np.stack(rows["fl"]), np.stack(rows["fc"]), np.stack(rows["rl"]),
+                      np.stack(rows["rc"]), np.array(rows["pa"]), orig_rl,
+                      float(_scores(original, probe)[1].mean()))
+
+
+def checks(traj: Trajectory, s_f: np.ndarray, s_m: np.ndarray, statistic: str,
+           n_perm: int = 1000) -> list[Check]:
+    """The indicator's gap at every checkpoint (losses stored, so no forward pass)."""
+    out = []
+    for i in range(len(traj.steps)):
+        g, tau = stratified_gap(traj.forget_loss[i], traj.ref_loss[i], s_f, s_m, statistic,
+                                0.9, n_perm, seed=derive_seed("e5-tau", i))
+        drift = float(traj.ref_loss[i].mean() - traj.orig_ref_loss.mean())
+        out.append(Check(int(traj.steps[i]), g, tau, drift, float(traj.probe_acc[i])))
+    return out
+
+
+@dataclass
+class Band:
+    """Dev-condition calibration of one MRS variant (section 7.3, rules 2 and 5)."""
+
+    g_dev_oracle: float
+    delta_m: float
+
+
+def arms(traj: Trajectory, oracle_forget_loss: np.ndarray, ref_labels: np.ndarray,
+         forget_labels: np.ndarray, strata: dict[bool, tuple[np.ndarray, np.ndarray]],
+         bands: dict[str, Band], dev_budget: int, patience: int,
+         n_probe: int) -> dict[str, dict[str, Any]]:
+    """Every arm's chosen checkpoint, decision point and charged passes."""
+    n_checks = len(traj.steps)
+    w1 = [wasserstein1(traj.forget_loss[i], oracle_forget_loss) for i in range(n_checks)]
+    forget_err = 1.0 - traj.forget_correct.mean(1)
+    chosen: dict[str, dict[str, Any]] = {}
+    i = fixed_budget(list(traj.steps), dev_budget)
+    chosen["fixed"] = {"index": i, "decided_at": i, "reason": "budget",
+                       "passes": traj.passes[i]}
+    i = oracle_select(w1)
+    chosen["oracle"] = {"index": i, "decided_at": i, "reason": "oracle",
+                        "passes": traj.passes[i]}
+    ref_err = class_matched_error(1.0 - traj.ref_correct[-1], ref_labels, forget_labels)
+    i = scrub_r_select(list(forget_err), ref_err)  # needs the full run, then rewinds
+    chosen["scrub_r"] = {"index": i, "decided_at": n_checks - 1, "reason": "rewind",
+                         "passes": traj.passes[-1] + (n_checks * len(forget_labels)
+                                                      + len(ref_labels)) / 3.0}
+    per_check = (len(forget_labels) + len(ref_labels) + n_probe) / 3.0
+    for name, statistic, by_difficulty in VARIANTS:
+        s_f, s_m = strata[by_difficulty]
+        history = checks(traj, s_f, s_m, statistic)
+        eps = max(history[0].tau, abs(bands[name].g_dev_oracle))
+        rules = Rules(epsilon=eps, patience=patience, delta_m=bands[name].delta_m,
+                      original_probe_acc=traj.orig_probe_acc)
+        end, decided, decision = replay_detail(history, rules)
+        chosen[name] = {"index": end, "decided_at": decided, "reason": decision.reason,
+                        "passes": traj.passes[decided] + (decided + 1) * per_check,
+                        "epsilon": eps, "g_at_stop": history[end].g}
+    for arm in chosen.values():
+        k = arm["index"]
+        arm.update(step=int(traj.steps[k]), w1=w1[k],
+                   ks=ks_distance(traj.forget_loss[k], oracle_forget_loss),
+                   forget_acc=float(traj.forget_correct[k].mean()),
+                   probe_acc=float(traj.probe_acc[k]))
+    return chosen
+
+
+def gap_closed(fixed: float, arm: float, oracle: float) -> float | None:
+    """Share of the fixed-budget-to-oracle gap in W1 that an arm closes (H7c)."""
+    return None if fixed - oracle <= 1e-12 else (fixed - arm) / (fixed - oracle)
+
+
+def _strata(raw, splits, scores, forget_ids: np.ndarray) -> dict[bool, tuple]:
+    y_f, y_m = raw.y_train[forget_ids], raw.y_train[splits.h_cal]
+    return {False: (make_strata(y_f), make_strata(y_m)),
+            True: (make_strata(y_f, scores.lookup(forget_ids)),
+                   make_strata(y_m, scores.lookup(splits.h_cal)))}
+
+
+def calibrate(cfg: ExperimentConfig, raw, splits, ds, cache: ModelCache) -> dict[str, Band]:
+    """Band and drift guard of every variant on the dev condition (seed 0's original).
+
+    g_dev_oracle: the gap the retrained dev model shows (rule 2). delta_M (rule 5): twice
+    the retrained dev model's own reference drift, i.e. the drift that seed noise alone
+    produces, doubled; a provisional rule, recorded in decision 0008.
+    """
+    dev = replace(cfg, forget=replace(cfg.forget, type="dev"))
+    f_ids = make_forget_ids(dev, raw, splits, 0)
+    original = _train_or_load(cache, _spec(dev, splits, "original", 0), cfg.model,
+                              _never_train)[0]
+    oracle = _train_or_load(cache, _spec(dev, splits, "retrain-oracle", 0, f_ids), cfg.model,
+                            _never_train)[0]
+    forget, reference = ds(f_ids), ds(splits.h_cal)
+    fl, _ = _scores(oracle, forget)
+    rl, _ = _scores(oracle, reference)
+    drift = abs(float(rl.mean() - _scores(original, reference)[0].mean()))
+    strata = _strata(raw, splits, difficulty_scores(dev, raw, splits, 0), f_ids)
+    bands = {}
+    for name, statistic, by_difficulty in VARIANTS:
+        s_f, s_m = strata[by_difficulty]
+        g, _ = stratified_gap(fl, rl, s_f, s_m, statistic, 0.9, 1000, seed=0)
+        bands[name] = Band(g_dev_oracle=g, delta_m=2.0 * drift)
+    return bands
+
+
+def _never_train():
+    raise RuntimeError("E5 calibration needs the dev models: run `python -m forgetme.tune "
+                       "configs/dev.yaml` first")
+
+
+def run(cfg: ExperimentConfig) -> Path:
+    raw, splits = load_data(cfg)
+    mean, std = normalization_stats(raw.x_train[splits.h_cal])
+    cache = ModelCache(Path(cfg.artifacts_dir) / "models")
+
+    def ds(ids):
+        return to_dataset(raw.x_train, raw.y_train, ids, mean, std)
+
+    bands = calibrate(cfg, raw, splits, ds, cache) if cfg.dataset == "fashion_mnist" else {
+        name: Band(0.0, float("inf")) for name, _, _ in VARIANTS}
+    log("bands " + json.dumps({k: round(v.g_dev_oracle, 4) for k, v in bands.items()}))
+    patience = cfg.monitor.patience if cfg.monitor else 2
+    out = Path(cfg.results_dir) / f"{cfg.experiment}.jsonl"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text("", encoding="utf-8")  # arms are cheap to replay: always rewrite
+    reference = ds(splits.h_cal)
+    for seed in cfg.seeds:
+        f_ids = make_forget_ids(cfg, raw, splits, seed)
+        r_ids = np.setdiff1d(splits.train, f_ids)
+        forget, retain = ds(f_ids), ds(r_ids)
+        rng = np.random.default_rng(derive_seed("e5", "probe", seed))
+        probe = ds(np.sort(rng.choice(r_ids, min(PROBE_SIZE, len(r_ids)), replace=False)))
+
+        def train(data, s):
+            def fn():
+                r = init_and_train(cfg.model.arch, data, cfg.model, s, cfg.threads)
+                return r.model, r.cost
+            return fn
+
+        original, _ = _train_or_load(cache, _spec(cfg, splits, "original", seed), cfg.model,
+                                     train(ds(splits.train), seed))
+        oracle, retrain_cost = _train_or_load(
+            cache, _spec(cfg, splits, "retrain-oracle", seed, f_ids), cfg.model,
+            train(retain, Retrain(cfg.model).seed_for(seed)))
+        oracle_fl, _ = _scores(oracle, forget)
+        strata = (_strata(raw, splits, difficulty_scores(cfg, raw, splits, seed), f_ids)
+                  if cfg.dataset == "fashion_mnist" else
+                  {b: (make_strata(raw.y_train[f_ids]), make_strata(raw.y_train[splits.h_cal]))
+                   for b in (False, True)})
+        for method in cfg.methods:
+            params = {k: v for k, v in method.params.items() if k != "dev_budget"}
+            spec = {**_spec(cfg, splits, f"trajectory-{method.name}", seed, f_ids),
+                    "params": params, "check_every": budget_for(cfg, params, 1).check_every}
+            key = cache.key(spec)
+            path = Path(cfg.artifacts_dir) / "trajectories" / f"{key}.npz"
+            if path.exists():
+                log(f"load  trajectory {method.name} seed={seed}")
+                traj = Trajectory.load(path)
+            else:
+                log(f"start trajectory {method.name} seed={seed} (to the cap, every check)")
+                req = UnlearnRequest(original, forget, retain,
+                                     budget_for(cfg, params, len(retain)), seed)
+                res = unlearn(cfg, method.name, params, req,
+                              Path(cfg.artifacts_dir) / "checkpoints" / f"trajectory-{key}")
+                traj = record(lambda: build_model(cfg.model.arch), res.checkpoints, original,
+                              forget, reference, probe)
+                traj.save(path)
+            chosen = arms(traj, oracle_fl, raw.y_train[splits.h_cal], raw.y_train[f_ids],
+                          strata, bands, int(method.params["dev_budget"]), patience, len(probe))
+            fixed, best = chosen["fixed"]["w1"], chosen["oracle"]["w1"]
+            with out.open("a", encoding="utf-8") as f:
+                for arm, c in chosen.items():
+                    row = {"experiment": cfg.experiment, "seed": seed, "method": method.name,
+                           "params": params, "arm": arm, "n_forget": len(f_ids),
+                           "cost_fraction": c["passes"] / retrain_cost.passes,
+                           "gap_closed": gap_closed(fixed, c["w1"], best),
+                           "trajectory": stable_hash(spec), **c}
+                    f.write(json.dumps(row, default=float) + "\n")
+            log(f"done  {method.name:<12} seed={seed} fixed W1 {fixed:.3f} oracle {best:.3f} "
+                + " ".join(f"{a}={chosen[a]['w1']:.3f}@{chosen[a]['step']}"
+                           for a in chosen if a.startswith("mrs")))
+    return out
+
+
+def main(argv: list[str] | None = None) -> None:
+    import sys
+
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p.add_argument("config")
+    args = p.parse_args(argv)
+    sys.stdout.reconfigure(line_buffering=True)
+    print(f"arms -> {run(load_config(args.config))}")
+
+
+if __name__ == "__main__":
+    main()

@@ -17,6 +17,7 @@ from forgetme.calibrate.controller import (
     Rules,
     decide,
     replay,
+    replay_detail,
 )
 from forgetme.calibrate.indicator import GapResult
 from forgetme.config import ModelConfig
@@ -104,3 +105,10 @@ def test_arms():
     labels = np.array([0, 0, 0, 0, 1, 1])
     assert class_matched_error(errors, labels, np.array([0, 0, 0, 1])) == pytest.approx(0.4375)
     assert scrub_r_select([0.0, 0.05, 0.12, 0.3], 0.1) == 2
+
+
+def test_replay_detail_charges_up_to_the_decision():
+    end, decided, d = replay_detail(_h(0.3, 0.02, 0.1, -0.2), RULES)
+    assert (end, decided, d.reason) == (1, 3, "overshoot")  # ends at check 1, paid to 3
+    assert replay_detail(_h(0.3, 0.04, -0.03), RULES)[:2] == (2, 2)
+    assert replay_detail(_h(0.3, 0.2), RULES)[:2] == (1, 1)  # never stops: the cap
