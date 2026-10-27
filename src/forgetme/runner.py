@@ -32,7 +32,7 @@ from forgetme.data.forget_sets import dev_forget, random_forget, whole_class_for
 from forgetme.data.splits import Splits, load_splits, proportional_splits
 from forgetme.evaluation.convex import convex_metrics
 from forgetme.evaluation.cost import CostRecord, environment
-from forgetme.evaluation.suite import ReferenceModels, evaluate
+from forgetme.evaluation.suite import EVAL_VERSION, ReferenceModels, evaluate
 from forgetme.evaluation.utility import per_example_loss
 from forgetme.models import build_model
 from forgetme.models.cache import ModelCache
@@ -219,9 +219,29 @@ def run(cfg: ExperimentConfig) -> Path:
                 cache, _spec(cfg, splits, f"retrain-{variant}", seed, forget_ids),
                 cfg.model, train_retrain)
 
+        memo: dict[str, tuple[Any, CostRecord]] = {}
+
+        def ref(variant: str = "oracle", memo=memo, retrained=retrained):
+            if variant not in memo:
+                memo[variant] = retrained(variant)
+            return memo[variant][0]
+
+        with_floor = any(m.name == "retrain_noise_floor" for m in cfg.methods)
+        seed_refs: list[ReferenceModels] = []
+
+        def refs(seed_refs=seed_refs, ref=ref, with_floor=with_floor) -> ReferenceModels:
+            """One ReferenceModels per seed, so their outputs are computed only once."""
+            if not seed_refs:
+                seed_refs.append(ReferenceModels(
+                    [ref()], noise_floor=ref("noise-floor") if with_floor else None))
+            return seed_refs[0]
+
         for method in cfg.methods:
+            # code and metric versions are part of the id: after a fix, rows are recomputed
+            # instead of silently kept (models stay cached unless CODE_VERSION changes)
             run_id = stable_hash({"config": chash, "seed": seed, "method": method.name,
-                                  "params": method.params})
+                                  "params": method.params, "code": CODE_VERSION,
+                                  "eval": EVAL_VERSION})
             if run_id in done:
                 print(f"skip  {method.name:<10} seed={seed} (already in {results})")
                 continue
@@ -232,33 +252,41 @@ def run(cfg: ExperimentConfig) -> Path:
                 variant = "oracle" if method.name == "retrain" else "noise-floor"
                 model, cost = retrained(variant)
             else:
-                if method.name == "newton" and newton is None:
-                    newton = NewtonRemoval(l2=cfg.model.l2)
-                    newton.precompute(original, train_ds.x)  # once per original model
-                req = UnlearnRequest(original, forget_ds, retain_ds,
-                                     budget_for(cfg, method.params, len(retain_ds)), seed)
-                seconds = []
-                for _ in range(max(1, cfg.timing_repeats)):  # deterministic: same model
-                    res = unlearn(cfg, method.name, method.params, req,
-                                  Path(cfg.artifacts_dir) / "checkpoints" / run_id, newton)
-                    seconds.append(res.cost.seconds)
-                model, cost = res.model, res.cost
-                cost.seconds = float(np.median(seconds))
-                extra = {"stopped_by": res.stopped_by, "n_checkpoints": len(res.checkpoints),
-                         "max_steps": req.budget.max_steps, "seconds_all": seconds}
-                if method.name == "newton":
-                    extra["cost_precompute_flops"] = newton.precompute_cost.flops
-                    extra["cost_precompute_seconds"] = newton.precompute_cost.seconds
+                # unlearned models are cached like trained ones, so adding a metric later
+                # re-evaluates them instead of re-running (and re-timing) the unlearning
+                spec = {**_spec(cfg, splits, f"unlearn-{method.name}", seed, forget_ids),
+                        "params": method.params, "timing_repeats": cfg.timing_repeats}
+                key = cache.key(spec)
+                if cache.has(key):
+                    model, meta = cache.load(key, build_model(cfg.model.arch))
+                    cost, extra = CostRecord(**meta["cost"]), dict(meta["extra"])
+                else:
+                    if method.name == "newton" and newton is None:
+                        newton = NewtonRemoval(l2=cfg.model.l2)
+                        newton.precompute(original, train_ds.x)  # once per original model
+                    req = UnlearnRequest(original, forget_ds, retain_ds,
+                                         budget_for(cfg, method.params, len(retain_ds)), seed)
+                    seconds = []
+                    for _ in range(max(1, cfg.timing_repeats)):  # deterministic: same model
+                        res = unlearn(cfg, method.name, method.params, req,
+                                      Path(cfg.artifacts_dir) / "checkpoints" / run_id, newton)
+                        seconds.append(res.cost.seconds)
+                    model, cost = res.model, res.cost
+                    cost.seconds = float(np.median(seconds))
+                    extra = {"stopped_by": res.stopped_by, "n_checkpoints": len(res.checkpoints),
+                             "max_steps": req.budget.max_steps, "seconds_all": seconds}
+                    if method.name == "newton":
+                        extra["cost_precompute_flops"] = newton.precompute_cost.flops
+                        extra["cost_precompute_seconds"] = newton.precompute_cost.seconds
+                    cache.save(key, model, {"spec": spec, "cost": cost.to_dict(), "extra": extra})
 
             if cfg.model.arch == "logreg":
-                extra.update(convex_metrics(model, retrained()[0], original, retain_ds,
-                                            cfg.model.l2))
+                extra.update(convex_metrics(model, ref(), original, retain_ds, cfg.model.l2))
             row = {"run_id": run_id, "experiment": cfg.experiment, "method": method.name,
                    "params": method.params, "seed": seed, "config_hash": chash,
                    "git_commit": commit, "splits": splits.version, "n_forget": len(forget_ids),
                    "normalization": {"mean": mean, "std": std}, "env": env, **extra,
-                   **evaluate(model, eval_data, refs=ReferenceModels([retrained()[0]]),
-                              cost=cost)}
+                   **evaluate(model, eval_data, cost=cost, refs=refs())}
             with results.open("a", encoding="utf-8") as f:
                 f.write(json.dumps(row) + "\n")
             print(f"done  {method.name:<10} seed={seed} acc_test={row['acc_test']:.3f} "
