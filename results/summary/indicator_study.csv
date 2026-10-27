@@ -1,0 +1,7 @@
+variant,g_original,tau_original,g_oracle,tau_oracle,g_noise_floor,tau_noise_floor,epsilon,original_over_epsilon,noise_floor_in_band
+auc / class / raw,0.0389,0.0261,0.0096,0.0257,0.018,0.0261,0.0257,1.51,True
+auc / class+diff / raw,0.0689,0.0258,0.007,0.0258,0.022,0.0248,0.0258,2.67,True
+auc / class / calibrated,0.0603,0.0275,0.0039,0.0257,0.0061,0.0275,0.0257,2.35,True
+tail / class / raw,0.064,0.028,0.008,0.026,0.012,0.028,0.026,2.46,True
+tail / class+diff / raw,0.048,0.032,-0.002,0.032,0.01,0.028,0.032,1.5,True
+tail / class / calibrated,0.048,0.028,0.004,0.026,0.01,0.028,0.026,1.85,True

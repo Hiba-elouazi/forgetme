@@ -29,14 +29,17 @@ from forgetme.data.datasets import (
     normalization_stats,
     to_dataset,
 )
+from forgetme.data.difficulty import DifficultyScores, atypical_forget, cross_fit, half_split
 from forgetme.data.forget_sets import dev_forget, random_forget, whole_class_forget
 from forgetme.data.splits import Splits, load_splits, proportional_splits
 from forgetme.evaluation.convex import convex_metrics
 from forgetme.evaluation.cost import CostRecord, environment
-from forgetme.evaluation.suite import ReferenceModels, evaluate
+from forgetme.evaluation.suite import EVAL_VERSION, ReferenceModels, evaluate
+from forgetme.evaluation.utility import per_example_loss
 from forgetme.models import build_model
 from forgetme.models.cache import ModelCache
 from forgetme.models.train import init_and_train
+from forgetme.seeding import derive_seed
 from forgetme.unlearning.base import Budget, UnlearnRequest, UnlearnResult
 from forgetme.unlearning.finetune import FineTune
 from forgetme.unlearning.neggrad import NegGradPlus
@@ -79,7 +82,47 @@ def make_forget_ids(cfg: ExperimentConfig, raw: RawData, splits: Splits, seed: i
         return dev
     if f.type == "whole_class":
         return whole_class_forget(splits.train, raw.y_train, int(f.cls or 0))
+    if f.type == "atypical":  # each seed draws from its own difficulty scores (6.3)
+        scores = difficulty_scores(cfg, raw, splits, seed)
+        return atypical_forget(splits.train, raw.y_train, scores, f.fraction, seed, exclude=dev)
     raise NotImplementedError(f"Forget type {f.type!r} is not implemented yet")
+
+
+def difficulty_scores(cfg: ExperimentConfig, raw: RawData, splits: Splits, seed: int,
+                      cache: ModelCache | None = None) -> DifficultyScores:
+    """Cross-fitted difficulty scores for one seed (N6), cached under artifacts/difficulty/.
+
+    Trains (or loads) one model on each half of D_train with the experiment's model
+    config, then scores every example of D_train, H_cal and H_eval with the model that
+    did not see it (data/difficulty.py). Cost: two half-size trainings per seed.
+    """
+    cache = cache or ModelCache(Path(cfg.artifacts_dir) / "models")
+    path = Path(cfg.artifacts_dir) / "difficulty" / (
+        cache.key(_spec(cfg, splits, "difficulty-scores", seed)) + ".npz")
+    if path.exists():
+        return DifficultyScores.from_npz(path)
+    mean, std = normalization_stats(raw.x_train[splits.h_cal])
+    half_a, half_b = half_split(splits.train, seed)
+    ids = np.union1d(np.union1d(splits.train, splits.h_cal), splits.h_eval)
+    everything = to_dataset(raw.x_train, raw.y_train, ids, mean, std)
+    losses = []
+    for name, half in (("a", half_a), ("b", half_b)):
+        data = to_dataset(raw.x_train, raw.y_train, half, mean, std)
+        train_seed = derive_seed(seed, "difficulty", name)
+
+        def train_half(data=data, train_seed=train_seed):
+            r = init_and_train(cfg.model.arch, data, cfg.model, train_seed, cfg.threads)
+            return r.model, r.cost
+
+        model, _ = _train_or_load(cache, _spec(cfg, splits, f"difficulty-{name}", seed),
+                                  cfg.model, train_half)
+        losses.append(per_example_loss(model, everything).numpy())
+    scores = cross_fit(ids, raw.y_train[ids], losses[0], losses[1], half_a, half_b)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp.npz")
+    scores.to_npz(tmp)
+    tmp.replace(path)  # atomic: a killed run never leaves a half-written file
+    return scores
 
 
 def _spec(cfg: ExperimentConfig, splits: Splits, role: str, seed: int,
@@ -185,48 +228,76 @@ def run(cfg: ExperimentConfig) -> Path:
                 cache, _spec(cfg, splits, f"retrain-{variant}", seed, forget_ids),
                 cfg.model, train_retrain)
 
+        memo: dict[str, tuple[Any, CostRecord]] = {}
+
+        def ref(variant: str = "oracle", memo=memo, retrained=retrained):
+            if variant not in memo:
+                memo[variant] = retrained(variant)
+            return memo[variant][0]
+
+        with_floor = any(m.name == "retrain_noise_floor" for m in cfg.methods)
+        seed_refs: list[ReferenceModels] = []
+
+        def refs(seed_refs=seed_refs, ref=ref, with_floor=with_floor) -> ReferenceModels:
+            """One ReferenceModels per seed, so their outputs are computed only once."""
+            if not seed_refs:
+                seed_refs.append(ReferenceModels(
+                    [ref()], noise_floor=ref("noise-floor") if with_floor else None))
+            return seed_refs[0]
+
         for method in cfg.methods:
+            # code and metric versions are part of the id: after a fix, rows are recomputed
+            # instead of silently kept (models stay cached unless CODE_VERSION changes)
             run_id = stable_hash({"config": chash, "seed": seed, "method": method.name,
-                                  "params": method.params})
+                                  "params": method.params, "code": CODE_VERSION,
+                                  "eval": EVAL_VERSION})
             if run_id in done:
                 log(f"skip  {method.name:<10} seed={seed} (already in {results})")
                 continue
             extra: dict[str, Any] = {}
-            if method.name not in ("original", "retrain", "retrain_noise_floor"):
-                log(f"start {method.name:<10} seed={seed} x{max(1, cfg.timing_repeats)}")
             if method.name == "original":
                 model, cost = original, original_cost
             elif method.name in ("retrain", "retrain_noise_floor"):
                 variant = "oracle" if method.name == "retrain" else "noise-floor"
                 model, cost = retrained(variant)
             else:
-                if method.name == "newton" and newton is None:
-                    newton = NewtonRemoval(l2=cfg.model.l2)
-                    newton.precompute(original, train_ds.x)  # once per original model
-                req = UnlearnRequest(original, forget_ds, retain_ds,
-                                     budget_for(cfg, method.params, len(retain_ds)), seed)
-                seconds = []
-                for _ in range(max(1, cfg.timing_repeats)):  # deterministic: same model
-                    res = unlearn(cfg, method.name, method.params, req,
-                                  Path(cfg.artifacts_dir) / "checkpoints" / run_id, newton)
-                    seconds.append(res.cost.seconds)
-                model, cost = res.model, res.cost
-                cost.seconds = float(np.median(seconds))
-                extra = {"stopped_by": res.stopped_by, "n_checkpoints": len(res.checkpoints),
-                         "max_steps": req.budget.max_steps, "seconds_all": seconds}
-                if method.name == "newton":
-                    extra["cost_precompute_flops"] = newton.precompute_cost.flops
-                    extra["cost_precompute_seconds"] = newton.precompute_cost.seconds
+                # unlearned models are cached like trained ones, so adding a metric later
+                # re-evaluates them instead of re-running (and re-timing) the unlearning
+                spec = {**_spec(cfg, splits, f"unlearn-{method.name}", seed, forget_ids),
+                        "params": method.params, "timing_repeats": cfg.timing_repeats}
+                key = cache.key(spec)
+                if cache.has(key):
+                    log(f"load  {method.name:<10} seed={seed} (cached unlearned model)")
+                    model, meta = cache.load(key, build_model(cfg.model.arch))
+                    cost, extra = CostRecord(**meta["cost"]), dict(meta["extra"])
+                else:
+                    log(f"start {method.name:<10} seed={seed} x{max(1, cfg.timing_repeats)}")
+                    if method.name == "newton" and newton is None:
+                        newton = NewtonRemoval(l2=cfg.model.l2)
+                        newton.precompute(original, train_ds.x)  # once per original model
+                    req = UnlearnRequest(original, forget_ds, retain_ds,
+                                         budget_for(cfg, method.params, len(retain_ds)), seed)
+                    seconds = []
+                    for _ in range(max(1, cfg.timing_repeats)):  # deterministic: same model
+                        res = unlearn(cfg, method.name, method.params, req,
+                                      Path(cfg.artifacts_dir) / "checkpoints" / run_id, newton)
+                        seconds.append(res.cost.seconds)
+                    model, cost = res.model, res.cost
+                    cost.seconds = float(np.median(seconds))
+                    extra = {"stopped_by": res.stopped_by, "n_checkpoints": len(res.checkpoints),
+                             "max_steps": req.budget.max_steps, "seconds_all": seconds}
+                    if method.name == "newton":
+                        extra["cost_precompute_flops"] = newton.precompute_cost.flops
+                        extra["cost_precompute_seconds"] = newton.precompute_cost.seconds
+                    cache.save(key, model, {"spec": spec, "cost": cost.to_dict(), "extra": extra})
 
             if cfg.model.arch == "logreg":
-                extra.update(convex_metrics(model, retrained()[0], original, retain_ds,
-                                            cfg.model.l2))
+                extra.update(convex_metrics(model, ref(), original, retain_ds, cfg.model.l2))
             row = {"run_id": run_id, "experiment": cfg.experiment, "method": method.name,
                    "params": method.params, "seed": seed, "config_hash": chash,
                    "git_commit": commit, "splits": splits.version, "n_forget": len(forget_ids),
                    "normalization": {"mean": mean, "std": std}, "env": env, **extra,
-                   **evaluate(model, eval_data, refs=ReferenceModels([retrained()[0]]),
-                              cost=cost)}
+                   **evaluate(model, eval_data, cost=cost, refs=refs())}
             with results.open("a", encoding="utf-8") as f:
                 f.write(json.dumps(row) + "\n")
             log(f"done  {method.name:<10} seed={seed} acc_test={row['acc_test']:.3f} "

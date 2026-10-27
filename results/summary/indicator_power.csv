@@ -1,0 +1,25 @@
+variant,n_forget,reject_original,reject_oracle,reject_noise_floor
+auc / class / raw,50,0.1,0.0,0.05
+auc / class / raw,100,0.2,0.0,0.075
+auc / class / raw,250,0.675,0.05,0.1
+auc / class / raw,500,1.0,0.0,0.0
+auc / class+diff / raw,50,0.425,0.05,0.025
+auc / class+diff / raw,100,0.7,0.0,0.125
+auc / class+diff / raw,250,1.0,0.025,0.15
+auc / class+diff / raw,500,1.0,0.0,0.0
+auc / class / calibrated,50,0.375,0.1,0.075
+auc / class / calibrated,100,0.45,0.0,0.025
+auc / class / calibrated,250,0.95,0.025,0.0
+auc / class / calibrated,500,1.0,0.0,0.0
+tail / class / raw,50,0.175,0.05,0.025
+tail / class / raw,100,0.55,0.0,0.05
+tail / class / raw,250,1.0,0.0,0.025
+tail / class / raw,500,1.0,0.0,0.0
+tail / class+diff / raw,50,0.2,0.0,0.0
+tail / class+diff / raw,100,0.25,0.025,0.1
+tail / class+diff / raw,250,0.65,0.0,0.0
+tail / class+diff / raw,500,1.0,0.0,0.0
+tail / class / calibrated,50,0.1,0.025,0.0
+tail / class / calibrated,100,0.175,0.0,0.025
+tail / class / calibrated,250,0.75,0.0,0.025
+tail / class / calibrated,500,1.0,0.0,0.0

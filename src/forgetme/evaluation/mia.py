@@ -1,8 +1,11 @@
 """Population membership attacks. Owner: Nourhane (N5, weeks 2-3).
 
-Week 1 ships the loss-threshold attack, which gate G1 needs. Confidence and entropy
-thresholds follow in week 2. Convention: higher score = more member-like, so the
-score is the NEGATIVE loss, and AUC 0.5 means members and non-members look alike.
+Loss, top-1 confidence and entropy thresholds (`attack_scores`), each summarized by its
+AUC with an example-bootstrap 95% interval and its TPR at 1% FPR (`attack_summary`), for
+the forget set vs H_eval and for a retained sample vs H_eval (section 6.5, A2).
+Convention: higher score = more member-like, so the loss score is the NEGATIVE loss,
+and AUC 0.5 means members and non-members look alike. A population attack failing
+proves little (weak attacks): the per-example ensemble tests of E4 are the strong check.
 """
 
 from __future__ import annotations
@@ -37,6 +40,36 @@ def bootstrap_auc(member_scores: np.ndarray, nonmember_scores: np.ndarray,
     stats = [auc(rng.choice(m, len(m)), rng.choice(n, len(n))) for _ in range(n_boot)]
     lo, hi = np.percentile(stats, [2.5, 97.5])
     return auc(m, n), float(lo), float(hi)
+
+
+ATTACKS = ("loss", "conf", "entropy")
+
+
+def attack_scores(logits, labels) -> dict[str, np.ndarray]:
+    """Membership scores per attack (higher = more member-like), from one forward pass.
+
+    * loss: the negative cross-entropy, log p(y | x) (Yeom et al. 2018);
+    * conf: the top-1 softmax probability, label-free (Salem et al. 2019). The
+      probability of the TRUE label is not a separate attack: it is exp(-loss), so it
+      ranks examples exactly as the loss does and gives the same AUC and TPR;
+    * entropy: the negative entropy of the softmax output, label-free (Salem et al. 2019).
+    """
+    import torch
+
+    log_p = torch.log_softmax(logits.double(), dim=1)
+    p = log_p.exp()
+    labels = torch.as_tensor(labels)
+    return {"loss": log_p.gather(1, labels.view(-1, 1)).squeeze(1).numpy(),
+            "conf": p.max(1).values.numpy(),
+            "entropy": (p * log_p).sum(1).numpy()}
+
+
+def attack_summary(member_scores: np.ndarray, nonmember_scores: np.ndarray,
+                   n_boot: int = 300, seed: int = 0) -> dict[str, float]:
+    """AUC with its example-bootstrap 95% interval, and TPR at 1% FPR (section 6.5)."""
+    a, lo, hi = bootstrap_auc(member_scores, nonmember_scores, n_boot=n_boot, seed=seed)
+    return {"auc": a, "auc_lo": lo, "auc_hi": hi,
+            "tpr1": tpr_at_fpr(member_scores, nonmember_scores, 0.01)}
 
 
 def tail_share(forget_loss: np.ndarray, ref_loss: np.ndarray, q: float = 0.9) -> float:
