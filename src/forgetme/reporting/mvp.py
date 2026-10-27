@@ -28,6 +28,7 @@ TABLE_COLUMNS = [  # (row key, header, format)
     ("acc_forget", "Forget acc", "{:.3f}"), ("acc_test", "Test acc", "{:.3f}"),
     ("mia_auc_forget", "Loss AUC", "{:.3f}"), ("tail_forget", "Tail share", "{:.3f}"),
     ("w1_forget_vs_retrain", "W1 to retrain", "{:.3f}"),
+    ("w1log_forget_vs_retrain", "W1 log1p", "{:.3f}"),  # proposed primary (decision 0010)
     ("agree_forget_vs_retrain", "Agreement on F", "{:.3f}"),  # proposal 10.1 (N4)
     ("ks_forget_vs_retrain", "KS to retrain", "{:.3f}"),
     ("cost_fraction", "Cost / retrain", "{:.1%}"), ("cost_seconds", "Seconds", "{:.0f}"),
