@@ -1,0 +1,28 @@
+# E4 (proposal 6.5 A3, 6.7): ensemble oracle tests on the pool P (20,000 examples).
+# 16 originals trained on P, 16 retrains per forget set (random 1% and atypical 1% of P,
+# atypical from seed 0's difficulty scores), every method applied to every original.
+#   python -m forgetme.e4 configs/e4_ensembles.yaml
+# About 48 trainings of 20k examples + 96 unlearning runs: 3-4 h at 28 s per 50k epoch.
+experiment: e4_ensembles
+dataset: fashion_mnist
+data_root: data
+splits: splits/v1.json
+model: {arch: cnn_small, epochs: 20, lr: 0.05, batch_size: 128, weight_decay: 5.0e-4}
+forget: {type: random, fraction: 0.01}   # not used: the e4 block sets the forget sets
+methods:
+  # dev-tuned settings (decision 0006); budgets transferred as epochs over the retained
+  # set (decision 0008): E1's 450 / 300 / 550 steps over ceil(49,500 / 128) = 387 steps
+  - {name: finetune, lr: 0.01, epochs: 1.1628, check_every: 50}
+  - {name: neggrad_plus, lr: 0.01, beta: 0.95, epochs: 0.7752, check_every: 50}
+  - {name: scrub, lr: 0.02, max_epochs: 1, epochs: 1.4212, check_every: 50}
+seeds: [0]
+threads: 4
+timing_repeats: 1          # E4 measures privacy, not time; timings come from E1/E2
+results_dir: results
+artifacts_dir: artifacts
+e4:
+  n_models: 16
+  forget_sets: [random, atypical]
+  fraction: 0.01           # of P: 200 examples
+  points: {retain: 200, h_eval: 200}
+  test_points: 2000

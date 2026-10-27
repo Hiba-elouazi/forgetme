@@ -1,0 +1,117 @@
+"""N7 ensemble oracle tests: KLoM-lite and the leave-one-out likelihood-ratio test."""
+
+import numpy as np
+import pytest
+
+from forgetme.config import ModelConfig
+from forgetme.data.datasets import to_dataset
+from forgetme.evaluation.ensemble import (
+    evaluate_ensembles,
+    gaussian_kl,
+    klom_lite,
+    lrt_accuracy,
+    margins,
+    summarize,
+)
+from forgetme.models.train import init_and_train
+
+
+def _ensemble(rng, n_models, n_points, mu, sd=1.0):
+    return rng.normal(mu, sd, size=(n_models, n_points))
+
+
+def test_gaussian_kl_basics():
+    assert gaussian_kl(0.0, 1.0, 0.0, 1.0) == 0.0
+    assert gaussian_kl(1.0, 1.0, 0.0, 1.0) == pytest.approx(0.5)
+    assert gaussian_kl(0.0, 4.0, 0.0, 1.0) > 0 and gaussian_kl(0.0, 1.0, 0.0, 4.0) > 0
+
+
+def test_split_of_one_ensemble_gives_chance_and_original_vs_retrained_does_not():
+    """N7 acceptance on margins: 16 'retrained' models split 8/8 give LRT accuracy near 0.5;
+    'originals' whose margins on the forget set are higher are caught clearly above it."""
+    rng = np.random.default_rng(0)
+    mu = rng.normal(2.0, 1.0, size=400)  # each forget example has its own retrained margin
+    retrained = _ensemble(rng, 16, 400, mu)
+    acc_split = lrt_accuracy(retrained[:8], retrained[8:])
+    assert abs(acc_split.mean() - 0.5) < 0.05
+    originals = _ensemble(rng, 16, 400, mu + 3.0)  # memorized: margins pushed up
+    acc = lrt_accuracy(originals, retrained)
+    assert acc.mean() > 0.9
+    assert klom_lite(originals, retrained).mean() > 10 * klom_lite(retrained[:8], retrained[8:]).mean()
+
+
+def test_lrt_and_klom_need_enough_models():
+    rng = np.random.default_rng(1)
+    with pytest.raises(ValueError):
+        lrt_accuracy(_ensemble(rng, 2, 5, 0), _ensemble(rng, 5, 5, 0))
+    with pytest.raises(ValueError):
+        klom_lite(_ensemble(rng, 4, 5, 0), _ensemble(rng, 4, 6, 0))
+
+
+def test_margin_definition(tiny):
+    raw, s, mean, std = tiny["raw"], tiny["splits"], tiny["mean"], tiny["std"]
+    data = to_dataset(raw.x_train, raw.y_train, s.train[:50], mean, std)
+    model = init_and_train("cnn_small", data, ModelConfig(epochs=1, batch_size=50), 0, 1).model
+    m = margins(model, data)
+    from forgetme.evaluation.utility import logits
+
+    z = logits(model, data).double().numpy()
+    y = data.y.numpy()
+    others = z.copy()
+    others[np.arange(len(y)), y] = -np.inf
+    assert np.allclose(m, z[np.arange(len(y)), y] - others.max(1))
+    assert ((m > 0) == (z.argmax(1) == y)).all()  # positive margin <=> correct
+
+
+def test_real_models_originals_vs_retrained(tiny):
+    """On real (tiny) CNNs: models trained WITH the forget set are told apart from models
+    trained without it on the forget points, but much less on never-seen points."""
+    raw, s, mean, std = tiny["raw"], tiny["splits"], tiny["mean"], tiny["std"]
+
+    def ds(ids):
+        return to_dataset(raw.x_train, raw.y_train, ids, mean, std)
+
+    forget_ids, retain_ids = s.train[:40], s.train[40:]
+    cfg = ModelConfig(epochs=6, batch_size=64)
+    with_f = [init_and_train("cnn_small", ds(s.train), cfg, 100 + i, 1).model for i in range(4)]
+    without = [init_and_train("cnn_small", ds(retain_ids), cfg, 200 + i, 1).model
+               for i in range(4)]
+    df = evaluate_ensembles(with_f, without, {"forget": ds(forget_ids),
+                                              "h_eval": ds(s.h_eval[:40])})
+    assert set(df.columns) >= {"points", "id", "klom", "lrt_acc", "margin_u_mean"}
+    assert len(df) == 80 and (df["id"][:40].to_numpy() == forget_ids).all()
+    summ = summarize(df)
+    assert summ.loc["forget", "lrt_acc_mean"] > summ.loc["h_eval", "lrt_acc_mean"]
+    assert summ.loc["forget", "klom_mean"] > summ.loc["h_eval", "klom_mean"]
+    assert summ.loc["forget", "lrt_acc_mean"] > 0.6
+
+
+def test_e4_campaign_end_to_end_on_synthetic_data(tmp_path):
+    import yaml
+
+    from forgetme.e4 import load_e4, run
+
+    raw = {"experiment": "e4_test", "dataset": "synthetic",
+           "synthetic": {"n_train": 1500, "n_test": 300, "seed": 3}, "splits": None,
+           "model": {"epochs": 2, "batch_size": 64},
+           "methods": [{"name": "finetune", "lr": 0.01, "epochs": 0.5, "check_every": 5},
+                       {"name": "neggrad_plus", "lr": 0.01, "beta": 0.95, "epochs": 0.5,
+                        "check_every": 5}],
+           "seeds": [0], "threads": 1, "results_dir": str(tmp_path / "results"),
+           "artifacts_dir": str(tmp_path / "artifacts"),
+           "e4": {"n_models": 6, "forget_sets": ["random", "atypical"], "fraction": 0.05,
+                  "points": {"retain": 30, "h_eval": 30}, "test_points": 100}}
+    path = tmp_path / "e4.yaml"
+    path.write_text(yaml.safe_dump(raw), encoding="utf-8")
+    cfg, e4 = load_e4(path)
+    assert e4["n_models"] == 6 and cfg.experiment == "e4_test"
+    md = run(cfg, e4)
+    text = md.read_text(encoding="utf-8")
+    for name in ("original", "retrain_half", "finetune", "neggrad_plus"):
+        assert f"| random | {name} |" in text and f"| atypical | {name} |" in text
+    rows = (tmp_path / "results" / "e4_test_examples.jsonl").read_text(encoding="utf-8")
+    # sets x ensembles x points; the synthetic pool is 40% of 1,250 = 500, so F = 25
+    assert len(rows.splitlines()) == 2 * 4 * (30 + 30 + 25)
+    n_models = len(list((tmp_path / "artifacts" / "models").rglob("*.pt")))
+    run(cfg, e4)  # resumes from the cache: no new model
+    assert len(list((tmp_path / "artifacts" / "models").rglob("*.pt"))) == n_models
