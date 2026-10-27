@@ -5,8 +5,9 @@ approximate unlearning removes the influence of deleted training data from small
 models, run entirely on laptop CPUs.
 
 Team: **Hiba El Ouazi** and **Nourhane Elhouari**. The full plan is in the
-[project proposal](https://claude.ai/artifact/VYqgu47NAWdcNrihNUw4ou); section numbers
-below refer to it.
+[project proposal](https://claude.ai/artifact/VYqgu47NAWdcNrihNUw4ou) (PDF copy in
+`docs/proposal.pdf`); section numbers below refer to it. Instructions for Claude Code
+are in `CLAUDE.md`, with the `/deliverable` and `/review-pr` skills in `.claude/skills/`.
 
 ## Setup
 

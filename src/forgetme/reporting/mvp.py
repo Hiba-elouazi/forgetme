@@ -36,8 +36,23 @@ TABLE_COLUMNS = [  # (row key, header, format)
 
 
 def load(path: Path) -> list[dict]:
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line] \
-        if path.exists() else []
+    """Result rows, keeping only the LATEST row per (method, params, seed).
+
+    The runner appends: when a code or metric version changes, a re-run adds a new row
+    for the same run instead of replacing the old one, and counting both would double
+    the seeds and mix stale metrics into the summary.
+    """
+    if not path.exists():
+        return []
+    latest: dict[tuple, dict] = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line:
+            row = json.loads(line)
+            key = (row["method"], json.dumps(row.get("params", {}), sort_keys=True),
+                   row["seed"])
+            latest.pop(key, None)  # re-insert so the order follows the latest rows
+            latest[key] = row
+    return list(latest.values())
 
 
 def with_cost_fraction(rows: list[dict]) -> list[dict]:
