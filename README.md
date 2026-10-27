@@ -78,17 +78,23 @@ To reproduce the MVP on the timing laptop, follow `docs/runbook-week2.md`.
 | `python -m forgetme.runner configs/e3_convex.yaml` | E3: Newton removal vs exact retrain | about 10 min |
 | `python -m forgetme.reporting.gate_g1` | Gate G1 from the cached E1 models | about 2 min |
 | `python -m forgetme.reporting.mvp` | MVP table (`results/summary/mvp.md`) and two figures | seconds |
+| `python -m forgetme.calibrate.indicator_study configs/dev.yaml` | Indicator variants on the dev condition (decision 0007) | about 2 min, models cached |
+| `python -m forgetme.calibrate.trajectory configs/mrs_dev.yaml` | MRS calibration: band, drift guard, H7b on dev | about 10 min |
+| `python -m forgetme.data.inspect_atypical configs/e1_mvp.yaml` | 50 atypical forget examples as a picture (N6) | seconds, scores cached |
+| `python -m forgetme.e4 configs/e4_ensembles.yaml` | E4: 16 models per side on P, KLoM-lite and LRT (N7) | 3–4 h |
 
 ## What exists today and what comes next
 
 | Ready now | Coming (owner) |
 | --- | --- |
-| Frozen splits v1; H_cal-only normalization; random, dev, whole-class forget sets | Difficulty proxy and atypical sets, week 5 (Nourhane) |
-| CNN and logistic regression; seeded, bit-reproducible training; model cache | Agreement, JS divergence and noise floor for every cell, weeks 2–3 (Nourhane) |
-| Fine-tuning, NegGrad+, SCRUB on one checkpointed loop; Newton removal | Confidence and entropy attacks, weeks 2–3 (Nourhane) |
-| MRS controller (section 7.3), offline replay, E5 arms incl. SCRUB+R | MRS indicator, weeks 6–7 (Nourhane), then E5 |
-| Loss AUC, TPR at 1% FPR, tail share (0005), KS to retrain, convex metrics | Ensemble tests (E4), weeks 5–6 (Nourhane) |
-| Dev tuning, gate G1, MVP table and figures, median-of-3 timing | Thin Streamlit demo, weeks 9–10 (both) |
+| Frozen splits v1; H_cal-only normalization; random, dev, whole-class, atypical forget sets | E1 on the timing laptop, then the MVP (G2) (Nourhane runs, both review) |
+| Cross-fitted difficulty proxy (N6) | Peak memory per run (issue #7, Hiba) |
+| CNN and logistic regression; seeded, bit-reproducible training; model cache | Protocol freeze, end of week 4 (both) |
+| Fine-tuning, NegGrad+, SCRUB on one checkpointed loop; Newton removal | E2 grid with a noise floor per cell (both) |
+| MRS controller (7.3), offline replay, E5 arms incl. SCRUB+R | E4 campaign after the freeze (Nourhane) |
+| MRS indicator (N8): stratified AUC and tail gaps, permutation τ, drift; dev study (0007) | E5 arms on E1, E2 and E4 checkpoints (both) |
+| Similarity with noise floor (N4); loss, confidence and entropy attacks (N5) | Thin Streamlit demo, weeks 9–10 (both) |
+| Ensemble tests KLoM-lite and LRT (N7); dev tuning, gate G1, MVP table | |
 
 ## Rules that the tests enforce
 

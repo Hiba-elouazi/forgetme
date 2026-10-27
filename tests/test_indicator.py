@@ -117,3 +117,28 @@ def test_indicator_study_runs_end_to_end_on_synthetic_data(tmp_path):
                  "indicator_study.md"):
         assert (out / name).exists()
     assert "auc / class+diff / raw" in (out / "indicator_study.md").read_text(encoding="utf-8")
+
+
+def test_trajectories_calibrate_mrs_end_to_end_on_synthetic_data(tmp_path):
+    """Runs a method to its cap, scores every checkpoint, replays the 7.3 rule (H7b tooling)."""
+    import json
+
+    from forgetme.calibrate import trajectory
+    from forgetme.config import from_dict
+
+    cfg = from_dict({
+        "experiment": "traj", "dataset": "synthetic",
+        "synthetic": {"n_train": 6000, "n_test": 200, "seed": 5}, "splits": None,
+        "model": {"epochs": 3, "batch_size": 128}, "forget": {"type": "dev"},
+        "methods": [{"name": "neggrad_plus", "lr": 0.01, "beta": 0.9, "steps": 40,
+                     "check_every": 10}],
+        "seeds": [0], "threads": 1, "results_dir": str(tmp_path / "results"),
+        "artifacts_dir": str(tmp_path / "artifacts")})
+    md = trajectory.run(cfg).read_text(encoding="utf-8")
+    rows = [json.loads(line) for line in
+            (tmp_path / "results" / "traj_trajectories.jsonl").read_text().splitlines()]
+    assert [r["step"] for r in rows] == [10, 20, 30, 40]
+    assert all({"g_auc_class_diff", "tau_tail_class", "w1", "ref_drift", "probe_acc"} <= set(r)
+               for r in rows)
+    assert "H7b" in md and "| neggrad_plus | 4 |" in md
+    assert trajectory.spearman([1, 2, 3], [2, 4, 9]) == 1.0
