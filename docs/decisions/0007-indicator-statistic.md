@@ -1,8 +1,9 @@
-# 0007: Indicator statistic: keep the AUC, match on difficulty (answer to 0005)
+# 0007: Indicator statistic: the tail gap with class matching (answer to 0005)
 
-Status: **proposed** (27 Oct) by Nourhane, prepared with Claude Code. Needs both:
-Nourhane ☐ Hiba ☐. Chosen on the dev condition only, as decision 0005 prescribes, and to
-be frozen at G2.
+Status: **proposed, amended after review** (27 Oct) by Nourhane, prepared with Claude Code.
+Needs both: Nourhane ☐ Hiba ☐. Chosen on the dev condition only, as decision 0005 prescribes,
+and to be frozen at G2. The first version picked the AUC with class x difficulty matching;
+two independent checks reversed it (see "Amendment" below), and both versions stay here.
 
 ## Question
 
@@ -52,7 +53,7 @@ correlation 0.90, but only 52% of examples land in the same quintile (72% for th
 quintile). Atypical sets therefore depend on the proxy's seed, as the proposal already
 assumes (each seed uses its own scores).
 
-## Proposed decision
+## First proposal (superseded by the amendment below)
 
 1. **MRS indicator: stratified AUC gap with class x difficulty matching**, i.e. the
    proposal's pre-registered design. Its margin over the band is the largest (2.7x) and its
@@ -63,6 +64,45 @@ assumes (each seed uses its own scores).
 3. Calibrated-loss variants are exploratory only.
 4. epsilon follows section 7.3 per condition: tau by permutation (it shrinks as the forget
    set grows) and |g| of the dev oracle (0.007 here, so epsilon = tau = 0.026 at n = 500).
+
+## Amendment after review (27 Oct): the tail gap with class matching becomes primary
+
+Two independent checks, both on the dev condition only:
+
+1. **Replication on other weights (Hiba, review of #4).** Same code and seeds on her laptop.
+   Different hardware gives different weights, so this is an independent replication.
+
+   | | AUC, class x difficulty | Tail, class |
+   | --- | --- | --- |
+   | original / epsilon, Nourhane's models → Hiba's | 2.67 → 2.28 | 2.46 → 2.42 |
+   | independent retrain rejected, n = 250 subsets | 15% → **40%** | 2.5% → 5% |
+   | independent retrain rejected, full dev set | no → **yes** (g 0.028 > epsilon 0.027) | no → no |
+   | original rejected, n = 100 / 250 | 70% / 100% → 62.5% / 100% | 55% / 100% → 65% / 100% |
+
+   H7a requires accepting retrained models in at least 90% of draws. Only the tail gap meets
+   it on both machines.
+2. **Trajectories (Nourhane, evidence posted in the review of #10).** Fine-tuning, NegGrad+
+   and SCRUB were run to twice their dev budgets, with every checkpoint scored. On NegGrad+, the
+   only method that reaches retraining, the AUC (class x difficulty) falls monotonically
+   through the optimum and stops late (step 500 with the band alone). The tail gap stops at
+   step 350, close to the optimum under W1, W1 of log(1 + loss) and the forget-accuracy gap.
+   A rank statistic is carried by the bulk of F, while overshoot happens in a tail of a few
+   dozen examples.
+
+Decision:
+
+1. **Primary MRS indicator: the tail gap with class matching**, g = (1 − q) − share of F
+   above its class's q-quantile of H_cal losses, q = 0.9. It calibrates on independent
+   retrains on both machines, tracks the stopping optimum on dev, and needs no difficulty proxy.
+2. **Secondary arm: the stratified AUC with class x difficulty matching.** It tests H7d
+   (does difficulty matching matter on atypical sets?) and is reported in full. Its
+   miscalibration on independent retrains is a result to report, not hide.
+3. The class-only AUC and the calibrated-loss variants are sensitivity analyses.
+4. epsilon follows section 7.3 per condition: max(tau of the condition, |g| of the dev
+   retrained model under the tail gap, 0.008 here).
+
+Not changed: the atypical-set definition. Hiba agrees with keeping the pre-registered one and
+adding the global-hardest variant as a labelled exploratory cell.
 
 ## N6 inspection, and an open point for the protocol freeze
 
@@ -86,6 +126,11 @@ labelled exploratory cell if compute allows.
 
 ## Caveats to carry into the report
 
+- **The difficulty proxy is fitted on the data being deleted** (review of #4). The two
+  half-models are trained on halves of D_train that include F, so the AUC (class x difficulty)
+  arm relies on models that saw the forget set. A real deletion would have to refresh
+  them, or argue that a per-class quintile label leaks little. The primary tail gap does
+  not use the proxy.
 - One dev forget set and one seed. Subsets of one 500-example set overlap, so rejection
   rates near n = 500 are not independent replicates.
 - The noise-floor retrain is rejected in 12% and 15% of the n = 100 and n = 250 subsets

@@ -16,7 +16,7 @@ second retrain (noise floor W1 0.025). Over ten retrain pairs the noise floor ra
 
 **New: raw W1 is carried by a handful of examples.** The 10 largest of 500 quantile gaps
 carry 57% of W1, retrain vs retrain as well as original vs retrain. Cross-entropy is unbounded,
-so one example at loss 15 outweighs hundreds near 0. On the dev trajectories (decision 0009),
+so one example at loss 15 outweighs hundreds near 0. On the dev trajectories (review of #10),
 NegGrad+ pushes about 30 forget examples to losses of up to 42, where the retrained model never
 exceeds 14. Raw W1 then triples while the other metrics barely move, which shifts the
 oracle-chosen checkpoint and every comparison made with it.

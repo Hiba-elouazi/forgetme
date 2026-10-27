@@ -11,7 +11,7 @@ model: {arch: cnn_small, epochs: 20, lr: 0.05, batch_size: 128, weight_decay: 5.
 forget: {type: random, fraction: 0.01}   # not used: the e4 block sets the forget sets
 methods:
   # dev-tuned settings (decision 0006); budgets transferred as epochs over the retained
-  # set (decision 0008): E1's 450 / 300 / 550 steps over ceil(49,500 / 128) = 387 steps
+  # set (decision 0009): E1's 450 / 300 / 550 steps over ceil(49,500 / 128) = 387 steps
   - {name: finetune, lr: 0.01, epochs: 1.1628, check_every: 50}
   - {name: neggrad_plus, lr: 0.01, beta: 0.95, epochs: 0.7752, check_every: 50}
   - {name: scrub, lr: 0.02, max_epochs: 1, epochs: 1.4212, check_every: 50}

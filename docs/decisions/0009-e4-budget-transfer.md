@@ -1,4 +1,4 @@
-# 0008: E4 budgets transfer as epochs over the retained set
+# 0009: E4 budgets transfer as epochs over the retained set
 
 Status: **proposed** (27 Oct) by Nourhane, prepared with Claude Code. Needs both:
 Nourhane ☐ Hiba ☐. Decided before any E4 result was seen, so it is not tuned on E4.

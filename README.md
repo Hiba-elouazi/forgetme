@@ -80,7 +80,6 @@ To reproduce the MVP on the timing laptop, follow `docs/runbook-week2.md`.
 | `python -m forgetme.reporting.gate_g1` | Gate G1 from the cached E1 models | about 2 min |
 | `python -m forgetme.reporting.mvp` | MVP table (`results/summary/mvp.md`) and two figures | seconds |
 | `python -m forgetme.calibrate.indicator_study configs/dev.yaml` | Indicator variants on the dev condition (decision 0007) | about 2 min, models cached |
-| `python -m forgetme.calibrate.trajectory configs/mrs_dev.yaml` | MRS calibration: band, drift guard, H7b on dev | about 10 min |
 | `python -m forgetme.data.inspect_atypical configs/e1_mvp.yaml` | 50 atypical forget examples as a picture (N6) | seconds, scores cached |
 | `python -m forgetme.e4 configs/e4_ensembles.yaml` | E4: 16 models per side on P, KLoM-lite and LRT (N7) | 3–4 h |
 
