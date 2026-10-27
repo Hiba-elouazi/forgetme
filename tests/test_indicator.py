@@ -96,3 +96,24 @@ def test_indicator_on_models_original_vs_retrained(tiny):
     assert at_original.ref_drift == pytest.approx(0.0, abs=1e-9)
     assert at_original.g > at_retrained.g
     assert at_original.n_forget == 60 and at_original.tau > 0
+
+
+def test_indicator_study_runs_end_to_end_on_synthetic_data(tmp_path):
+    """The dev-condition study command produces its four outputs (smoke-sized)."""
+    import yaml
+
+    from forgetme.calibrate import indicator_study
+
+    cfg = {"experiment": "study_smoke", "dataset": "synthetic",
+           "synthetic": {"n_train": 6000, "n_test": 200, "seed": 5}, "splits": None,
+           "model": {"epochs": 1, "batch_size": 128}, "forget": {"type": "dev"},
+           "seeds": [0], "threads": 1, "results_dir": str(tmp_path / "results"),
+           "artifacts_dir": str(tmp_path / "artifacts")}
+    path = tmp_path / "study.yaml"
+    path.write_text(yaml.safe_dump(cfg), encoding="utf-8")
+    out = tmp_path / "summary"
+    indicator_study.main([str(path), "--out", str(out), "--draws", "3"])
+    for name in ("indicator_study.csv", "indicator_power.csv", "indicator_by_quintile.csv",
+                 "indicator_study.md"):
+        assert (out / name).exists()
+    assert "auc / class+diff / raw" in (out / "indicator_study.md").read_text(encoding="utf-8")

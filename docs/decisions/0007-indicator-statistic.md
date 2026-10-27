@@ -1,0 +1,78 @@
+# 0007: Indicator statistic: keep the AUC, match on difficulty (answer to 0005)
+
+Status: **proposed** (27 Oct) by Nourhane, prepared with Claude Code. Needs both:
+Nourhane ☐ Hiba ☐. Chosen on the dev condition only, as decision 0005 prescribes, and to
+be frozen at G2.
+
+## Question
+
+Decision 0005 found that the forget-vs-never-seen loss AUC barely separates the original
+model from a retrained one (0.51-0.54), although memorization is large, and asked N8 to
+compare a tail-sensitive gap with the AUC gap on the dev condition.
+
+Hypothesis tested here: the weakness is a missing **difficulty calibration**, not the AUC
+itself. Easy examples have near-zero loss whether or not they were trained on; the signal
+is in hard examples, which a model fits only if it saw them (Watson et al., ICLR 2022;
+the reason LiRA calibrates per example). The MRS design already matches on difficulty
+(section 7.3, H7d), but 0005 was measured before the difficulty proxy (N6) existed.
+
+## Method (`python -m forgetme.calibrate.indicator_study configs/dev.yaml`)
+
+Dev forget set (500 examples), references = H_cal (5,000), seed-0 original, the retrained
+dev oracle and an independent noise-floor retrain. No H_eval or test data. Six variants:
+statistic (stratified AUC gap / tail gap at q = 0.9) x matching (class / class x
+cross-fitted difficulty quintile) x loss (raw / minus the cross-fitted difficulty loss).
+tau = 95th percentile of |g| under 1,000 within-stratum relabellings;
+epsilon = max(tau, |g oracle|), the band of section 7.3. Power: 40 random subsets of the
+dev forget set per size. Full tables: `results/summary/indicator_study.md`.
+
+## Results
+
+| Variant | g original | g oracle | g noise floor | epsilon | original / epsilon | rejects original at n = 50 / 100 / 250 |
+| --- | --- | --- | --- | --- | --- | --- |
+| AUC, class (proposal default without N6) | +0.039 | +0.010 | +0.018 | 0.026 | 1.5 | 10% / 20% / 68% |
+| **AUC, class x difficulty (pre-registered design)** | **+0.069** | **+0.007** | **+0.022** | **0.026** | **2.7** | **42% / 70% / 100%** |
+| AUC, class, calibrated loss | +0.060 | +0.004 | +0.006 | 0.026 | 2.4 | 38% / 45% / 95% |
+| Tail, class (0005's proposal) | +0.064 | +0.008 | +0.012 | 0.026 | 2.5 | 17% / 55% / 100% |
+| Tail, class x difficulty | +0.048 | −0.002 | +0.010 | 0.032 | 1.5 | 20% / 25% / 65% |
+| Tail, class, calibrated loss | +0.048 | +0.004 | +0.010 | 0.026 | 1.9 | 10% / 17% / 75% |
+
+On the full set every variant rejects the original and accepts both retrains. The
+variants differ in margin and in power on small forget sets.
+
+**Where the signal sits** (class-stratified AUC gap within each difficulty quintile, original
+vs oracle): +0.036 / +0.042 / +0.024 / **+0.084** / **+0.166** from easiest to hardest, against
+−0.001 to +0.015 for the oracle (tau ≈ 0.05-0.06 per quintile). Forget accuracy is 100% for
+the original in every quintile; for the oracle it is 100% in the three easiest, 96% and
+65% in the two hardest. Memorization is a property of hard examples, which is what the
+difficulty matching targets.
+
+**Difficulty proxy (N6):** the seed-0 and seed-1 half-model scores have Spearman rank
+correlation 0.90, but only 52% of examples land in the same quintile (72% for the hardest
+quintile). Atypical sets therefore depend on the proxy's seed, as the proposal already
+assumes (each seed uses its own scores).
+
+## Proposed decision
+
+1. **MRS indicator: stratified AUC gap with class x difficulty matching**, i.e. the
+   proposal's pre-registered design. Its margin over the band is the largest (2.7x) and its
+   power on small forget sets is the highest (42% at n = 50, 70% at n = 100).
+2. **The tail gap with class matching stays as a pre-declared secondary arm.** It is
+   proxy-free and nearly as strong from n = 100 up, so it shows whether conclusions depend on
+   the difficulty proxy.
+3. Calibrated-loss variants are exploratory only.
+4. epsilon follows section 7.3 per condition: tau by permutation (it shrinks as the forget
+   set grows) and |g| of the dev oracle (0.007 here, so epsilon = tau = 0.026 at n = 500).
+
+## Caveats to carry into the report
+
+- One dev forget set and one seed. Subsets of one 500-example set overlap, so rejection
+  rates near n = 500 are not independent replicates.
+- The noise-floor retrain is rejected in 12% and 15% of the n = 100 and n = 250 subsets
+  with the chosen variant (its full-set g, 0.022, is close to tau). H7a's "accepts the
+  retrained model in at least 90% of draws" is therefore borderline for an independent
+  retrain and must be re-checked on the E2/E4 conditions before it is claimed.
+- Below about 100 forget examples no variant has much power: small deletion requests are
+  hard to calibrate without an oracle, a finding the proposal anticipates (section 7.3).
+- This choice was made after seeing dev data, as decision 0005 prescribes; it uses neither
+  H_eval nor the test set.
