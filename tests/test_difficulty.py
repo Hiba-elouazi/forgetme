@@ -115,3 +115,19 @@ def test_runner_scores_every_example_once_and_caches(tmp_path):
     forget = make_forget_ids(cfg, raw, splits, seed=0)
     assert len(forget) == round(0.05 * len(splits.train))
     assert (scores.lookup(forget) == 4).all()
+
+
+def test_inspect_atypical_writes_a_picture(tmp_path):
+    import yaml
+
+    from forgetme.data import inspect_atypical
+
+    raw_cfg = {"experiment": "inspect", "dataset": "synthetic",
+               "synthetic": {"n_train": 600, "n_test": 200, "seed": 3}, "splits": None,
+               "model": {"epochs": 1, "batch_size": 64}, "seeds": [0], "threads": 1,
+               "artifacts_dir": str(tmp_path / "artifacts")}
+    path = tmp_path / "cfg.yaml"
+    path.write_text(yaml.safe_dump(raw_cfg), encoding="utf-8")
+    inspect_atypical.main([str(path), "--n", "10", "--fraction", "0.05",
+                           "--out", str(tmp_path / "out")])
+    assert (tmp_path / "out" / "atypical_seed0.png").stat().st_size > 1000

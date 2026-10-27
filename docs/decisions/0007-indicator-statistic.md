@@ -64,6 +64,26 @@ assumes (each seed uses its own scores).
 4. epsilon follows section 7.3 per condition: tau by permutation (it shrinks as the forget
    set grows) and |g| of the dev oracle (0.007 here, so epsilon = tau = 0.026 at n = 500).
 
+## N6 inspection, and an open point for the protocol freeze
+
+`python -m forgetme.data.inspect_atypical` saves 50 examples of the seed-0 atypical 1% set
+to `results/summary/atypical_seed0.png`. Claude's reading of the picture, to be confirmed
+by both of us: most are genuine but unusual items; roughly a dozen are ambiguous between
+neighbouring classes (shirt / T-shirt / pullover / dress / coat), and about three or four
+look mislabelled (e.g. #35 and #36 labelled Shirt, #46 labelled Ankle boot). So atypical
+deletion is not mainly a label-noise study.
+
+The picture also shows a property of the proposal's definition (hardest quintile *within
+each class*, class-balanced): **40% of the atypical set has an out-of-sample loss below 0.1**,
+because in easy classes even the hardest fifth is easy (median proxy loss: Trouser 0.000,
+Bag 0.004, Sandal 0.002, Ankle boot 0.017, against Shirt 3.75 and Coat 2.00). The atypical
+condition is therefore half hard, half merely unusual, which dilutes RQ6. Options, to decide
+before the freeze at G2: keep the definition and report its composition (class balance kept,
+difficulty and class not confounded), or draw from the hardest quintile over all of D_train
+(truly hard, but 24% Shirt, 17% Coat and under 3% for Trouser, Sandal and Bag).
+Recommendation: keep the pre-registered definition for E2 and add the global variant as a
+labelled exploratory cell if compute allows.
+
 ## Caveats to carry into the report
 
 - One dev forget set and one seed. Subsets of one 500-example set overlap, so rejection
