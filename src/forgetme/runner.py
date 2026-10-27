@@ -13,6 +13,8 @@ import argparse
 import json
 import math
 import subprocess
+import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -130,6 +132,11 @@ def unlearn(cfg: ExperimentConfig, name: str, params: dict[str, Any], req: Unlea
     raise NotImplementedError(f"Method {name!r} arrives in week 5 or later")
 
 
+def log(message: str) -> None:
+    """Timestamped progress line; with line-buffered stdout it reaches a nohup log at once."""
+    print(f"{time.strftime('%H:%M:%S')}  {message}", flush=True)
+
+
 def _done_ids(path: Path) -> set[str]:
     if not path.exists():
         return set()
@@ -156,6 +163,7 @@ def run(cfg: ExperimentConfig) -> Path:
                      "test": to_dataset(raw.x_test, raw.y_test, splits.test, mean, std)}
 
         def train_original(seed=seed, train_ds=train_ds):
+            log(f"train original seed={seed} ({cfg.model.epochs} epochs)")
             r = init_and_train(cfg.model.arch, train_ds, cfg.model, seed, cfg.threads)
             return r.model, r.cost
 
@@ -168,6 +176,7 @@ def run(cfg: ExperimentConfig) -> Path:
             oracle = Retrain(cfg.model, cfg.threads, variant)
 
             def train_retrain():
+                log(f"train retrain-{variant} seed={seed} ({cfg.model.epochs} epochs)")
                 r = init_and_train(cfg.model.arch, retain_ds, cfg.model,
                                    oracle.seed_for(seed), cfg.threads)
                 return r.model, r.cost
@@ -180,9 +189,11 @@ def run(cfg: ExperimentConfig) -> Path:
             run_id = stable_hash({"config": chash, "seed": seed, "method": method.name,
                                   "params": method.params})
             if run_id in done:
-                print(f"skip  {method.name:<10} seed={seed} (already in {results})")
+                log(f"skip  {method.name:<10} seed={seed} (already in {results})")
                 continue
             extra: dict[str, Any] = {}
+            if method.name not in ("original", "retrain", "retrain_noise_floor"):
+                log(f"start {method.name:<10} seed={seed} x{max(1, cfg.timing_repeats)}")
             if method.name == "original":
                 model, cost = original, original_cost
             elif method.name in ("retrain", "retrain_noise_floor"):
@@ -218,7 +229,7 @@ def run(cfg: ExperimentConfig) -> Path:
                               cost=cost)}
             with results.open("a", encoding="utf-8") as f:
                 f.write(json.dumps(row) + "\n")
-            print(f"done  {method.name:<10} seed={seed} acc_test={row['acc_test']:.3f} "
+            log(f"done  {method.name:<10} seed={seed} acc_test={row['acc_test']:.3f} "
                   f"acc_forget={row['acc_forget']:.3f} "
                   f"mia_auc_forget={row['mia_auc_forget']:.3f}")
     return results
@@ -228,6 +239,7 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("config")
     args = parser.parse_args(argv)
+    sys.stdout.reconfigure(line_buffering=True)  # progress shows up in nohup logs
     print(f"results -> {run(load_config(args.config))}")
 
 

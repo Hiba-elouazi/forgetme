@@ -1,6 +1,6 @@
 import json
 
-from forgetme.reporting.mvp import main, summarize, table, with_cost_fraction
+from forgetme.reporting.mvp import load, main, summarize, table, with_cost_fraction
 
 
 def _rows():
@@ -34,3 +34,15 @@ def test_main_writes_table_and_figures(tmp_path):
     assert (tmp_path / "summary" / "mvp.md").read_text().count("Fine-tune") == 1
     assert (tmp_path / "figures" / "mvp_forgetting.png").stat().st_size > 10_000
     assert (tmp_path / "figures" / "mvp_cost.png").stat().st_size > 10_000
+
+
+def test_load_keeps_only_the_latest_row_per_run(tmp_path):
+    """After a metric-version bump the runner appends a second row for the same run."""
+    old = {"method": "finetune", "params": {"lr": 0.01}, "seed": 0, "acc_forget": 0.5}
+    new = {**old, "acc_forget": 0.9}
+    other = {**old, "seed": 1}
+    path = tmp_path / "e1_mvp.jsonl"
+    path.write_text("\n".join(json.dumps(r) for r in (old, other, new)), encoding="utf-8")
+    rows = load(path)
+    assert len(rows) == 2 and [r["acc_forget"] for r in rows if r["seed"] == 0] == [0.9]
+    assert load(tmp_path / "missing.jsonl") == []
