@@ -74,11 +74,11 @@ def proportional_splits(n_train: int, n_test: int, seed: int = 0) -> Splits:
 def save_splits(splits: Splits, path: str | Path) -> None:
     record = {"version": splits.version, "seed": splits.seed, "sha256": splits.sha256(),
               **splits.lists()}
-    Path(path).write_text(json.dumps(record, separators=(",", ":")))
+    Path(path).write_text(json.dumps(record, separators=(",", ":")), encoding="utf-8")
 
 
 def load_splits(path: str | Path) -> Splits:
-    record = json.loads(Path(path).read_text())
+    record = json.loads(Path(path).read_text(encoding="utf-8"))
     splits = Splits(*(np.asarray(record[name], dtype=np.int64) for name in NAMES),
                     version=record["version"], seed=record["seed"])
     if splits.sha256() != record["sha256"]:

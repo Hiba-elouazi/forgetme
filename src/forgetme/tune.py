@@ -107,7 +107,7 @@ def run(cfg: ExperimentConfig) -> Path:
 
     out = Path(cfg.results_dir) / f"{cfg.experiment}.jsonl"
     out.parent.mkdir(parents=True, exist_ok=True)
-    done = {json.loads(line)["run_id"] for line in out.read_text().splitlines()} \
+    done = {json.loads(line)["run_id"] for line in out.read_text(encoding="utf-8").splitlines()} \
         if out.exists() else set()
     rows_by_method: dict[str, list[dict[str, Any]]] = {}
     for method in cfg.methods:
@@ -137,7 +137,7 @@ def run(cfg: ExperimentConfig) -> Path:
                         f.write(json.dumps(row) + "\n")
                 shutil.rmtree(folder, ignore_errors=True)  # metrics kept, weights not needed
                 print(f"tuned {method.name:<13} {json.dumps(params)}")
-        rows = [r for r in map(json.loads, out.read_text().splitlines())
+        rows = [r for r in map(json.loads, out.read_text(encoding="utf-8").splitlines())
                 if r["method"] == method.name]
         rows_by_method[method.name] = rows
 

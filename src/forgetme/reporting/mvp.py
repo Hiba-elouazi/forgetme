@@ -33,7 +33,7 @@ TABLE_COLUMNS = [  # (row key, header, format)
 
 
 def load(path: Path) -> list[dict]:
-    return [json.loads(line) for line in path.read_text().splitlines() if line] \
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line] \
         if path.exists() else []
 
 
@@ -181,7 +181,7 @@ def main(argv: list[str] | None = None) -> None:
                convex_table(e3), ""]
     md += ["Figures: `results/figures/mvp_forgetting.png`, `results/figures/mvp_cost.png` "
            "(regenerate with `python -m forgetme.reporting.mvp`)."]
-    (root / "summary" / "mvp.md").write_text("\n".join(md) + "\n")
+    (root / "summary" / "mvp.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     figure_forgetting(e1, root / "figures" / "mvp_forgetting.png")
     figure_cost(e1, root / "figures" / "mvp_cost.png")
     print("\n".join(md))

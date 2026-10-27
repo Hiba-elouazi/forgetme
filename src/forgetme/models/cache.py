@@ -37,7 +37,7 @@ class ModelCache:
         tmp = path.with_suffix(".tmp")
         torch.save({"state_dict": model.state_dict(), "meta": meta}, tmp)
         tmp.replace(path)  # atomic: a killed run never leaves a half-written model
-        path.with_suffix(".json").write_text(json.dumps(meta, indent=2, default=str))
+        path.with_suffix(".json").write_text(json.dumps(meta, indent=2, default=str), encoding="utf-8")
         return path
 
     def load(self, key: str, model: nn.Module) -> tuple[nn.Module, dict[str, Any]]:
