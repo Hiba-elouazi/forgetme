@@ -27,14 +27,17 @@ from forgetme.data.datasets import (
     normalization_stats,
     to_dataset,
 )
+from forgetme.data.difficulty import DifficultyScores, atypical_forget, cross_fit, half_split
 from forgetme.data.forget_sets import dev_forget, random_forget, whole_class_forget
 from forgetme.data.splits import Splits, load_splits, proportional_splits
 from forgetme.evaluation.convex import convex_metrics
 from forgetme.evaluation.cost import CostRecord, environment
 from forgetme.evaluation.suite import ReferenceModels, evaluate
+from forgetme.evaluation.utility import per_example_loss
 from forgetme.models import build_model
 from forgetme.models.cache import ModelCache
 from forgetme.models.train import init_and_train
+from forgetme.seeding import derive_seed
 from forgetme.unlearning.base import Budget, UnlearnRequest, UnlearnResult
 from forgetme.unlearning.finetune import FineTune
 from forgetme.unlearning.neggrad import NegGradPlus
@@ -77,7 +80,47 @@ def make_forget_ids(cfg: ExperimentConfig, raw: RawData, splits: Splits, seed: i
         return dev
     if f.type == "whole_class":
         return whole_class_forget(splits.train, raw.y_train, int(f.cls or 0))
+    if f.type == "atypical":  # each seed draws from its own difficulty scores (6.3)
+        scores = difficulty_scores(cfg, raw, splits, seed)
+        return atypical_forget(splits.train, raw.y_train, scores, f.fraction, seed, exclude=dev)
     raise NotImplementedError(f"Forget type {f.type!r} is not implemented yet")
+
+
+def difficulty_scores(cfg: ExperimentConfig, raw: RawData, splits: Splits, seed: int,
+                      cache: ModelCache | None = None) -> DifficultyScores:
+    """Cross-fitted difficulty scores for one seed (N6), cached under artifacts/difficulty/.
+
+    Trains (or loads) one model on each half of D_train with the experiment's model
+    config, then scores every example of D_train, H_cal and H_eval with the model that
+    did not see it (data/difficulty.py). Cost: two half-size trainings per seed.
+    """
+    cache = cache or ModelCache(Path(cfg.artifacts_dir) / "models")
+    path = Path(cfg.artifacts_dir) / "difficulty" / (
+        cache.key(_spec(cfg, splits, "difficulty-scores", seed)) + ".npz")
+    if path.exists():
+        return DifficultyScores.from_npz(path)
+    mean, std = normalization_stats(raw.x_train[splits.h_cal])
+    half_a, half_b = half_split(splits.train, seed)
+    ids = np.union1d(np.union1d(splits.train, splits.h_cal), splits.h_eval)
+    everything = to_dataset(raw.x_train, raw.y_train, ids, mean, std)
+    losses = []
+    for name, half in (("a", half_a), ("b", half_b)):
+        data = to_dataset(raw.x_train, raw.y_train, half, mean, std)
+        train_seed = derive_seed(seed, "difficulty", name)
+
+        def train_half(data=data, train_seed=train_seed):
+            r = init_and_train(cfg.model.arch, data, cfg.model, train_seed, cfg.threads)
+            return r.model, r.cost
+
+        model, _ = _train_or_load(cache, _spec(cfg, splits, f"difficulty-{name}", seed),
+                                  cfg.model, train_half)
+        losses.append(per_example_loss(model, everything).numpy())
+    scores = cross_fit(ids, raw.y_train[ids], losses[0], losses[1], half_a, half_b)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp.npz")
+    scores.to_npz(tmp)
+    tmp.replace(path)  # atomic: a killed run never leaves a half-written file
+    return scores
 
 
 def _spec(cfg: ExperimentConfig, splits: Splits, role: str, seed: int,
