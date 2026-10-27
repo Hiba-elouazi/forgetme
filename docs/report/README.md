@@ -1,0 +1,28 @@
+# Report drafts
+
+Owners follow proposal 9.5: Hiba writes methods, cost and the MRS controller; Nourhane
+the evaluation protocol, privacy results and MRS validation; both write the
+introduction, contribution framing, limitations and conclusion. Limitations were drafted
+first, as the risk table asks.
+
+| File | Section | Owner | State |
+| --- | --- | --- | --- |
+| `limitations.md` | Limitations | both | first draft (Hiba side) |
+| `methods.md` | Models, unlearning methods, cost accounting, MRS controller, E5 arms | Hiba | first draft |
+
+## Claims checklist (proposal 12.2): check before any section is final
+
+- [ ] Every pre-registered hypothesis marked supported, not supported or inconclusive.
+- [ ] Every similarity number shown against the retrain-vs-retrain noise floor.
+- [ ] Membership results from population attacks AND per-example ensemble tests, with
+      utility next to them.
+- [ ] Intervals over seeds and every individual point; failed runs disclosed.
+- [ ] Costs in gradient evaluations (passes) and seconds, hardware stated, no
+      extrapolation to large models.
+- [ ] The logistic-regression check shows the pipeline recognises near-exact unlearning.
+- [ ] The contribution claim scoped to what was tested, positioned against SCRUB+R, RUM,
+      Hayes et al., Yang & Yeung, Reference-Guided MU and MU-Mis; negative results kept.
+- [ ] Limitations: small models and data, CPU scale, empirical not formal evidence, no
+      legal-compliance claim, why parameter distance is excluded as evidence.
+- [ ] A fresh clone reproduces every figure from cached results with one command.
+- [ ] No "guaranteed", "certified" or "compliant" about a neural network.
