@@ -133,7 +133,7 @@ def unlearn(cfg: ExperimentConfig, name: str, params: dict[str, Any], req: Unlea
 def _done_ids(path: Path) -> set[str]:
     if not path.exists():
         return set()
-    return {json.loads(line)["run_id"] for line in path.read_text().splitlines() if line}
+    return {json.loads(line)["run_id"] for line in path.read_text(encoding="utf-8").splitlines() if line}
 
 
 def run(cfg: ExperimentConfig) -> Path:

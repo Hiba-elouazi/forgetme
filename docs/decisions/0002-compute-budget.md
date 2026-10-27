@@ -1,6 +1,6 @@
 # 0002: Compute budget (gate G0)
 
-Status: Hiba measured 24 Oct; open until Nourhane's laptop is measured.
+Status: both laptops measured (Hiba 24 and 26 Oct, Nourhane 27 Oct); every plan size kept.
 
 Paste the line printed by `python -m forgetme.timing --epochs 2 --threads <n>`:
 
@@ -8,7 +8,7 @@ Paste the line printed by `python -m forgetme.timing --epochs 2 --threads <n>`:
 | --- | --- | --- | --- | --- | --- |
 | Hiba (24 Oct) | see `results/e0_timing.jsonl` | 4 | 54.6 | 37.9 at 25 epochs, about 30 at 20 | keep the planned sizes |
 | Hiba (26 Oct, rerun) | same laptop | 4 | 40.9 | 22.7 at 20 epochs | keep the planned sizes |
-| Nourhane | | | | | |
+| Nourhane (27 Oct) | Intel64 Family 6 Model 142 Stepping 10, Windows 11, Python 3.12 | 4 | 28.3 | 15.7 at 20 epochs | keep the planned sizes |
 | Reference: cloud container, 24 Oct | Xeon @ 2.10 GHz, 4 cores | 4 | 10.7 | 7.4 | keep the planned sizes |
 
 Hiba's two runs differ by 25% (54.6 vs 40.9 s), likely background load during the
@@ -73,9 +73,11 @@ accuracy is flat, so the choice changes memorization, not generalization.
 
 - Epoch count for every original and retrained model: **20** (decision 0004)
 - Thread count for experiments: **4**
-- Laptop used for all timing numbers in the report: **Hiba's** (provisional: if
-  Nourhane's is faster, the faster one runs the grid, but every reported second
-  still comes from one machine)
+- Laptop used for all timing numbers in the report: **Nourhane's** (proposed 27 Oct, to
+  be confirmed by Hiba in PR review). It is the faster one (28.3 s against 40.9 s per
+  epoch on Hiba's idle rerun), so by the rule above it runs the grid, and every reported
+  second comes from it. Its peak memory during timing was 566 MB (psapi peak working
+  set, Windows).
 - Logistic-regression l2 (also in docs/protocol.md): **1.0** (decision 0004)
 
 Hiba's laptop on the convex track (l2 = 1e-3): gradient norm 2.6e-10, train accuracy

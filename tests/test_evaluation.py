@@ -1,6 +1,19 @@
+import math
+
 import numpy as np
 
 from forgetme.evaluation import mia
+from forgetme.evaluation.cost import CostRecord, measure, peak_rss_mb
+
+
+def test_peak_memory_is_measured_on_every_platform():
+    """Also runs on the Windows CI job, where the Unix-only `resource` module is missing."""
+    mb = peak_rss_mb()
+    assert math.isfinite(mb) and mb > 1.0
+    cost = CostRecord()
+    with measure(cost):
+        sum(range(1000))
+    assert cost.peak_rss_mb >= mb and cost.seconds >= 0.0
 
 
 def test_auc_extremes_and_ties(rng):
