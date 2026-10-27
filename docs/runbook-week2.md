@@ -21,8 +21,18 @@ python -m forgetme.reporting.gate_g1
 python -m forgetme.reporting.mvp
 ```
 
-`tail -f e1.log` shows progress; a killed run resumes where it stopped (cached models,
-recorded rows are skipped). Then commit the tracked summaries:
+`tail -f e1.log` shows progress: a timestamped line when each training or unlearning
+step starts and ends. A killed run resumes where it stopped (cached models, recorded rows
+are skipped). Finished steps are also in the results file, whatever the log shows:
+
+```bash
+python -c "import json; [print(r['seed'], r['method']) for r in map(json.loads, open('results/e1_mvp.jsonl'))]"
+```
+
+The full run has 18 rows. **Stop the laptop from sleeping** while it runs (Linux:
+`systemd-inhibit --what=sleep:idle python -m forgetme.runner ...`; Windows: power
+settings, sleep "Never" while plugged in): a sleeping laptop keeps the clock running but
+does no work. Then commit the tracked summaries:
 
 ```bash
 git add results/summary
