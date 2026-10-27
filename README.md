@@ -66,6 +66,8 @@ it; regenerate with `python -m forgetme.data.splits` only to check it, and creat
 
 ## Commands
 
+To reproduce the MVP on the timing laptop, follow `docs/runbook-week2.md`.
+
 | Command | What it does | Time on a laptop |
 | --- | --- | --- |
 | `pytest` | All tests, synthetic data only | about 1 min |
