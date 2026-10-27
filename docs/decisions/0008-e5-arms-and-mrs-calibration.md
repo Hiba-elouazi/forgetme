@@ -1,7 +1,8 @@
 # 0008: E5 stopping arms and the calibration of the MRS rules
 
-Status: **proposed** (28 Oct) by Hiba, prepared with Claude Code. Needs both: Hiba ☐
-Nourhane ☐. Fixes what section 7.3 leaves open, before any E5 number is read.
+Status: accepted by Hiba (28 Oct), BEFORE the first E5 run; Nourhane confirms in the review
+of PR #10. Signed off by: Hiba ☑ Nourhane ☐. Prepared with Claude Code. Fixes what section
+7.3 leaves open, before any E5 number is read.
 
 ## Arms (`forgetme.stopping`, section 7.5)
 
