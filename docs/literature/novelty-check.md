@@ -10,18 +10,21 @@ browse.
 
 ## Verdict
 
-**No paper found does what MRS does:** an *online stopping rule* for *any iterative*
-unlearning method on *image classifiers* that compares forget examples with never-seen
-examples *matched on class and difficulty*, under a stated tolerance, and is validated
-against retraining oracles. The contribution stands, and we do not switch to fallback (e).
-Two 2026 papers are close enough that the report must position MRS against them
-explicitly (first two rows below).
+**Retrain-free stopping rules for image-classifier unlearning exist** (MU-Mis, first row
+below), but each is tied to its own unlearning objective. **No paper found does what MRS
+does:** a *method-agnostic, online* stopping rule that compares forget examples with
+*matched never-seen references* (class; class x difficulty in the H7d arm) under a stated
+tolerance, validated against retraining oracles. The contribution stands, so we do not
+switch to fallback (e). The claim must be phrased that narrowly. Three papers are close
+enough that the report must position MRS against them explicitly (first three rows).
 
 ## Closest work
 
 | Paper | What it does | Overlap with MRS | Difference |
 | --- | --- | --- | --- |
+| Cheng et al. (SJTU), *Remaining-data-free Machine Unlearning by Suppressing Sample Contribution* (MU-Mis), ICLR 2026, [arXiv 2402.15109](https://arxiv.org/html/2402.15109) | Unlearning objective that suppresses the forget samples' contribution (sensitivity disparity between target and non-target logits), with **its own retrain-free stopping rule**: stop once the sensitivity of a non-target logit has recovered past a threshold ratio δ of its initial value ([ICLR 2026 note](https://en.papernotes.org/ICLR2026/ai_safety/remaining-data-free_machine_unlearning_by_suppressing_sample_contribution/)) | The closest prior work to our claim: a retrain-free answer to "when to stop" for image classifiers | The rule monitors a quantity specific to MU-Mis's objective, so it does not transfer to fine-tuning, NegGrad+ or SCRUB. It uses no never-seen reference, no class or difficulty matching and no stated tolerance from a test, and its validation is not against retraining oracles in our sense |
 | Mirlach, Laguna & Vogt (ETH Zurich, 2026), *Reference-Guided Machine Unlearning*, [arXiv 2603.11210](https://arxiv.org/html/2603.11210) | Unlearning **objective** for image classifiers (ResNet-18 on CIFAR-10/100, Swin-T on Tiny-ImageNet): forget-batch predictions are distilled toward the predictions on a **class-matched held-out batch**, so forget examples "behave like unseen data" | Same target (forget examples should look like never-seen ones), held-out reference, class matching | It is a method with a fixed number of steps, not a stopping rule; class matching only, no difficulty; no test or tolerance; hyperparameters chosen on a validation split. MRS could stop *their* method too |
+| Khosrowshahli et al. (Brock), *Multi-Objective Reference-Aligned Machine Unlearning* (RAUL), PMLR v318 / Canadian AI 2026, [arXiv 2606.00399](https://huggingface.co/papers/2606.00399) | Unlearning **objective**: bounded KL alignment of forget-set predictions toward a reference distribution (uniform, or the average prediction on a held-out set), jointly with the retain loss (Jacobian descent); ResNet-18 on CIFAR-10 | Held-out reference for "what unseen looks like", like Reference-Guided MU | An objective trained for a fixed number of epochs: no stopping rule, and no class or difficulty matching described |
 | Yang & Yeung (NYU, 21 Jul 2026), *Unlearning as Distribution Restoration…*, [arXiv 2607.19442](https://arxiv.org/html/2607.19442v1) | **Language models** (nonce facts injected by continued pretraining): a post-hoc, base-anchored one-sided Mann–Whitney **screen** of finished candidates against never-learned probes of the same nonce type; limits of oracle-free certification | Same statistic family (rank test, forget vs never-learned), same "necessary, not sufficient" framing | Post-hoc screen of finished models, not an online stop; LMs, not image classifiers; matching by fact type, no difficulty strata. Their Proposition 1 (smallest attainable p-value 1/C(m+n, m)) is the LM analogue of our small-forget-set power limit (decision 0007): cite it |
 | Sun et al. (2026), *SMI: Statistical Membership Inference for Reliable Unlearned Model Auditing*, [arXiv 2602.01150](https://arxiv.org/html/2602.01150v2) | Post-hoc **audit**: estimates the share of the unlearned samples' feature distribution that looks like non-members (moment or MMD matching), CIFAR-10/100, CINIC-10 | "Failed membership inference does not imply forgetting"; set-level, not per-example | Audit after the fact, against retraining; not a stopping rule; no difficulty matching |
 | Zhang et al. (2026), *Unlearning Evaluation through Subset Statistical Independence*, [arXiv 2603.00587](https://arxiv.org/html/2603.00587) | Post-hoc **verification** without retraining: HSIC split-half dependence of the forget subset vs in- and out-of-training reference sets | Retrain-free, reference sets of known members and non-members | Verification metric only; the paper does not use it to stop or tune |
@@ -32,25 +35,29 @@ explicitly (first two rows below).
 Already in the proposal and unchanged by this check: SCRUB+R (rewind to a class-matched
 validation error after a full run), RUM (Zhao et al. 2024: partition the forget set by
 memorization), Hayes et al. 2024 (per-example stopping criteria fail), Georgiev et al. 2024
-(datamodel matching sidesteps stopping). On calibration, MRS's difficulty matching follows
-Watson et al. 2022 ([arXiv 2111.08440](https://arxiv.org/abs/2111.08440)), whose finding
-that uncalibrated membership scores miss memorized hard examples is exactly what decision
-0007 measured on the dev condition.
+(datamodel matching sidesteps stopping). On calibration, the H7d arm's difficulty
+matching follows Watson et al. 2022 ([arXiv 2111.08440](https://arxiv.org/abs/2111.08440)).
+They show that calibrating membership scores by per-example difficulty mainly **cuts false
+positives**: easy never-seen examples look like members under an uncalibrated score. The
+dev study of decision 0007 measured a related effect: the gap between forget examples and
+never-seen ones is concentrated in the hardest quintile.
 
 ## Consequences for the report
 
-1. Position MRS against Reference-Guided MU (same target, used as an objective rather than a
-   stopping rule; class-only matching) and Yang & Yeung (same test family, post-hoc, LMs).
+1. Position MRS against MU-Mis (a retrain-free stopping rule, but tied to its own objective),
+   Reference-Guided MU and RAUL (held-out references used as objectives, not to stop) and
+   Yang & Yeung (same test family, post-hoc, LMs).
 2. Cite Yang & Yeung's resolution bound next to our power-vs-size curve (H7a): both say
    that small deletion requests cannot be certified without an oracle.
 3. Optional and labelled exploratory: Reference-Guided MU is a natural fourth iterative
    method for MRS to stop, which would show the rule is method-agnostic.
 
-## Not read in full (rate-limited), to check at G2
+## Not read in full (arXiv rate-limited this session twice), to read before G2
 
 - *How Learning Governs Unlearning across the Memorization–Generalization Spectrum*
   ([arXiv 2610.08577](https://arxiv.org/html/2610.08577), Oct 2026): may report how
   unlearning budgets depend on memorization, which bears on H7d.
-- *Toward Understanding Unlearning Difficulty: A Mechanistic Perspective and Circuit-Guided
-  Difficulty Metric* ([arXiv 2601.09624](https://arxiv.org/html/2601.09624v1)): a
-  difficulty metric for unlearning; relevant to our difficulty proxy (N6).
+- *A Mechanistic Perspective and Circuit-Guided Difficulty Metric for Unlearning* (v2 title;
+  v1 was *Toward Understanding Unlearning Difficulty…*,
+  [arXiv 2601.09624](https://arxiv.org/html/2601.09624v1)): a difficulty metric for
+  unlearning, relevant to our difficulty proxy (N6).
