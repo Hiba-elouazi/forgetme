@@ -35,8 +35,9 @@ from forgetme.evaluation.utility import logits as model_logits
 from forgetme.seeding import derive_seed
 
 # Bump when the metrics in a result row change, so the runner recomputes rows (models are
-# cached separately and are NOT retrained). 2: N4 similarity with noise floor, N5 attacks.
-EVAL_VERSION = 2
+# cached separately and are NOT retrained). 2: N4 similarity with noise floor, N5 attacks;
+# 3: W1 of log(1 + loss) (decision 0010).
+EVAL_VERSION = 3
 RETAIN_SAMPLE = 5000  # retained examples attacked against H_eval (5,000 examples)
 N_CLASSES = 10
 
@@ -72,6 +73,7 @@ def _similarity(out: dict, prefix_suffix: str, z_a: torch.Tensor, z_ref: torch.T
         la = F.cross_entropy(z_a.double(), labels, reduction="none").numpy()
         lr = F.cross_entropy(z_ref.double(), labels, reduction="none").numpy()
         out[f"w1_forget_{prefix_suffix}"] = sim.wasserstein1(la, lr)
+        out[f"w1log_forget_{prefix_suffix}"] = sim.wasserstein1_log1p(la, lr)
         out[f"ks_forget_{prefix_suffix}"] = sim.ks_distance(la, lr)
 
 
@@ -135,6 +137,7 @@ def evaluate(model: nn.Module, data: Mapping[str, ArrayDataset],
             loss_r = F.cross_entropy(z_or["forget"].double(), y, reduction="none").numpy()
             for name, metric, a, f, r in (
                     ("w1_forget", sim.wasserstein1, loss_m, loss_n, loss_r),
+                    ("w1log_forget", sim.wasserstein1_log1p, loss_m, loss_n, loss_r),
                     ("agree_forget", lambda u, v: -sim.agreement_of_labels(u, v),
                      z["forget"].argmax(1).numpy(), z_nf["forget"].argmax(1).numpy(),
                      z_or["forget"].argmax(1).numpy())):

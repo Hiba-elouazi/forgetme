@@ -8,9 +8,10 @@ difference, so "no worse" is a statement with a resolution, not a point comparis
 
 * prediction agreement: share of examples where both models predict the same class;
 * Jensen-Shannon divergence of the softmax outputs, averaged over examples (bits, in [0, 1]);
-* W1 and KS distances between the two models' per-example loss distributions on F.
-  W1 is the primary metric (decision 0006): on 500 forget examples KS could not tell the
-  original from a second retrain;
+* W1 and KS distances between the two models' per-example loss distributions on F, and
+  W1 of log(1 + loss). W1 replaced KS as the primary metric (decision 0006): on 500 forget
+  examples KS could not tell the original from a second retrain. Decision 0010 (proposed)
+  moves it to W1 of log(1 + loss), because 10 of 500 examples carry over half of raw W1;
 * relative parameter distance ||theta_a - theta_b|| / ||theta_b||: a diagnostic only for
   the CNN (seed noise and permutation symmetry make it meaningless as evidence).
 """
@@ -43,7 +44,13 @@ def wasserstein1(a: np.ndarray, b: np.ndarray) -> float:
     return float((np.abs(cdf_a - cdf_b) * widths).sum())
 
 
-PRIMARY = {"w1": wasserstein1, "ks": ks_distance}
+def wasserstein1_log1p(a: np.ndarray, b: np.ndarray) -> float:
+    """W1 between the distributions of log(1 + loss): a few exploding losses cannot dominate
+    it (decision 0010 proposes it as the primary metric)."""
+    return wasserstein1(np.log1p(np.asarray(a, np.float64)), np.log1p(np.asarray(b, np.float64)))
+
+
+PRIMARY = {"w1": wasserstein1, "w1_log1p": wasserstein1_log1p, "ks": ks_distance}
 
 
 def prediction_agreement(logits_a: torch.Tensor, logits_b: torch.Tensor) -> float:
