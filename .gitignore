@@ -19,3 +19,7 @@ results/figures/*.png
 .DS_Store
 .idea/
 .vscode/
+
+# Personal Claude Code files (CLAUDE.md and .claude/settings.json are shared)
+CLAUDE.local.md
+.claude/settings.local.json
