@@ -46,3 +46,24 @@ def test_load_keeps_only_the_latest_row_per_run(tmp_path):
     rows = load(path)
     assert len(rows) == 2 and [r["acc_forget"] for r in rows if r["seed"] == 0] == [0.9]
     assert load(tmp_path / "missing.jsonl") == []
+
+
+def test_e5_criterion_counts_methods_and_compute():
+    from forgetme.reporting.e5 import criterion, report
+
+    def rows(method, closed, mrs_cost):
+        out = []
+        for seed in (0, 1):
+            base = {"experiment": "e5", "n_forget": 500, "seed": seed, "method": method,
+                    "step": 100, "forget_acc": 0.9, "probe_acc": 0.99,
+                    "reason": "in band"}
+            out += [{**base, "arm": "fixed", "w1": 0.3, "cost_fraction": 0.1, "gap_closed": 0.0},
+                    {**base, "arm": "oracle", "w1": 0.1, "cost_fraction": 0.1, "gap_closed": 1.0},
+                    {**base, "arm": "mrs_classdiff_auc", "w1": 0.3 - 0.2 * closed,
+                     "cost_fraction": mrs_cost, "gap_closed": closed}]
+        return out
+
+    good, short, costly = rows("a", 0.6, 0.08), rows("b", 0.4, 0.05), rows("c", 0.9, 0.2)
+    assert criterion(good + short + costly, "mrs_classdiff_auc")[0] is False  # only "a"
+    assert criterion(good + rows("d", 0.5, 0.1), "mrs_classdiff_auc")[0] is True
+    assert "NOT MET" in report(good + short + costly)

@@ -19,7 +19,8 @@ Stopping decisions use only the forget set, H_cal and a retained probe; the retr
 model is used for the oracle arm and for scoring, never for a stopping decision. Each
 arm is charged the passes up to the check where it decided, plus its monitor's forward
 passes (1/3 each). The band follows section 7.3: epsilon = max(tau of the condition,
-|g| of the retrained dev model), and the drift guard delta_M is set on the dev condition.
+|g| of the retrained dev model), and the drift guard delta_M is set on the dev condition
+(decision 0009, which amends 0008) and must hold for `patience` consecutive checks.
 """
 
 from __future__ import annotations
@@ -164,7 +165,7 @@ def arms(traj: Trajectory, oracle_forget_loss: np.ndarray, ref_labels: np.ndarra
         history = checks(traj, s_f, s_m, statistic)
         eps = max(history[0].tau, abs(bands[name].g_dev_oracle))
         rules = Rules(epsilon=eps, patience=patience, delta_m=bands[name].delta_m,
-                      original_probe_acc=traj.orig_probe_acc)
+                      original_probe_acc=traj.orig_probe_acc, guard_patience=patience)
         end, decided, decision = replay_detail(history, rules)
         chosen[name] = {"index": end, "decided_at": decided, "reason": decision.reason,
                         "passes": traj.passes[decided] + (decided + 1) * per_check,
@@ -193,9 +194,10 @@ def _strata(raw, splits, scores, forget_ids: np.ndarray) -> dict[bool, tuple]:
 def calibrate(cfg: ExperimentConfig, raw, splits, ds, cache: ModelCache) -> dict[str, Band]:
     """Band and drift guard of every variant on the dev condition (seed 0's original).
 
-    g_dev_oracle: the gap the retrained dev model shows (rule 2). delta_M (rule 5): twice
-    the retrained dev model's own reference drift, i.e. the drift that seed noise alone
-    produces, doubled; a provisional rule, recorded in decision 0008.
+    g_dev_oracle (rule 2): the gap the retrained dev model shows. delta_M (rule 5,
+    decision 0009): the largest reference drift that legitimate unlearning shows on the
+    dev condition, i.e. over every method's dev run up to the checkpoint closest to the
+    retrained dev model (smallest W1). Dev data only; the oracle is allowed there (6.4).
     """
     dev = replace(cfg, forget=replace(cfg.forget, type="dev"))
     f_ids = make_forget_ids(dev, raw, splits, 0)
@@ -204,16 +206,54 @@ def calibrate(cfg: ExperimentConfig, raw, splits, ds, cache: ModelCache) -> dict
     oracle = _train_or_load(cache, _spec(dev, splits, "retrain-oracle", 0, f_ids), cfg.model,
                             _never_train)[0]
     forget, reference = ds(f_ids), ds(splits.h_cal)
+    retain_ids = np.setdiff1d(splits.train, f_ids)
+    retain, probe = ds(retain_ids), _probe(ds, retain_ids, 0)
     fl, _ = _scores(oracle, forget)
     rl, _ = _scores(oracle, reference)
-    drift = abs(float(rl.mean() - _scores(original, reference)[0].mean()))
+    delta_m = 0.0
+    for method in cfg.methods:
+        traj = trajectory(dev, splits, cache, method, 0, f_ids, original, forget, retain,
+                          reference, probe)[0]
+        best = oracle_select([wasserstein1(traj.forget_loss[i], fl)
+                              for i in range(len(traj.steps))])
+        drift = traj.ref_loss[: best + 1].mean(1) - traj.orig_ref_loss.mean()
+        delta_m = max(delta_m, float(drift.max()))
+        log(f"dev   {method.name:<12} best check {best} (step {traj.steps[best]}), "
+            f"max drift up to it {drift.max():.4f}")
     strata = _strata(raw, splits, difficulty_scores(dev, raw, splits, 0), f_ids)
     bands = {}
     for name, statistic, by_difficulty in VARIANTS:
         s_f, s_m = strata[by_difficulty]
         g, _ = stratified_gap(fl, rl, s_f, s_m, statistic, 0.9, 1000, seed=0)
-        bands[name] = Band(g_dev_oracle=g, delta_m=2.0 * drift)
+        bands[name] = Band(g_dev_oracle=g, delta_m=delta_m)
     return bands
+
+
+def _probe(ds, retain_ids: np.ndarray, seed: int) -> ArrayDataset:
+    rng = np.random.default_rng(derive_seed("e5", "probe", seed))
+    return ds(np.sort(rng.choice(retain_ids, min(PROBE_SIZE, len(retain_ids)), replace=False)))
+
+
+def trajectory(cfg: ExperimentConfig, splits, cache: ModelCache, method, seed: int,
+               f_ids: np.ndarray, original, forget, retain, reference,
+               probe) -> tuple[Trajectory, dict, dict]:
+    """Run `method` once to its cap and score every checkpoint, or load the stored run."""
+    params = {k: v for k, v in method.params.items() if k != "dev_budget"}
+    spec = {**_spec(cfg, splits, f"trajectory-{method.name}", seed, f_ids),
+            "params": params, "check_every": budget_for(cfg, params, 1).check_every}
+    key = cache.key(spec)
+    path = Path(cfg.artifacts_dir) / "trajectories" / f"{key}.npz"
+    if path.exists():
+        log(f"load  trajectory {method.name} seed={seed}")
+        return Trajectory.load(path), spec, params
+    log(f"start trajectory {method.name} seed={seed} (to the cap, every check)")
+    req = UnlearnRequest(original, forget, retain, budget_for(cfg, params, len(retain)), seed)
+    res = unlearn(cfg, method.name, params, req,
+                  Path(cfg.artifacts_dir) / "checkpoints" / f"trajectory-{key}")
+    traj = record(lambda: build_model(cfg.model.arch), res.checkpoints, original, forget,
+                  reference, probe)
+    traj.save(path)
+    return traj, spec, params
 
 
 def _never_train():
@@ -231,7 +271,8 @@ def run(cfg: ExperimentConfig) -> Path:
 
     bands = calibrate(cfg, raw, splits, ds, cache) if cfg.dataset == "fashion_mnist" else {
         name: Band(0.0, float("inf")) for name, _, _ in VARIANTS}
-    log("bands " + json.dumps({k: round(v.g_dev_oracle, 4) for k, v in bands.items()}))
+    log("bands " + json.dumps({k: round(v.g_dev_oracle, 4) for k, v in bands.items()})
+        + f" delta_M {next(iter(bands.values())).delta_m:.4f}")
     patience = cfg.monitor.patience if cfg.monitor else 2
     out = Path(cfg.results_dir) / f"{cfg.experiment}.jsonl"
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -241,8 +282,7 @@ def run(cfg: ExperimentConfig) -> Path:
         f_ids = make_forget_ids(cfg, raw, splits, seed)
         r_ids = np.setdiff1d(splits.train, f_ids)
         forget, retain = ds(f_ids), ds(r_ids)
-        rng = np.random.default_rng(derive_seed("e5", "probe", seed))
-        probe = ds(np.sort(rng.choice(r_ids, min(PROBE_SIZE, len(r_ids)), replace=False)))
+        probe = _probe(ds, r_ids, seed)
 
         def train(data, s):
             def fn():
@@ -261,23 +301,8 @@ def run(cfg: ExperimentConfig) -> Path:
                   {b: (make_strata(raw.y_train[f_ids]), make_strata(raw.y_train[splits.h_cal]))
                    for b in (False, True)})
         for method in cfg.methods:
-            params = {k: v for k, v in method.params.items() if k != "dev_budget"}
-            spec = {**_spec(cfg, splits, f"trajectory-{method.name}", seed, f_ids),
-                    "params": params, "check_every": budget_for(cfg, params, 1).check_every}
-            key = cache.key(spec)
-            path = Path(cfg.artifacts_dir) / "trajectories" / f"{key}.npz"
-            if path.exists():
-                log(f"load  trajectory {method.name} seed={seed}")
-                traj = Trajectory.load(path)
-            else:
-                log(f"start trajectory {method.name} seed={seed} (to the cap, every check)")
-                req = UnlearnRequest(original, forget, retain,
-                                     budget_for(cfg, params, len(retain)), seed)
-                res = unlearn(cfg, method.name, params, req,
-                              Path(cfg.artifacts_dir) / "checkpoints" / f"trajectory-{key}")
-                traj = record(lambda: build_model(cfg.model.arch), res.checkpoints, original,
-                              forget, reference, probe)
-                traj.save(path)
+            traj, spec, params = trajectory(cfg, splits, cache, method, seed, f_ids, original,
+                                            forget, retain, reference, probe)
             chosen = arms(traj, oracle_fl, raw.y_train[splits.h_cal], raw.y_train[f_ids],
                           strata, bands, int(method.params["dev_budget"]), patience, len(probe))
             fixed, best = chosen["fixed"]["w1"], chosen["oracle"]["w1"]

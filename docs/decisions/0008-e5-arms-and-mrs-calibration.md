@@ -2,7 +2,8 @@
 
 Status: accepted by Hiba (28 Oct), BEFORE the first E5 run; Nourhane confirms in the review
 of PR #10. Signed off by: Hiba ☑ Nourhane ☐. Prepared with Claude Code. Fixes what section
-7.3 leaves open, before any E5 number is read.
+7.3 leaves open, before any E5 number is read. **Drift guard and the averaging
+rule amended by 0009** after the first run.
 
 ## Arms (`forgetme.stopping`, section 7.5)
 

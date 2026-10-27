@@ -112,3 +112,12 @@ def test_replay_detail_charges_up_to_the_decision():
     assert (end, decided, d.reason) == (1, 3, "overshoot")  # ends at check 1, paid to 3
     assert replay_detail(_h(0.3, 0.04, -0.03), RULES)[:2] == (2, 2)
     assert replay_detail(_h(0.3, 0.2), RULES)[:2] == (1, 1)  # never stops: the cap
+
+
+def test_drift_guard_patience_ignores_a_one_check_transient():
+    rules = Rules(epsilon=0.05, delta_m=0.2, guard_patience=2)
+    spike = [Check(10, 0.3, ref_drift=0.5), Check(20, 0.2, ref_drift=0.0)]
+    assert decide(spike[:1], rules).action is Action.CONTINUE  # one check is not enough
+    assert decide(spike, rules).action is Action.CONTINUE
+    lasting = [Check(10, 0.3, ref_drift=0.5), Check(20, 0.2, ref_drift=0.4)]
+    assert decide(lasting, rules).reason == "guard: reference drift"

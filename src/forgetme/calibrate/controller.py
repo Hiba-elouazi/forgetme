@@ -49,6 +49,7 @@ class Rules:
     delta_m: float = float("inf")  # reference-drift guard on the mean loss of M
     max_utility_drop: float = 0.01  # retained-probe accuracy below the original's
     original_probe_acc: float | None = None
+    guard_patience: int = 1  # consecutive checks above delta_m before the drift guard fires
 
 
 @dataclass
@@ -67,7 +68,9 @@ def decide(history: list[Check], rules: Rules) -> Decision:
     offline replay of stopping arms both call it, so they cannot disagree."""
     cur = history[-1]
     best = min(range(len(history)), key=lambda i: abs(history[i].g))
-    if cur.ref_drift > rules.delta_m:
+    drifted = history[-rules.guard_patience:]
+    if len(drifted) == rules.guard_patience and all(c.ref_drift > rules.delta_m
+                                                    for c in drifted):
         return Decision(Action.REWIND, best, "guard: reference drift")
     if (rules.original_probe_acc is not None and cur.probe_acc is not None
             and rules.original_probe_acc - cur.probe_acc > rules.max_utility_drop):
