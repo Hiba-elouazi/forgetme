@@ -76,6 +76,7 @@ main grid with its E5 stopping arms, `docs/runbook-e2.md`.
 | `python -m forgetme.timing --epochs 2 --threads 4` | E0 timing and the G0 rule | about 2 min |
 | `python -m forgetme.timing --logreg --threads 4` | Convex-track fit check (gradient norm < 1e-8) | 1–4 min |
 | `python -m forgetme.tune configs/dev.yaml` | Dev tuning: grid × every checkpoint, KS to retrain, noise floor | about 1 h (container) |
+| `python -m forgetme.evaluation.rescore_tuning configs/dev.yaml --frozen configs/e1_mvp.yaml` | Re-scores the tuning grid under W1 of log(1 + loss): winners under both metrics, paired bootstrap gaps, frozen budgets (decision 0010) | seconds, models cached |
 | `python -m forgetme.runner configs/e1_mvp.yaml` | E1: original, retrain and unlearners, seeds 0–2 | hours: models are cached |
 | `python -m forgetme.runner configs/e3_convex.yaml` | E3: Newton removal vs exact retrain | about 10 min |
 | `python -m forgetme.reporting.gate_g1` | Gate G1 from the cached E1 models | about 2 min |

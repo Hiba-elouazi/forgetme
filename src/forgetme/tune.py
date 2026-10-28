@@ -13,8 +13,10 @@ distance between two retrained models, i.e. how close "as close as retraining" i
 stopping point, with a hard cap of twice the selected budget.
 
 Rows go to results/dev_tuning.jsonl (one per checkpoint, resumable) and keep the
-per-example forget losses, so another metric can be applied later without rerunning;
-the winners go to results/summary/dev_tuning.csv.
+per-example forget losses, so another metric can be applied later without rerunning: a
+primary metric the rows do not store (w1_log1p, decision 0010) is computed from them at
+selection time. The winners go to results/summary/dev_tuning.csv;
+`python -m forgetme.evaluation.rescore_tuning` compares the winners under two metrics.
 """
 
 from __future__ import annotations
@@ -63,6 +65,9 @@ def select(rows: list[dict[str, Any]], orig_probe_acc: float, metric: str = "w1"
 def run(cfg: ExperimentConfig) -> Path:
     if cfg.forget.type != "dev":
         raise ValueError("Tuning runs on the dev condition only (forget.type: dev)")
+    if cfg.primary_metric not in PRIMARY:  # checked before hours of training, not after
+        raise ValueError(f"primary_metric must be one of {sorted(PRIMARY)}")
+    metric = PRIMARY[cfg.primary_metric]
     seed = cfg.seeds[0]
     raw, splits = load_data(cfg)
     mean, std = normalization_stats(raw.x_train[splits.h_cal])
@@ -104,6 +109,10 @@ def run(cfg: ExperimentConfig) -> Path:
                 "original_forget_acc": accuracy(original, forget),
                 "retrained_forget_acc": accuracy(retrained, forget),
                 "noise_floor_forget_acc": accuracy(second, forget)}
+    extra = [] if cfg.primary_metric in ("w1", "ks") else [cfg.primary_metric]
+    for m in extra:  # e.g. w1_log1p (decision 0010), next to its own scale
+        baseline[f"original_{m}"] = metric(orig_loss, ref_loss)
+        baseline[f"noise_floor_{m}"] = metric(second_loss, ref_loss)
     print("baseline " + json.dumps({k: round(v, 4) for k, v in baseline.items()}))
 
     out = Path(cfg.results_dir) / f"{cfg.experiment}.jsonl"
@@ -144,14 +153,14 @@ def run(cfg: ExperimentConfig) -> Path:
 
     summary = Path(cfg.results_dir) / "summary" / f"{cfg.experiment}.csv"
     summary.parent.mkdir(parents=True, exist_ok=True)
-    fields = ["method", "params", "step", "passes", "w1", "ks", "forget_acc", "probe_acc",
-              *baseline]
-    if cfg.primary_metric not in PRIMARY:
-        raise ValueError(f"primary_metric must be one of {sorted(PRIMARY)}")
+    fields = ["method", "params", "step", "passes", "w1", "ks", *extra, "forget_acc",
+              "probe_acc", *baseline]
     with summary.open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=fields, lineterminator="\n")  # LF, as git stores it
         writer.writeheader()
         for name, rows in rows_by_method.items():
+            for r in rows:  # rows keep their losses: a metric adopted later is re-scored here
+                r.setdefault(cfg.primary_metric, metric(np.asarray(r["forget_losses"]), ref_loss))
             best = select(rows, orig_probe, cfg.primary_metric)
             if best is None:
                 print(f"best  {name:<13} none within {MAX_RETAIN_DROP:.0%} retain accuracy")

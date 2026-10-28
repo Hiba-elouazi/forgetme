@@ -22,6 +22,7 @@ changed after them:
 | Dev noise floor, 5 retrains (dev) | `results/summary/dev_tuning_noise_floor.md` | Primary metric W1 -> W1 of log(1 + loss) (0010, proposed before any E5 run) |
 | MRS trajectories on dev (dev) | review of #10, commit `ca9c3cf` | 2-point utility guard as a declared sensitivity analysis (0012, proposed before any E5 run) |
 | E4 pilot, 6 models per side (3 vs 3) | `results/summary/e4_ensembles_n6.md` | E4 comparison design (0011 addendum: size-matched LRT, n/2 vs n/2 cross-fitted), decided on the reference comparisons only |
+| Dev tuning grid re-run and re-scored under W1 of log(1 + loss) (dev, after the freeze answers) | `results/summary/dev_tuning_rescore_w1_log1p.md` | none: the winner changes for NegGrad+ and SCRUB within noise, settings and budgets stay frozen (0010, point 4) |
 | E5 at 1% (both), at the choice of the primary MRS statistic | `e5_random.md`, `e5_atypical.md` | 0007 final: back to the pre-registered AUC x class x difficulty |
 
 **Not seen at the freeze (confirmatory):** E2 at random 5%, 10% and atypical 5%, 10%;
