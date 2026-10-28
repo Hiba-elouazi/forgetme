@@ -69,7 +69,7 @@ MRS stop reasons: guard: utility x11, in band x1
   cases, 11 of 12 for SCRUB, and rewinds to an early checkpoint.
 - No rule is changed in response to these numbers. A further change would need a
   dev-only justification and a decision record, as 0009.
-- **Rebuilt with SCRUB v2 (decision 0011)**: SCRUB's max pass fixed, budget 774 steps
+- **Rebuilt with SCRUB v2 (decision 0013)**: SCRUB's max pass fixed, budget 774 steps
   (the fixed arm ends at the last check before it, step 750, per 0008), delta_M
   re-measured 0.0445 (was 0.0476). Fine-tune and NegGrad+ arms are unchanged. SCRUB:
   fixed W1 0.164 (was 0.180), oracle 0.136 (0.145), MRS with difficulty matching 0.185

@@ -44,8 +44,8 @@ utility limit. **The SCRUB we evaluate is not SCRUB's max-min mechanism**: with 
 single max epoch, the only max pass runs while the student still equals the teacher,
 where the KL gradient is zero, so no effective max-step is taken and our SCRUB acts as
 distillation-regularized fine-tuning. Settings where max-steps do act lost more than 1
-point of retained accuracy on the dev condition (decision 0011). Conclusions about SCRUB
+point of retained accuracy on the dev condition (decision 0013). Conclusions about SCRUB
 are therefore about SCRUB as tuned at this scale under a 1-point utility limit, not
 about its maximization step. Its tuned budget (774 steps) is a near-tie with 550 steps
 on a noisy curve, and its max pass was fixed after E1 and E5 at 1% had first been run
-(0011, disclosed).
+(0013, disclosed).

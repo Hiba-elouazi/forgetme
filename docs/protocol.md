@@ -1,7 +1,7 @@
 # Experimental protocol: FROZEN (proposal 6.6, gate G2)
 
 Status: **ready to freeze, 28 Oct; frozen once both sign.** Signed off by: Hiba ☐
-Nourhane ☐. Prepared with Claude Code from decisions 0001-0011. After the freeze, any
+Nourhane ☐. Prepared with Claude Code from decisions 0001-0009 and 0013. After the freeze, any
 change needs a decision record signed by both, and anything added is labelled
 **exploratory**. Section numbers refer to the proposal.
 
@@ -19,7 +19,7 @@ changed after them:
 | Indicator study (dev) | `results/summary/indicator_study.md` | 0007 (proposed) |
 | E5, random 1% (v1, v2) | `results/summary/e5_random_v1.md`, `e5_random.md` | Drift guard and averaging (0009) |
 | E5, atypical 1% | `results/summary/e5_atypical.md` | none (rules frozen before it) |
-| SCRUB v1 in E1 and E5 at 1% (bug in its max pass) | decision 0011 | SCRUB fixed and re-tuned on dev (0011); its E1 and E5 rows recomputed |
+| SCRUB v1 in E1 and E5 at 1% (bug in its max pass) | decision 0013 | SCRUB fixed and re-tuned on dev (0013); its E1 and E5 rows recomputed |
 
 **Not seen at the freeze (confirmatory):** E2 at random 5%, 10% and atypical 5%, 10%;
 E4 (ensembles); every H7a/H7b measurement outside the dev condition.
@@ -64,7 +64,7 @@ to every condition (the RQ7 fixed budget):
 | --- | --- | --- |
 | Fine-tune | lr 0.01 | 450 |
 | NegGrad+ | lr 0.01, beta 0.95 | 300 |
-| SCRUB v2 | lr 0.02, max_epochs 1 (alpha 0.001, gamma 0.99, T 4); takes no effective max-step (0011) | 774 (re-tuned, 0011) |
+| SCRUB v2 | lr 0.02, max_epochs 1 (alpha 0.001, gamma 0.99, T 4); takes no effective max-step (0013) | 774 (re-tuned, 0013) |
 | Newton removal (convex track) | closed form, precomputed full-data Hessian | - |
 
 ## Primary metric (6.4, 0006, changed before any E5 or E2 data)
@@ -109,7 +109,7 @@ as secondary.
   overshoot (g < -epsilon).
 - **Drift guard**: delta_M = the largest reference drift legitimate unlearning reaches on
   the dev condition up to each method's best dev checkpoint (measured: **0.0445**, re-measured
-  under 0011; 0.0476 with SCRUB v1), firing
+  under 0013; 0.0476 with SCRUB v1), firing
   only after **2 consecutive checks** (0009, **post hoc** after E5 v1).
 - **Utility guard**: 1 point of accuracy on a fixed 1,000-example retained probe, below
   the original's; kept unchanged after E5 at 1% (0009 addendum).
@@ -161,7 +161,7 @@ both over all six conditions and over the four not seen at the freeze.
 ## Deviations from the proposal (all recorded)
 0004 (Newton criterion, post hoc), 0005 (G1 statistic, post hoc), 0006 (primary metric W1,
 before any E2/E5 data), 0008 (arm definitions and calibration, before E5), 0009 (drift
-guard and averaging, post hoc after E5 v1), 0011 (SCRUB max pass fixed and SCRUB
+guard and averaging, post hoc after E5 v1), 0013 (SCRUB max pass fixed and SCRUB
 re-tuned on dev, after E1 and E5 at 1%, before E2 and E4). Proposal 6.6's "freeze at the end of week 4,
 before the main grid runs" holds for E2 and E4; it does not hold for E1, E3 and the two
 1% E5 conditions, which are labelled above.

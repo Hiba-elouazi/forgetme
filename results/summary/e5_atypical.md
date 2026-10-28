@@ -68,7 +68,7 @@ MRS stop reasons: guard: utility x10, overshoot x2
   Class x difficulty matching is closer to retraining than class-only on 7/9 runs and
   ties on the other 2 (SCRUB seeds) (NegGrad+: 0.536 vs 0.914; fine-tune 0.924 vs 0.969).
   (Corrected 28 Oct: the first version said "8/9 runs and ties on 2/3", which cannot both
-  hold; the counts were 7 + 2 before and after decision 0011.)
+  hold; the counts were 7 + 2 before and after decision 0013.)
 - **The utility guard binds where the fixed budget damages utility**: it stops all six
   NegGrad+ and SCRUB difficulty-matched runs. The fixed NegGrad+ budget itself lowers the
   retained probe by up to 2.5 points (0.970 on one seed), which MRS's 1-point guard does
@@ -77,7 +77,7 @@ MRS stop reasons: guard: utility x10, overshoot x2
   this result.
 - Fine-tune with difficulty matching never reaches the band and runs to the cap: 75% of
   the gap closed, at 2.7x the fixed budget's compute.
-- **Rebuilt with SCRUB v2 (decision 0011)**: SCRUB's max pass fixed, budget 774 steps
+- **Rebuilt with SCRUB v2 (decision 0013)**: SCRUB's max pass fixed, budget 774 steps
   (the fixed arm ends at the last check before it, step 750, per 0008), delta_M
   re-measured 0.0445 (was 0.0476). Fine-tune and NegGrad+ arms are unchanged. SCRUB:
   fixed W1 0.781 (was 0.792), oracle 0.694 (0.727), MRS with difficulty matching 0.902

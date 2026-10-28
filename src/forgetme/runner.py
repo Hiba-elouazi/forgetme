@@ -155,7 +155,7 @@ ITERATIVE = {"finetune": FineTune, "neggrad_plus": NegGradPlus, "scrub": Scrub}
 
 
 def method_version(name: str) -> dict[str, int]:
-    """{"method_version": v} for a method fixed after its first results (SCRUB, 0011): its
+    """{"method_version": v} for a method fixed after its first results (SCRUB, 0013): its
     cached models, trajectories and result rows are recomputed. Version 1 is left out, so
     every other cache key and row id stays valid."""
     method = ITERATIVE.get(name)

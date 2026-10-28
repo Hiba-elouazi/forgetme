@@ -17,7 +17,7 @@ and `forget_batch_size` / `batch_size` reproduce theirs. In the runner, `epochs`
 total number of epochs over the retained set and `max_epochs` the number that start with
 max-steps (their sgda_epochs and msteps). Teacher outputs are forward-only passes (1/3).
 
-Version 2 (decision 0011): the max pass visits every forget example once. Version 1 drew
+Version 2 (decision 0013): the max pass visits every forget example once. Version 1 drew
 it from the endless stream, which drops a pass's last partial batch and reshuffles, so at
 500 forget examples it reached about 83% of them.
 
@@ -47,7 +47,7 @@ def distill_kl(student_logits: torch.Tensor, teacher_logits: torch.Tensor,
 
 class Scrub(IterativeUnlearner):
     name = "scrub"
-    version = 2  # max pass over all of F (decision 0011)
+    version = 2  # max pass over all of F (decision 0013)
 
     def __init__(self, max_epochs: int = 3, alpha: float = 0.001, gamma: float = 0.99,
                  temperature: float = 4.0, lr: float = 5e-4, **kwargs):

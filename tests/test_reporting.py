@@ -49,7 +49,7 @@ def test_load_keeps_only_the_latest_row_per_run(tmp_path):
 
 
 def test_load_keeps_only_the_latest_config():
-    """Decision 0011 changed SCRUB's steps in the E1 config: old rows are not extra seeds."""
+    """Decision 0013 changed SCRUB's steps in the E1 config: old rows are not extra seeds."""
     from forgetme.reporting.mvp import dedupe
 
     old = {"method": "scrub", "params": {"steps": 550}, "seed": 0, "config_hash": "a"}

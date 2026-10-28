@@ -63,7 +63,7 @@ def test_runner_unlearners_and_convex_track(tmp_path):
 
 
 def test_a_fixed_method_gets_new_cache_keys_and_no_other_does(tmp_path):
-    """Decision 0011: SCRUB v2 is recomputed; trained models and other methods stay cached."""
+    """Decision 0013: SCRUB v2 is recomputed; trained models and other methods stay cached."""
     from forgetme.data.splits import proportional_splits
     from forgetme.runner import _spec, method_version
 

@@ -51,7 +51,7 @@ def load(path: Path) -> list[dict]:
 def dedupe(rows) -> list[dict]:
     """The latest row per (method, params, seed), in the order of the latest rows, from
     the latest version of the config only: when a config changes a method's parameters
-    (SCRUB's budget, decision 0011), its old rows have other params and would otherwise
+    (SCRUB's budget, decision 0013), its old rows have other params and would otherwise
     be counted as extra seeds."""
     rows = list(rows)
     hashes = [r["config_hash"] for r in rows if "config_hash" in r]

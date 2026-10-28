@@ -1,10 +1,13 @@
-# 0011: SCRUB's max pass covers the whole forget set (v2); SCRUB re-tuned on dev
+# 0013: SCRUB's max pass covers the whole forget set (v2); SCRUB re-tuned on dev
 
 Status: **proposed** (28 Oct) by Hiba, prepared with Claude Code; Hiba chose "fix and
 re-tune". Needs both: Hiba ☑ Nourhane ☐. Found by the H5 check against the authors' code,
 **after** E1 and E5 at 1% had been computed with the bug (cloud), **before** any E2 or E4
 run and before the protocol freeze. The re-tune used the dev condition only, with the
 unchanged grid and selection rule (0006).
+
+Numbered 0013: 0010-0012 are Nourhane's (log1p W1, E4 budgets, declared sensitivity
+analyses, on #11). First drafted as 0011 in PR #14.
 
 ## What the H5 check found
 
@@ -98,5 +101,5 @@ before** (class-only stops at the first check 9/9; class x difficulty closer 7/9
 
 ## Consequences for the protocol
 
-- Protocol: SCRUB row and the list of deviations updated; the 0011 changes are labelled
+- Protocol: SCRUB row and the list of deviations updated; the 0013 changes are labelled
   post hoc for E1 and the 1% E5 conditions, and pre-registered for E2 and E4.

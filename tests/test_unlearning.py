@@ -88,7 +88,7 @@ def test_scrub_raises_forget_loss_and_counts_teacher_passes(setup, tmp_path):
     """Forget loss rises (4x or more on 12 of 12 seeds at this setting). Retained accuracy
     is not asserted here: the tiny synthetic model does not memorize its training set, so
     raising the forget loss also costs retained accuracy on 8-12 of 24 seeds, before and
-    after the fix of decision 0011. H5's "retain accuracy within 1 point" is checked where
+    after the fix of decision 0013. H5's "retain accuracy within 1 point" is checked where
     the proposal puts it, on the dev condition (forgetme.tune keeps only settings within
     1 point of the original's retained-probe accuracy)."""
     original, bs = setup["original"], 64
@@ -105,7 +105,7 @@ def test_scrub_raises_forget_loss_and_counts_teacher_passes(setup, tmp_path):
 def test_scrub_first_max_pass_has_zero_gradient(setup):
     """The student starts equal to the teacher, where KL(teacher || student) is minimal:
     the first epoch's max-steps move nothing but weight decay, in the authors' order too.
-    With max_epochs 1 SCRUB therefore never takes an effective max-step (decision 0011)."""
+    With max_epochs 1 SCRUB therefore never takes an effective max-step (decision 0013)."""
     import copy
 
     from forgetme.unlearning.scrub import distill_kl
@@ -145,7 +145,7 @@ def _record_batches(monkeypatch):
 
 
 def test_scrub_max_pass_visits_every_forget_example_once(setup, tmp_path, monkeypatch):
-    """Version 1 drew the max pass from the endless stream and skipped part of F (0011)."""
+    """Version 1 drew the max pass from the endless stream and skipped part of F (0013)."""
     log = _record_batches(monkeypatch)
     forget, bs = setup["forget"], 32
     steps_per_epoch = -(-len(setup["retain"]) // bs)
