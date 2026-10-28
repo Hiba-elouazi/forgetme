@@ -81,6 +81,7 @@ main grid with its E5 stopping arms, `docs/runbook-e2.md`.
 | `python -m forgetme.runner configs/e3_convex.yaml` | E3: Newton removal vs exact retrain | about 10 min |
 | `python -m forgetme.reporting.gate_g1` | Gate G1 from the cached E1 models | about 2 min |
 | `python -m forgetme.reporting.build --collect` | Folds `results/*.jsonl` into the tracked `results/results.parquet`, then rebuilds every summary and figure from it (MVP, E5 per condition and pooled, curves); without `--collect`, a fresh clone rebuilds them from the store alone | seconds |
+| `python -m forgetme.reporting.replication cloud=results/replications/cloud/e1_mvp.jsonl laptop=results/results.parquet:e1_mvp` | E1 on several machines side by side, each against its own noise floor; same method ranking or not (`results/summary/replication_e1_mvp.md`) | seconds |
 | `python -m forgetme.reporting.mvp` | MVP table (`results/summary/mvp.md`) and two figures, from the JSONL | seconds |
 | `python -m forgetme.calibrate.indicator_study configs/dev.yaml` | Indicator variants on the dev condition (decision 0007) | about 2 min, models cached |
 | `python -m forgetme.data.inspect_atypical configs/e1_mvp.yaml` | 50 atypical forget examples as a picture (N6) | seconds, scores cached |

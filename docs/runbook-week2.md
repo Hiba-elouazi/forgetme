@@ -52,3 +52,14 @@ git push
 ```
 
 `results/figures/*.png` are not tracked; regenerate them with the last command.
+
+Then compare with the cloud E1 (tracked snapshot, SCRUB at 774 steps):
+
+```bash
+python -m forgetme.reporting.replication cloud=results/replications/cloud/e1_mvp.jsonl \
+    laptop=results/results.parquet:e1_mvp
+git add results/summary/replication_e1_mvp.md
+```
+
+Each machine is read against its own noise floor; the report says whether the methods rank
+in the same order and flags any method run with other parameters.
