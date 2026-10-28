@@ -55,6 +55,7 @@ from forgetme.runner import (
     difficulty_scores,
     load_data,
     log,
+    method_version,
     unlearn,
 )
 from forgetme.seeding import derive_seed
@@ -159,7 +160,8 @@ def run(cfg: ExperimentConfig, e4: dict[str, Any]) -> Path:
             for i, original in enumerate(originals):
                 seed = derive_seed("e4", "unlearn", kind, i)
                 spec = {**_spec(cfg, splits, f"e4-unlearn-{method.name}", seed, forget_ids),
-                        "params": method.params, "original": i, "train_set": "pool"}
+                        "params": method.params, "original": i, "train_set": "pool",
+                        **method_version(method.name)}  # a fixed method is re-run (0013)
                 key = cache.key(spec)
                 if cache.has(key):
                     models.append(cache.load(key, build_model(cfg.model.arch))[0])

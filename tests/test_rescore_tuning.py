@@ -87,3 +87,19 @@ def test_rescore_end_to_end_on_a_synthetic_grid(tmp_path):
     text = report.read_text(encoding="utf-8")
     assert report.name == "dev_test_rescore_w1_log1p.md"
     assert "finetune" in text and "noise floor" in text and "Frozen" in text
+
+
+def test_rescore_ignores_rows_outside_the_current_grid(tmp_path):
+    """Rows of a superseded method version or grid share the file (decision 0013)."""
+    import json
+
+    cfg = _tune_cfg(tmp_path)
+    tune_run(cfg)
+    rows_path = tmp_path / "results" / "dev_test.jsonl"
+    first = json.loads(rows_path.read_text(encoding="utf-8").splitlines()[0])
+    stale = {**first, "run_id": "stale", "params": {"lr": 0.777, "steps": 6, "check_every": 3}}
+    with rows_path.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(stale) + "\n")
+    text = rt.run(cfg, n_boot=20).read_text(encoding="utf-8")
+    assert text.startswith("# Dev tuning re-scored") and "4 checkpoints" in text
+    assert "0.777" not in text

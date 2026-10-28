@@ -70,6 +70,17 @@ def select(rows: list[dict[str, Any]], orig_probe_acc: float, metric: str = "w1"
     return min(ok, key=lambda r: (r[metric], r["step"])) if ok else None
 
 
+def tuning_run_id(cfg: ExperimentConfig, method: str, params: dict[str, Any], seed: int,
+                  forget_ids: np.ndarray) -> str:
+    """Id of one tuning run (one setting, every checkpoint). A method's version is part of
+    it from version 2 on (decision 0013), so rows of a fixed bug are never selected."""
+    version = ITERATIVE[method].version
+    return stable_hash({"method": method, "params": params, "seed": seed,
+                        "forget": stable_hash(forget_ids.tolist()), "model": vars(cfg.model),
+                        # version 1 left out, so rows recorded before it stay valid
+                        **({"version": version} if version > 1 else {})})
+
+
 def run(cfg: ExperimentConfig) -> Path:
     if cfg.forget.type != "dev":
         raise ValueError("Tuning runs on the dev condition only (forget.type: dev)")
@@ -129,14 +140,9 @@ def run(cfg: ExperimentConfig) -> Path:
         if out.exists() else set()
     rows_by_method: dict[str, list[dict[str, Any]]] = {}
     for method in cfg.methods:
-        version = ITERATIVE[method.name].version
         ids = set()
         for params in expand(method.params):
-            run_id = stable_hash({"method": method.name, "params": params, "seed": seed,
-                                  "forget": stable_hash(forget_ids.tolist()),
-                                  "model": vars(cfg.model),
-                                  # version 1 left out, so rows recorded before it stay valid
-                                  **({"version": version} if version > 1 else {})})
+            run_id = tuning_run_id(cfg, method.name, params, seed, forget_ids)
             ids.add(run_id)
             if run_id not in done:
                 req = UnlearnRequest(original, forget, retain,

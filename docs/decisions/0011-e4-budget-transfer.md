@@ -54,3 +54,13 @@ decided on the pilot's reference comparisons only (no method result was used):
    model is wasted (16 per side give 8 vs 8, as the N7 acceptance criterion states).
 
 With these fixes, the pilot's reference sits at 0.49–0.51 on every point set.
+
+## Addendum (28 Oct): SCRUB's budget follows decision 0013
+
+Decision 0013 fixed SCRUB's max pass (v2) and re-tuned its dev budget to 774 steps, i.e.
+**2.0 epochs** over the retained set (774 / 387), so E4 runs SCRUB v2 for 2.0 epochs (310
+steps on P) instead of 1.4212. The rule of this record is unchanged; only its input moved.
+SCRUB's E4 models carry `method_version` in their cache key, so the pilot's v1 models are
+not reused. The pilot's SCRUB numbers (`e4_ensembles_n6.md`) are v1 and superseded; no
+decision used them. As in E1, SCRUB with `max_epochs` 1 takes no effective max-step
+(0013, point 2), and the report calls it "SCRUB (max_epochs 1)".

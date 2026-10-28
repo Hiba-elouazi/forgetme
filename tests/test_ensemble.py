@@ -106,6 +106,8 @@ def test_e4_campaign_end_to_end_on_synthetic_data(tmp_path):
            "model": {"epochs": 2, "batch_size": 64},
            "methods": [{"name": "finetune", "lr": 0.01, "epochs": 0.5, "check_every": 5},
                        {"name": "neggrad_plus", "lr": 0.01, "beta": 0.95, "epochs": 0.5,
+                        "check_every": 5},
+                       {"name": "scrub", "lr": 0.01, "max_epochs": 1, "epochs": 0.3,
                         "check_every": 5}],
            "seeds": [0], "threads": 1, "results_dir": str(tmp_path / "results"),
            "artifacts_dir": str(tmp_path / "artifacts"),
@@ -117,11 +119,19 @@ def test_e4_campaign_end_to_end_on_synthetic_data(tmp_path):
     assert e4["n_models"] == 6 and cfg.experiment == "e4_test"
     md = run(cfg, e4)
     text = md.read_text(encoding="utf-8")
-    for name in ("original", "retrain_split", "finetune", "neggrad_plus"):
+    for name in ("original", "retrain_split", "finetune", "neggrad_plus", "scrub"):
         assert f"| random | {name} |" in text and f"| atypical | {name} |" in text
+    import json
+
+    specs = [json.loads(p.read_text(encoding="utf-8"))["spec"]
+             for p in (tmp_path / "artifacts" / "models").rglob("*.json")]
+    unlearned = [s for s in specs if s["role"].startswith("e4-unlearn-")]
+    assert len(unlearned) == 2 * 6 * 3  # forget sets x originals x methods
+    for spec in unlearned:  # a fixed method (SCRUB v2, decision 0013) gets its own cache keys
+        assert spec.get("method_version") == (2 if spec["role"] == "e4-unlearn-scrub" else None)
     rows = (tmp_path / "results" / "e4_test_examples.jsonl").read_text(encoding="utf-8")
     # sets x ensembles x points; the synthetic pool is 40% of 1,250 = 500, so F = 25
-    assert len(rows.splitlines()) == 2 * 4 * (30 + 30 + 25)
+    assert len(rows.splitlines()) == 2 * 5 * (30 + 30 + 25)
     n_models = len(list((tmp_path / "artifacts" / "models").rglob("*.pt")))
     run(cfg, e4)  # resumes from the cache: no new model
     assert len(list((tmp_path / "artifacts" / "models").rglob("*.pt"))) == n_models

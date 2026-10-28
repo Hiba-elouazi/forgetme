@@ -31,7 +31,7 @@ from forgetme.evaluation.utility import per_example_loss
 from forgetme.models import build_model
 from forgetme.models.cache import ModelCache
 from forgetme.runner import _spec, load_data, make_forget_ids
-from forgetme.tune import MAX_RETAIN_DROP, select
+from forgetme.tune import MAX_RETAIN_DROP, expand, select, tuning_run_id
 
 GRID_CONSTANTS = ("epochs", "steps", "check_every", "seeds")  # not part of a "setting"
 Gap = tuple[float, float, float]  # point, 2.5%, 97.5%
@@ -174,8 +174,12 @@ def run(cfg: ExperimentConfig, frozen_cfg: ExperimentConfig | None = None, old: 
              for name, loss in (("original (untouched)", losses("original", False)),
                                 ("second retrain (noise floor)",
                                  losses("retrain-noise-floor", True)))}
-    rows = [json.loads(line) for line in rows_path.read_text(encoding="utf-8").splitlines()
-            if line]
+    # only the config's current grid: the file also keeps rows of superseded method versions
+    current = {tuning_run_id(cfg, m.name, p, seed, forget_ids)
+               for m in cfg.methods for p in expand(m.params)}
+    rows = [r for r in (json.loads(line) for line in
+                        rows_path.read_text(encoding="utf-8").splitlines() if line)
+            if r["run_id"] in current]
     frozen = frozen_points(frozen_cfg) if frozen_cfg is not None else None
     result = compare(rows, ref, orig_probe, old, new, frozen, n_boot)
     meta = {"rows": rows_path.as_posix(), "n_rows": len(rows), "orig_probe_acc": orig_probe,

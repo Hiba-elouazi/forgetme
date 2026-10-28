@@ -33,3 +33,15 @@ difficulty matching (0007); rules of 0008 + 0009, including the 1-point utility 
 In a separate table after the primary results, labelled "sensitivity (declared in 0012)".
 A conclusion that holds under the primary settings but flips under one of these is
 reported as fragile, with both numbers.
+
+## Considered and not added (28 Oct): SCRUB with effective max-steps
+
+After 0013 showed that SCRUB with `max_epochs` 1 takes no effective max-step, a SCRUB arm
+whose max-steps do act was considered (review of #14). Dev check on the SCRUB v2 grid
+(Nourhane's container, the 0010 re-run): with `max_epochs` 2, the best admissible W1 is
+0.238 (lr 0.02, step 250) at a 2-point utility rule and 0.247 (lr 0.005, step 400) at 1 point,
+against 0.225 and 0.231 for `max_epochs` 1. Effective max-steps get closer to retraining only
+by losing about 9 points of retained-probe accuracy (W1 0.150, probe 0.908, lr 0.02 at the
+cap; Hiba's grid in 0013 shows the same, 0.142 at 11 points). Under either utility rule,
+the arm would therefore be a dominated setting, not a different mechanism to study. It is not
+added. The report states the trade-off in one line next to "SCRUB (max_epochs 1)".
