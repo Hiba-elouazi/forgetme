@@ -7,9 +7,11 @@ sixth. Each cell has 3 seeds, a retrain per seed and one noise-floor retrain on 
 - `forgetme.runner`: fixed-budget rows (methods at their dev-tuned `steps`, timed 3x);
 - `forgetme.stopping`: E5 arms, each method run once to 2 x `steps` (0008).
 
-Everything is frozen: settings (0006), MRS rules (0008 + 0009), indicator variants (all
-four recorded until 0007 is settled). Run E1 first (`docs/runbook-week2.md`): its
-originals are reused here.
+Everything is frozen: settings (0006; SCRUB re-tuned to 774 steps after its fix, 0013),
+MRS rules (0008 + 0009), primary distance W1 of log(1 + loss) (0010, set in each config),
+primary MRS variant class x difficulty with the AUC (0007). The other three variants and
+a 2-point utility guard are recorded too, as declared sensitivity analyses (0012). Run E1
+first (`docs/runbook-week2.md`): its originals are reused here.
 
 ## Time (28.3 s per 50k-example epoch, 4 threads)
 
@@ -17,9 +19,12 @@ originals are reused here.
 | --- | --- | --- |
 | Retrains (20 epochs on 45-49.5k examples) | 15 + 5 noise floor | 3 h |
 | Difficulty half-models (atypical cells; shared by all cells) | 6 | 30 min |
-| Fixed-budget unlearning, timed 3x | 45 runs | 1 h 45 min |
-| E5 trajectories to the cap, scored at every check | 45 runs + 3 dev | 1 h 30 min |
-| **Total** | | **about 7 h: two nights** |
+| Fixed-budget unlearning, timed 3x | 45 runs | 2 h 05 min |
+| E5 trajectories to the cap, scored at every check | 45 runs + 3 dev | 1 h 50 min |
+| **Total** | | **about 7.5 h: two nights** |
+
+The two unlearning lines grew by about 20 min each when SCRUB's budget went from 550 to
+774 steps (cap 1,548 in E5; decision 0013).
 
 Keep the laptop plugged in and awake (power settings: sleep "Never" while plugged in).
 Everything resumes: a stopped run restarts where it was (cached models, rows,
