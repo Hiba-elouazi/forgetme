@@ -61,8 +61,13 @@ GFLOP for the full-data Hessian, built once per original model; 4.7 GFLOP per re
 request). Costs are reported relative to retraining the same seed, which makes them
 hardware-independent: at random 1% the transferred budgets cost 5.8% (fine-tuning), 7.8%
 (NegGrad+) and 9.6% (SCRUB) of one retraining. Wall-clock is the median of three
-repeated unlearning runs at a fixed thread count on one laptop; peak memory is the
-process's peak resident set (Windows: peak working set).
+repeated unlearning runs at a fixed thread count on one laptop. Peak memory is the
+largest resident set (Windows: working set) during the job itself, sampled every 10 ms,
+and exact whenever the job sets a new peak for the process; the resident set at the
+job's start is reported next to it, so the memory the job itself added can be read off.
+A process-lifetime peak would give every job after the heaviest one that job's memory,
+since the runner runs every job in one process (issue #7). tracemalloc, which the
+proposal names, is not used: it does not see torch tensors and it slows the timed code.
 
 ## The MRS controller
 

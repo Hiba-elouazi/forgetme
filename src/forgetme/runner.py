@@ -33,7 +33,7 @@ from forgetme.data.difficulty import DifficultyScores, atypical_forget, cross_fi
 from forgetme.data.forget_sets import dev_forget, random_forget, whole_class_forget
 from forgetme.data.splits import Splits, load_splits, proportional_splits
 from forgetme.evaluation.convex import convex_metrics
-from forgetme.evaluation.cost import CostRecord, environment
+from forgetme.evaluation.cost import MEMORY_METHOD, CostRecord, environment
 from forgetme.evaluation.suite import EVAL_VERSION, ReferenceModels, evaluate
 from forgetme.evaluation.utility import per_example_loss
 from forgetme.models import build_model
@@ -267,7 +267,8 @@ def run(cfg: ExperimentConfig) -> Path:
                 # unlearned models are cached like trained ones, so adding a metric later
                 # re-evaluates them instead of re-running (and re-timing) the unlearning
                 spec = {**_spec(cfg, splits, f"unlearn-{method.name}", seed, forget_ids),
-                        "params": method.params, "timing_repeats": cfg.timing_repeats}
+                        "params": method.params, "timing_repeats": cfg.timing_repeats,
+                        "memory": MEMORY_METHOD}  # issue #7: re-run, not reuse, old costs
                 key = cache.key(spec)
                 if cache.has(key):
                     log(f"load  {method.name:<10} seed={seed} (cached unlearned model)")
