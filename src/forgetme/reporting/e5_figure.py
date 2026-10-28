@@ -17,7 +17,8 @@ import json
 from pathlib import Path
 
 ORDER = ["finetune", "neggrad_plus", "scrub"]
-LABEL = {"finetune": "Fine-tune", "neggrad_plus": "NegGrad+", "scrub": "SCRUB"}
+LABEL = {"finetune": "Fine-tune", "neggrad_plus": "NegGrad+",
+         "scrub": "SCRUB (max_epochs 1)"}  # no effective max-step: decision 0013, point 2
 # Reference palette (dataviz skill), light mode: the first three categorical slots, which
 # validate all-pairs for scatter; shapes as secondary encoding; grey for the seed curves.
 STOPS = [("oracle", "Oracle (upper bound)", "#2a78d6", "o", -10),

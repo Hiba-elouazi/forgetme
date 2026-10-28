@@ -11,7 +11,7 @@ forget: {type: atypical, fraction: 0.01}
 methods:
   - {name: finetune, lr: 0.01, dev_budget: 450, steps: 900}
   - {name: neggrad_plus, lr: 0.01, beta: 0.95, dev_budget: 300, steps: 600}
-  - {name: scrub, lr: 0.02, max_epochs: 1, dev_budget: 550, steps: 1100}
+  - {name: scrub, lr: 0.02, max_epochs: 1, dev_budget: 774, steps: 1548}
 monitor: {type: mrs, match: [class, difficulty], check_every: 50, patience: 2}
 seeds: [0, 1, 2]
 threads: 4

@@ -48,6 +48,15 @@ def test_load_keeps_only_the_latest_row_per_run(tmp_path):
     assert load(tmp_path / "missing.jsonl") == []
 
 
+def test_load_keeps_only_the_latest_config():
+    """Decision 0013 changed SCRUB's steps in the E1 config: old rows are not extra seeds."""
+    from forgetme.reporting.mvp import dedupe
+
+    old = {"method": "scrub", "params": {"steps": 550}, "seed": 0, "config_hash": "a"}
+    rows = dedupe([old, {**old, "seed": 1}, {**old, "params": {"steps": 774}, "config_hash": "b"}])
+    assert [(r["params"]["steps"], r["seed"]) for r in rows] == [(774, 0)]
+
+
 def test_e5_criterion_counts_methods_and_compute():
     from forgetme.reporting.e5 import criterion, report
 

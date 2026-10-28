@@ -24,6 +24,8 @@ import numpy as np
 
 ARMS = ["fixed", "oracle", "scrub_r", "mrs_class_auc", "mrs_classdiff_auc", "mrs_class_tail",
         "mrs_classdiff_tail"]
+# Our tuned SCRUB takes no effective max-step (decision 0013, point 2): say so where it is read
+HEADING = {"scrub": "scrub (max_epochs 1: no effective max-step, decision 0013)"}
 COLUMNS = [("w1", "W1 to retrain", "{:.3f}"), ("forget_acc", "Forget acc", "{:.3f}"),
            ("probe_acc", "Retain probe", "{:.3f}"), ("cost_fraction", "Cost / retrain", "{:.1%}"),
            ("step", "Stop step", "{:.0f}"), ("gap_closed", "Gap closed", "{:.0%}")]
@@ -73,7 +75,7 @@ def report(rows: list[dict]) -> str:
           "(decisions 0008, 0009). The oracle arm is an upper bound, unavailable in "
           "practice.", ""]
     for method in methods:
-        md += [f"## {method}", "",
+        md += [f"## {HEADING.get(method, method)}", "",
                "| Arm | " + " | ".join(h for _, h, _ in COLUMNS) + " |",
                "|" + " --- |" * (len(COLUMNS) + 1)]
         for arm in ARMS:
