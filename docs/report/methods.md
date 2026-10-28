@@ -99,7 +99,8 @@ rules (proposal 7.3, decisions 0008 and 0009):
 |g| of the retrained dev model for that variant), where tau is the 95th percentile of |g|
 under 1,000 within-stratum permutations, so the band shrinks as forget sets grow.
 delta_M is the largest reference drift that legitimate unlearning reaches on the dev
-condition before each method's best dev checkpoint: 0.0476. Its first, pre-registered
+condition before each method's best dev checkpoint: 0.0445 (0.0476 before SCRUB's fix,
+decision 0011). Its first, pre-registered
 value (twice the drift between the original and a retrained dev model, 0.0021) fired at
 the first check in all 36 MRS cases of the first E5 run, because ordinary unlearning
 moves the reference loss 5-20x more; it was replaced after that run, and the change is

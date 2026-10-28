@@ -34,13 +34,13 @@ MRS stop reasons: guard: utility x10, in band x8, overshoot x6
 
 | Arm | W1 to retrain | Forget acc | Retain probe | Cost / retrain | Stop step | Gap closed |
 | --- | --- | --- | --- | --- | --- | --- |
-| fixed | 0.486 [0.152, 0.808] | 0.940 [0.874, 0.986] | 0.985 [0.972, 0.989] | 9.6% [9.6%, 9.6%] | 550 [550, 550] | 0% [0%, 0%] |
-| oracle | 0.436 [0.087, 0.786] | 0.919 [0.852, 0.978] | 0.978 [0.972, 0.986] | 14.4% [9.6%, 18.2%] | 833 [550, 1050] | 100% [100%, 100%] |
-| scrub_r | 0.513 [0.120, 0.921] | 0.944 [0.918, 0.972] | 0.983 [0.968, 0.990] | 19.6% [19.6%, 19.6%] | 550 [300, 1050] | 15% [-54%, 70%] |
-| mrs_class_auc | 0.559 [0.144, 1.029] | 0.967 [0.942, 0.988] | 0.984 [0.976, 0.993] | 1.5% [1.1%, 3.3%] | 58 [50, 100] | -58% [-107%, 12%] |
-| mrs_classdiff_auc | 0.540 [0.144, 0.911] | 0.959 [0.922, 0.988] | 0.983 [0.976, 0.988] | 2.6% [1.1%, 7.6%] | 108 [50, 350] | -58% [-107%, 12%] |
-| mrs_class_tail | 0.559 [0.144, 1.029] | 0.968 [0.942, 0.988] | 0.983 [0.976, 0.993] | 1.5% [1.1%, 3.3%] | 67 [50, 150] | -57% [-107%, 12%] |
-| mrs_classdiff_tail | 0.540 [0.144, 0.911] | 0.959 [0.922, 0.988] | 0.983 [0.976, 0.988] | 2.4% [1.1%, 7.6%] | 108 [50, 350] | -58% [-107%, 12%] |
+| fixed | 0.472 [0.118, 0.876] | 0.928 [0.862, 0.978] | 0.983 [0.974, 0.991] | 13.0% [13.0%, 13.0%] | 750 [750, 750] | 0% [0%, 0%] |
+| oracle | 0.415 [0.090, 0.722] | 0.910 [0.850, 0.968] | 0.977 [0.954, 0.987] | 18.0% [9.5%, 23.3%] | 1042 [550, 1350] | 100% [100%, 100%] |
+| scrub_r | 0.510 [0.126, 0.902] | 0.945 [0.922, 0.968] | 0.983 [0.972, 0.988] | 27.4% [27.4%, 27.4%] | 592 [100, 1300] | -61% [-373%, 100%] |
+| mrs_class_auc | 0.559 [0.144, 1.029] | 0.968 [0.942, 0.988] | 0.985 [0.976, 0.993] | 1.5% [1.1%, 3.3%] | 58 [50, 100] | -162% [-458%, -45%] |
+| mrs_classdiff_auc | 0.544 [0.144, 0.935] | 0.959 [0.920, 0.988] | 0.983 [0.976, 0.989] | 2.4% [1.1%, 6.6%] | 100 [50, 300] | -152% [-458%, -38%] |
+| mrs_class_tail | 0.558 [0.144, 1.029] | 0.968 [0.942, 0.988] | 0.984 [0.976, 0.993] | 1.5% [1.1%, 3.3%] | 67 [50, 150] | -159% [-458%, -45%] |
+| mrs_classdiff_tail | 0.544 [0.144, 0.935] | 0.959 [0.920, 0.988] | 0.983 [0.976, 0.989] | 2.2% [1.1%, 6.6%] | 100 [50, 300] | -152% [-458%, -38%] |
 
 MRS stop reasons: guard: utility x21, in band x1, overshoot x2
 
@@ -50,11 +50,11 @@ MRS stop reasons: guard: utility x21, in band x1, overshoot x2
 
 - finetune: W1 fixed 0.573, oracle 0.554, mrs_classdiff_auc 0.560 -> gap closed 67% (6 runs), compute ABOVE the fixed budget -> does not meet
 - neggrad_plus: W1 fixed 0.249, oracle 0.130, mrs_classdiff_auc 0.323 -> gap closed -63% (6 runs), compute ABOVE the fixed budget -> does not meet
-- scrub: W1 fixed 0.486, oracle 0.436, mrs_classdiff_auc 0.540 -> gap closed -109% (6 runs), compute within the fixed budget -> does not meet
+- scrub: W1 fixed 0.472, oracle 0.415, mrs_classdiff_auc 0.544 -> gap closed -125% (6 runs), compute within the fixed budget -> does not meet
 
 **mrs_classdiff_tail: NOT MET**
 
 - finetune: W1 fixed 0.573, oracle 0.554, mrs_classdiff_tail 0.563 -> gap closed 53% (6 runs), compute ABOVE the fixed budget -> does not meet
 - neggrad_plus: W1 fixed 0.249, oracle 0.130, mrs_classdiff_tail 0.362 -> gap closed -96% (6 runs), compute within the fixed budget -> does not meet
-- scrub: W1 fixed 0.486, oracle 0.436, mrs_classdiff_tail 0.540 -> gap closed -109% (6 runs), compute within the fixed budget -> does not meet
+- scrub: W1 fixed 0.472, oracle 0.415, mrs_classdiff_tail 0.544 -> gap closed -125% (6 runs), compute within the fixed budget -> does not meet
 

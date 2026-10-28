@@ -34,13 +34,13 @@ MRS stop reasons: guard: utility x4, in band x8
 
 | Arm | W1 to retrain | Forget acc | Retain probe | Cost / retrain | Stop step | Gap closed |
 | --- | --- | --- | --- | --- | --- | --- |
-| fixed | 0.180 [0.152, 0.208] | 0.984 [0.982, 0.986] | 0.987 [0.984, 0.989] | 9.6% [9.6%, 9.6%] | 550 [550, 550] | 0% [0%, 0%] |
-| oracle | 0.145 [0.087, 0.194] | 0.970 [0.962, 0.978] | 0.976 [0.972, 0.984] | 16.7% [14.7%, 18.2%] | 967 [850, 1050] | 100% [100%, 100%] |
-| scrub_r | 0.162 [0.120, 0.198] | 0.966 [0.958, 0.972] | 0.979 [0.968, 0.986] | 19.6% [19.6%, 19.6%] | 733 [400, 1050] | 53% [39%, 70%] |
-| mrs_class_auc | 0.184 [0.144, 0.213] | 0.983 [0.980, 0.988] | 0.980 [0.976, 0.985] | 1.9% [1.1%, 3.3%] | 67 [50, 100] | -34% [-72%, 12%] |
-| mrs_classdiff_auc | 0.184 [0.144, 0.213] | 0.983 [0.980, 0.988] | 0.980 [0.976, 0.985] | 1.9% [1.1%, 3.3%] | 67 [50, 100] | -34% [-72%, 12%] |
-| mrs_class_tail | 0.184 [0.144, 0.213] | 0.983 [0.980, 0.988] | 0.980 [0.976, 0.983] | 1.9% [1.1%, 3.3%] | 83 [50, 150] | -31% [-66%, 12%] |
-| mrs_classdiff_tail | 0.184 [0.144, 0.213] | 0.983 [0.980, 0.988] | 0.980 [0.976, 0.985] | 1.5% [1.1%, 2.2%] | 67 [50, 100] | -34% [-72%, 12%] |
+| fixed | 0.164 [0.118, 0.199] | 0.972 [0.966, 0.978] | 0.980 [0.974, 0.987] | 13.0% [13.0%, 13.0%] | 750 [750, 750] | 0% [0%, 0%] |
+| oracle | 0.136 [0.090, 0.169] | 0.963 [0.960, 0.968] | 0.981 [0.970, 0.987] | 20.5% [17.3%, 22.5%] | 1183 [1000, 1300] | 100% [100%, 100%] |
+| scrub_r | 0.148 [0.126, 0.169] | 0.963 [0.960, 0.968] | 0.981 [0.972, 0.987] | 27.4% [27.4%, 27.4%] | 983 [400, 1300] | 57% [-28%, 100%] |
+| mrs_class_auc | 0.185 [0.144, 0.213] | 0.983 [0.978, 0.988] | 0.982 [0.976, 0.989] | 1.9% [1.1%, 3.3%] | 67 [50, 100] | -77% [-95%, -45%] |
+| mrs_classdiff_auc | 0.185 [0.144, 0.213] | 0.983 [0.978, 0.988] | 0.982 [0.976, 0.989] | 1.9% [1.1%, 3.3%] | 67 [50, 100] | -77% [-95%, -45%] |
+| mrs_class_tail | 0.183 [0.144, 0.213] | 0.982 [0.978, 0.988] | 0.980 [0.976, 0.984] | 1.9% [1.1%, 3.3%] | 83 [50, 150] | -70% [-95%, -45%] |
+| mrs_classdiff_tail | 0.185 [0.144, 0.213] | 0.983 [0.978, 0.988] | 0.982 [0.976, 0.989] | 1.5% [1.1%, 2.2%] | 67 [50, 100] | -77% [-95%, -45%] |
 
 MRS stop reasons: guard: utility x11, in band x1
 
@@ -50,13 +50,13 @@ MRS stop reasons: guard: utility x11, in band x1
 
 - finetune: W1 fixed 0.200, oracle 0.190, mrs_classdiff_auc 0.196 -> gap closed 44% (3 runs), compute ABOVE the fixed budget -> does not meet
 - neggrad_plus: W1 fixed 0.093, oracle 0.052, mrs_classdiff_auc 0.110 -> gap closed -40% (3 runs), compute ABOVE the fixed budget -> does not meet
-- scrub: W1 fixed 0.180, oracle 0.145, mrs_classdiff_auc 0.184 -> gap closed -14% (3 runs), compute within the fixed budget -> does not meet
+- scrub: W1 fixed 0.164, oracle 0.136, mrs_classdiff_auc 0.185 -> gap closed -76% (3 runs), compute within the fixed budget -> does not meet
 
 **mrs_classdiff_tail: NOT MET**
 
 - finetune: W1 fixed 0.200, oracle 0.190, mrs_classdiff_tail 0.201 -> gap closed -6% (3 runs), compute within the fixed budget -> does not meet
 - neggrad_plus: W1 fixed 0.093, oracle 0.052, mrs_classdiff_tail 0.189 -> gap closed -229% (3 runs), compute within the fixed budget -> does not meet
-- scrub: W1 fixed 0.180, oracle 0.145, mrs_classdiff_tail 0.184 -> gap closed -14% (3 runs), compute within the fixed budget -> does not meet
+- scrub: W1 fixed 0.164, oracle 0.136, mrs_classdiff_tail 0.185 -> gap closed -76% (3 runs), compute within the fixed budget -> does not meet
 
 ## Reading (28 Oct)
 
@@ -69,3 +69,10 @@ MRS stop reasons: guard: utility x11, in band x1
   cases, 11 of 12 for SCRUB, and rewinds to an early checkpoint.
 - No rule is changed in response to these numbers. A further change would need a
   dev-only justification and a decision record, as 0009.
+- **Rebuilt with SCRUB v2 (decision 0011)**: SCRUB's max pass fixed, budget 774 steps
+  (the fixed arm ends at the last check before it, step 750, per 0008), delta_M
+  re-measured 0.0445 (was 0.0476). Fine-tune and NegGrad+ arms are unchanged. SCRUB:
+  fixed W1 0.164 (was 0.180), oracle 0.136 (0.145), MRS with difficulty matching 0.185
+  (0.184): gap closed -76% (was -14%), because the fixed budget moved closer to the
+  oracle while MRS still stops at the utility guard (11 of 12 again). Criterion still
+  NOT MET.

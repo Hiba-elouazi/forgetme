@@ -73,10 +73,30 @@ Rows of v1 are kept in `results/dev_tuning.jsonl` but no longer selectable.
   SCRUB rows (seeds 0-2) and E5 at random and atypical 1%. The v1 numbers stay in git
   history; summaries are rebuilt from the v2 rows.
 - E5's drift guard delta_M is re-measured by 0009's unchanged rule from the dev
-  trajectories, which now include SCRUB v2 to its new best checkpoint; the new value is
-  reported next to 0.0476.
+  trajectories, which now include SCRUB v2 to its new best checkpoint: **0.0445** (was
+  0.0476). Fine-tuning reaches 0.0232 and NegGrad+ 0.0197 before their best dev
+  checkpoints, so SCRUB sets it, as before.
+- E5's fixed arm is "the last check at or before the dev-tuned budget" (0008), so for
+  SCRUB it ends at step 750 of 774 (13.0% of a retraining instead of 13.4%); E1's row is
+  at exactly 774. Fine-tuning (450) and NegGrad+ (300) sit on checks.
 - **E4 (Nourhane, #11):** `e4.py` builds its own unlearned-model spec (`e4-unlearn-*`),
   which does not get `method_version`. SCRUB models from the E4 pilot are v1 and would be
   reused: add `**method_version(method.name)` to that spec, or clear them, before E4 runs.
+## Results after the recompute (cloud, 28 Oct)
+
+E1, SCRUB at 774 steps vs 550 (W1 to the retrained model; noise floor per seed 0.037,
+0.049, 0.044): seed 0 0.205 (was 0.208), seed 1 0.126 (0.152), seed 2 0.168 (0.179);
+forget accuracy 0.972-0.982 (0.982-0.986); test accuracy down by up to 0.8 points; cost
+13.4% of a retraining (9.6%). Still 3-4x the noise floor.
+
+E5 at 1%: fine-tuning and NegGrad+ arms identical to before (the lower delta_M never
+binds). SCRUB, MRS with difficulty matching: random 1% gap closed -76% (was -14%; the
+fixed budget moved closer to the oracle, MRS still stops at the utility guard in 11 of 12
+cases); atypical 1% -141% (was -157%). **Criterion NOT MET on both, as before; H7d as
+before** (class-only stops at the first check 9/9; class x difficulty closer 7/9, ties
+2/9).
+
+## Consequences for the protocol
+
 - Protocol: SCRUB row and the list of deviations updated; the 0011 changes are labelled
   post hoc for E1 and the 1% E5 conditions, and pre-registered for E2 and E4.

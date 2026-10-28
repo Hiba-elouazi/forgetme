@@ -108,7 +108,8 @@ as secondary.
   that variant); **patience 2** checks in band to stop; rewind to the smallest |g| on
   overshoot (g < -epsilon).
 - **Drift guard**: delta_M = the largest reference drift legitimate unlearning reaches on
-  the dev condition up to each method's best dev checkpoint (measured: **0.0476**), firing
+  the dev condition up to each method's best dev checkpoint (measured: **0.0445**, re-measured
+  under 0011; 0.0476 with SCRUB v1), firing
   only after **2 consecutive checks** (0009, **post hoc** after E5 v1).
 - **Utility guard**: 1 point of accuracy on a fixed 1,000-example retained probe, below
   the original's; kept unchanged after E5 at 1% (0009 addendum).

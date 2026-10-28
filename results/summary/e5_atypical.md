@@ -34,13 +34,13 @@ MRS stop reasons: guard: utility x6, overshoot x6
 
 | Arm | W1 to retrain | Forget acc | Retain probe | Cost / retrain | Stop step | Gap closed |
 | --- | --- | --- | --- | --- | --- | --- |
-| fixed | 0.792 [0.782, 0.808] | 0.896 [0.874, 0.912] | 0.982 [0.972, 0.988] | 9.6% [9.6%, 9.6%] | 550 [550, 550] | 0% [0%, 0%] |
-| oracle | 0.727 [0.697, 0.786] | 0.868 [0.852, 0.878] | 0.979 [0.972, 0.986] | 12.1% [9.6%, 13.9%] | 700 [550, 800] | 100% [100%, 100%] |
-| scrub_r | 0.864 [0.829, 0.921] | 0.921 [0.918, 0.924] | 0.988 [0.986, 0.990] | 19.6% [19.6%, 19.6%] | 367 [300, 450] | -42% [-54%, -30%] |
-| mrs_class_auc | 0.934 [0.874, 1.029] | 0.952 [0.942, 0.972] | 0.987 [0.980, 0.993] | 1.1% [1.1%, 1.1%] | 50 [50, 50] | -95% [-107%, -83%] |
-| mrs_classdiff_auc | 0.895 [0.874, 0.911] | 0.935 [0.922, 0.942] | 0.985 [0.980, 0.988] | 3.3% [1.1%, 7.6%] | 150 [50, 350] | -95% [-107%, -83%] |
-| mrs_class_tail | 0.934 [0.874, 1.029] | 0.952 [0.942, 0.972] | 0.987 [0.980, 0.993] | 1.1% [1.1%, 1.1%] | 50 [50, 50] | -95% [-107%, -83%] |
-| mrs_classdiff_tail | 0.895 [0.874, 0.911] | 0.935 [0.922, 0.942] | 0.985 [0.980, 0.988] | 3.3% [1.1%, 7.6%] | 150 [50, 350] | -95% [-107%, -83%] |
+| fixed | 0.781 [0.713, 0.876] | 0.883 [0.862, 0.898] | 0.986 [0.980, 0.991] | 13.0% [13.0%, 13.0%] | 750 [750, 750] | 0% [0%, 0%] |
+| oracle | 0.694 [0.672, 0.722] | 0.857 [0.850, 0.862] | 0.974 [0.954, 0.984] | 15.6% [9.5%, 23.3%] | 900 [550, 1350] | 100% [100%, 100%] |
+| scrub_r | 0.872 [0.848, 0.902] | 0.926 [0.922, 0.928] | 0.985 [0.983, 0.988] | 27.4% [27.4%, 27.4%] | 200 [100, 350] | -178% [-373%, -17%] |
+| mrs_class_auc | 0.934 [0.874, 1.029] | 0.953 [0.942, 0.974] | 0.987 [0.980, 0.993] | 1.1% [1.1%, 1.1%] | 50 [50, 50] | -247% [-458%, -100%] |
+| mrs_classdiff_auc | 0.902 [0.874, 0.935] | 0.935 [0.920, 0.944] | 0.985 [0.980, 0.988] | 2.9% [1.1%, 6.6%] | 133 [50, 300] | -227% [-458%, -38%] |
+| mrs_class_tail | 0.934 [0.874, 1.029] | 0.953 [0.942, 0.974] | 0.987 [0.980, 0.993] | 1.1% [1.1%, 1.1%] | 50 [50, 50] | -247% [-458%, -100%] |
+| mrs_classdiff_tail | 0.902 [0.874, 0.935] | 0.935 [0.920, 0.944] | 0.985 [0.980, 0.988] | 2.9% [1.1%, 6.6%] | 133 [50, 300] | -227% [-458%, -38%] |
 
 MRS stop reasons: guard: utility x10, overshoot x2
 
@@ -50,13 +50,13 @@ MRS stop reasons: guard: utility x10, overshoot x2
 
 - finetune: W1 fixed 0.945, oracle 0.917, mrs_classdiff_auc 0.924 -> gap closed 75% (3 runs), compute ABOVE the fixed budget -> does not meet
 - neggrad_plus: W1 fixed 0.404, oracle 0.208, mrs_classdiff_auc 0.536 -> gap closed -67% (3 runs), compute within the fixed budget -> does not meet
-- scrub: W1 fixed 0.792, oracle 0.727, mrs_classdiff_auc 0.895 -> gap closed -157% (3 runs), compute within the fixed budget -> does not meet
+- scrub: W1 fixed 0.781, oracle 0.694, mrs_classdiff_auc 0.902 -> gap closed -141% (3 runs), compute within the fixed budget -> does not meet
 
 **mrs_classdiff_tail: NOT MET**
 
 - finetune: W1 fixed 0.945, oracle 0.917, mrs_classdiff_tail 0.924 -> gap closed 75% (3 runs), compute ABOVE the fixed budget -> does not meet
 - neggrad_plus: W1 fixed 0.404, oracle 0.208, mrs_classdiff_tail 0.536 -> gap closed -67% (3 runs), compute within the fixed budget -> does not meet
-- scrub: W1 fixed 0.792, oracle 0.727, mrs_classdiff_tail 0.895 -> gap closed -157% (3 runs), compute within the fixed budget -> does not meet
+- scrub: W1 fixed 0.781, oracle 0.694, mrs_classdiff_tail 0.902 -> gap closed -141% (3 runs), compute within the fixed budget -> does not meet
 
 ## Reading (28 Oct)
 
@@ -65,8 +65,10 @@ MRS stop reasons: guard: utility x10, overshoot x2
 - **H7d (why difficulty matters): supported.** Class-only matching stops at the first
   check in 9/9 runs (overshoot: atypical forget examples look worse than class-matched,
   mostly easy never-seen references at once) and is the worst arm for every method.
-  Class x difficulty matching is closer to retraining than class-only on 8/9 runs and
-  ties on 2/3 SCRUB seeds (NegGrad+: 0.536 vs 0.914; fine-tune 0.924 vs 0.969).
+  Class x difficulty matching is closer to retraining than class-only on 7/9 runs and
+  ties on the other 2 (SCRUB seeds) (NegGrad+: 0.536 vs 0.914; fine-tune 0.924 vs 0.969).
+  (Corrected 28 Oct: the first version said "8/9 runs and ties on 2/3", which cannot both
+  hold; the counts were 7 + 2 before and after decision 0011.)
 - **The utility guard binds where the fixed budget damages utility**: it stops all six
   NegGrad+ and SCRUB difficulty-matched runs. The fixed NegGrad+ budget itself lowers the
   retained probe by up to 2.5 points (0.970 on one seed), which MRS's 1-point guard does
@@ -75,3 +77,9 @@ MRS stop reasons: guard: utility x10, overshoot x2
   this result.
 - Fine-tune with difficulty matching never reaches the band and runs to the cap: 75% of
   the gap closed, at 2.7x the fixed budget's compute.
+- **Rebuilt with SCRUB v2 (decision 0011)**: SCRUB's max pass fixed, budget 774 steps
+  (the fixed arm ends at the last check before it, step 750, per 0008), delta_M
+  re-measured 0.0445 (was 0.0476). Fine-tune and NegGrad+ arms are unchanged. SCRUB:
+  fixed W1 0.781 (was 0.792), oracle 0.694 (0.727), MRS with difficulty matching 0.902
+  (0.895): gap closed -141% (was -157%); stop reasons unchanged. Every conclusion above
+  holds.
