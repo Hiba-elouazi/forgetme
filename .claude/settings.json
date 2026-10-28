@@ -15,7 +15,11 @@
       "Edit(/splits/**)",
       "Bash(git push origin main)",
       "Bash(git push --force *)",
-      "Bash(git push -f *)"
+      "Bash(git push -f *)",
+      "Bash(git push --force-with-lease *)",
+      "Bash(git push origin +*)",
+      "Bash(git push -u origin main)",
+      "Bash(git push origin HEAD:main)"
     ]
   }
 }

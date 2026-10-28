@@ -3,7 +3,7 @@ name: review-pr
 description: Review a teammate's pull request against the ForgetMe rules and proposal.
 disable-model-invocation: true
 argument-hint: [PR number]
-allowed-tools: Bash(gh pr view *) Bash(gh pr diff *) Bash(gh pr checks *)
+allowed-tools: Bash(gh pr view *) Bash(gh pr diff *) Bash(gh pr checks *) Bash(gh pr checkout *) Bash(ruff check *) Bash(pytest *)
 ---
 
 Review pull request #$ARGUMENTS.

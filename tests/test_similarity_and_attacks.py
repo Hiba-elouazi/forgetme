@@ -21,6 +21,7 @@ def test_a_model_compared_with_itself_scores_perfectly(rng):
     assert sim.prediction_agreement(z, z) == 1.0
     assert sim.js_divergence(z, z) == pytest.approx(0.0, abs=1e-12)
     assert sim.wasserstein1(losses, losses) == 0.0 and sim.ks_distance(losses, losses) == 0.0
+    assert sim.wasserstein1_log1p(losses, losses) == 0.0
     model = torch.nn.Linear(4, 3)
     assert sim.parameter_distance(model, model) == 0.0
 
@@ -86,7 +87,7 @@ def test_evaluate_reports_floor_and_retained_attacks(tiny):
     assert at_oracle["agree_forget_vs_retrain"] == 1.0
     assert at_oracle["w1_forget_vs_retrain"] == 0.0 and at_oracle["param_dist_vs_retrain"] == 0
     out = evaluate(original, data, refs=refs, n_boot=50)
-    for key in ("agree_forget_noise_floor", "js_test_noise_floor", "w1_forget_noise_floor",
+    for key in ("agree_forget_noise_floor", "w1log_forget_vs_retrain", "w1log_forget_excess_lo", "js_test_noise_floor", "w1_forget_noise_floor",
                 "ks_forget_noise_floor", "param_dist_noise_floor", "w1_forget_excess_lo",
                 "agree_forget_excess_hi", "mia_conf_auc_retain", "mia_entropy_tpr1_forget",
                 "mia_loss_auc_lo_retain", "acc_test_by_class"):
@@ -127,3 +128,18 @@ def test_runner_recomputes_rows_after_a_metric_change_without_rerunning_unlearni
     assert len(new) == 3 and len(calls) == 1  # rows recomputed, unlearning loaded from cache
     assert new[2]["cost_seconds"] == rows[2]["cost_seconds"]  # timing kept from the real run
     assert new[2]["acc_forget"] == rows[2]["acc_forget"]
+    assert new[2]["eval_version"] == 999 and rows[2]["code_version"] == new[2]["code_version"]
+    # checkpoints are named after the model's cache key, so a metric bump keeps them reachable
+    from pathlib import Path
+
+    assert new[2]["checkpoint_dir"] == rows[2]["checkpoint_dir"]
+    assert len(list(Path(new[2]["checkpoint_dir"]).glob("check_*.pt"))) == 2
+
+
+def test_log1p_w1_bounds_the_weight_of_exploding_losses(rng):
+    base = rng.exponential(0.1, size=500)
+    spiked = base.copy()
+    spiked[:5] = 40.0  # five exploding losses
+    shifted = base + 0.05  # every loss moves a little
+    assert sim.wasserstein1(spiked, base) > sim.wasserstein1(shifted, base)  # raw: spikes win
+    assert sim.wasserstein1_log1p(spiked, base) < 2 * sim.wasserstein1_log1p(shifted, base)
