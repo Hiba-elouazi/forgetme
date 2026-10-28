@@ -1,7 +1,7 @@
 # Experimental protocol: FROZEN (proposal 6.6, gate G2)
 
 Status: **ready to freeze, 28 Oct; frozen once both sign.** Signed off by: Hiba ☐
-Nourhane ☑ (28 Oct). Prepared with Claude Code from decisions 0001-0012. After the freeze, any
+Nourhane ☑ (28 Oct). Prepared with Claude Code from decisions 0001-0013. After the freeze, any
 change needs a decision record signed by both, and anything added is labelled
 **exploratory**. Section numbers refer to the proposal.
 
@@ -22,8 +22,9 @@ changed after them:
 | Dev noise floor, 5 retrains (dev) | `results/summary/dev_tuning_noise_floor.md` | Primary metric W1 -> W1 of log(1 + loss) (0010, proposed before any E5 run) |
 | MRS trajectories on dev (dev) | review of #10, commit `ca9c3cf` | 2-point utility guard as a declared sensitivity analysis (0012, proposed before any E5 run) |
 | E4 pilot, 6 models per side (3 vs 3) | `results/summary/e4_ensembles_n6.md` | E4 comparison design (0011 addendum: size-matched LRT, n/2 vs n/2 cross-fitted), decided on the reference comparisons only |
-| Dev tuning grid re-run and re-scored under W1 of log(1 + loss) (dev, after the freeze answers) | `results/summary/dev_tuning_rescore_w1_log1p.md` | none: the winner changes for NegGrad+ and SCRUB within noise, settings and budgets stay frozen (0010, point 4) |
+| Dev tuning grid re-run and re-scored under W1 of log(1 + loss) (dev, after the freeze answers) | `results/summary/dev_tuning_rescore_w1_log1p.md` | none: the winner changes for NegGrad+ within noise (and for SCRUB v1, superseded by 0013); settings and budgets stay frozen (0010, point 4) |
 | E5 at 1% (both), at the choice of the primary MRS statistic | `e5_random.md`, `e5_atypical.md` | 0007 final: back to the pre-registered AUC x class x difficulty |
+| SCRUB v1 in E1 and E5 at 1% (bug in its max pass) | decision 0013 | SCRUB fixed and re-tuned on dev (0013); its E1 and E5 rows recomputed |
 
 **Not seen at the freeze (confirmatory):** E2 at random 5%, 10% and atypical 5%, 10%;
 the E4 campaign (8 vs 8 models; only the 3-vs-3 pilot was seen); every H7a/H7b measurement
@@ -69,7 +70,7 @@ to every condition (the RQ7 fixed budget):
 | --- | --- | --- |
 | Fine-tune | lr 0.01 | 450 |
 | NegGrad+ | lr 0.01, beta 0.95 | 300 |
-| SCRUB | lr 0.02, max_epochs 1 (alpha 0.001, gamma 0.99, T 4) | 550 |
+| SCRUB v2 | lr 0.02, max_epochs 1 (alpha 0.001, gamma 0.99, T 4); takes no effective max-step (0013) | 774 (re-tuned, 0013) |
 | Newton removal (convex track) | closed form, precomputed full-data Hessian | - |
 
 ## Primary metric (6.4, 0006, 0010; both changed before any E5 or E2 data)
@@ -121,7 +122,8 @@ Raw W1 and KS are reported as secondary. The dev-tuned settings and budgets stay
   that variant); **patience 2** checks in band to stop; rewind to the smallest |g| on
   overshoot (g < -epsilon).
 - **Drift guard**: delta_M = the largest reference drift legitimate unlearning reaches on
-  the dev condition up to each method's best dev checkpoint (measured: **0.0476**), firing
+  the dev condition up to each method's best dev checkpoint (measured: **0.0445**, re-measured
+  under 0013; 0.0476 with SCRUB v1), firing
   only after **2 consecutive checks** (0009, **post hoc** after E5 v1).
 - **Utility guard**: 1 point of accuracy on a fixed 1,000-example retained probe, below
   the original's; kept unchanged after E5 at 1% (0009 addendum).
@@ -184,6 +186,7 @@ before any E2/E5 data), 0007 (primary MRS statistic, chosen after E5 at 1% was s
 returns to the pre-registered design), 0008 (arm definitions and calibration, before E5),
 0009 (drift guard and averaging, post hoc after E5 v1), 0010 (primary metric W1 of
 log(1 + loss), proposed before E5), 0011 (E4 budgets; comparison design after the pilot's
-reference comparisons), 0012 (declared sensitivity analyses). Proposal 6.6's "freeze at the end of week 4,
+reference comparisons), 0012 (declared sensitivity analyses), 0013 (SCRUB max pass fixed
+and SCRUB re-tuned on dev, after E1 and E5 at 1%, before E2 and E4). Proposal 6.6's "freeze at the end of week 4,
 before the main grid runs" holds for E2 and E4; it does not hold for E1, E3 and the two
 1% E5 conditions, which are labelled above.

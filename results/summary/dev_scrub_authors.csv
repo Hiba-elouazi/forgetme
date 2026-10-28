@@ -1,0 +1,2 @@
+method,params,step,passes,w1,ks,forget_acc,probe_acc,original_ks,original_w1,noise_floor_ks,noise_floor_w1,original_probe_acc,retrained_probe_acc,original_forget_acc,retrained_forget_acc,noise_floor_forget_acc
+scrub,"{""lr"": 0.0005, ""max_epochs"": 2, ""epochs"": 3, ""batch_size"": 256, ""forget_batch_size"": 512, ""check_every"": 50}",550,189066.6666666676,0.2351903688915321,0.08599999999999997,0.996,0.9964,0.08799999999999997,0.23550096730592912,0.064,0.02470193826645094,0.9964,0.991,0.996,0.938,0.932

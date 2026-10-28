@@ -85,16 +85,131 @@ def test_neggrad_plus_raises_forget_loss_and_keeps_retain_accuracy(setup, tmp_pa
 
 
 def test_scrub_raises_forget_loss_and_counts_teacher_passes(setup, tmp_path):
+    """Forget loss rises (4x or more on 12 of 12 seeds at this setting). Retained accuracy
+    is not asserted here: the tiny synthetic model does not memorize its training set, so
+    raising the forget loss also costs retained accuracy on 8-12 of 24 seeds, before and
+    after the fix of decision 0013. H5's "retain accuracy within 1 point" is checked where
+    the proposal puts it, on the dev condition (forgetme.tune keeps only settings within
+    1 point of the original's retained-probe accuracy)."""
     original, bs = setup["original"], 64
     steps_per_epoch = -(-len(setup["retain"]) // bs)
     res = Scrub(max_epochs=3, lr=1e-2, batch_size=bs, threads=1,
-                checkpoint_dir=tmp_path).unlearn(_request(setup, 5 * steps_per_epoch, 8))
-    assert _mean_loss(res.model, setup["forget"]) > 1.5 * _mean_loss(original, setup["forget"])
-    assert accuracy(res.model, setup["retain"]) >= accuracy(original, setup["retain"]) - 0.01
-    n_f, n_retain_seen = len(setup["forget"]), 5 * steps_per_epoch * bs
+                checkpoint_dir=tmp_path).unlearn(_request(setup, 3 * steps_per_epoch, 8))
+    assert _mean_loss(res.model, setup["forget"]) > 2 * _mean_loss(original, setup["forget"])
+    n_f, n_retain_seen = len(setup["forget"]), 3 * steps_per_epoch * bs
     assert res.cost.breakdown["forget"] == 3 * n_f  # one forget pass in each of 3 epochs
     assert res.cost.breakdown["teacher_forget"] == pytest.approx(3 * n_f / 3)
     assert res.cost.breakdown["teacher_retain"] == pytest.approx(n_retain_seen / 3)
+
+
+def test_scrub_first_max_pass_has_zero_gradient(setup):
+    """The student starts equal to the teacher, where KL(teacher || student) is minimal:
+    the first epoch's max-steps move nothing but weight decay, in the authors' order too.
+    With max_epochs 1 SCRUB therefore never takes an effective max-step (decision 0013)."""
+    import copy
+
+    from forgetme.unlearning.scrub import distill_kl
+
+    def grad_norm(loss_fn):
+        student = copy.deepcopy(setup["original"])
+        loss_fn(student).backward()
+        return torch.cat([p.grad.flatten() for p in student.parameters()]).norm()
+
+    x, y = setup["forget"].x, setup["forget"].y
+    with torch.no_grad():
+        target = setup["original"](x)
+    max_step = grad_norm(lambda m: -distill_kl(m(x), target, 4.0))
+    ce = grad_norm(lambda m: torch.nn.functional.cross_entropy(m(x), y))
+    assert max_step < 1e-4 * ce  # float32 rounding only (measured: 1e-6 of the CE gradient)
+
+
+def _record_batches(monkeypatch):
+    """Log every batch the unlearner draws: ("pass", [batches]) per full pass, ("next", b)."""
+    from forgetme.unlearning import iterative
+
+    log, next_, full_pass = [], iterative.BatchStream.next, iterative.BatchStream.full_pass
+
+    def logged_next(self):
+        batch = next_(self)
+        log.append(("next", batch))
+        return batch
+
+    def logged_full_pass(self):
+        batches = list(full_pass(self))
+        log.append(("pass", batches))
+        return iter(batches)
+
+    monkeypatch.setattr(iterative.BatchStream, "next", logged_next)
+    monkeypatch.setattr(iterative.BatchStream, "full_pass", logged_full_pass)
+    return log
+
+
+def test_scrub_max_pass_visits_every_forget_example_once(setup, tmp_path, monkeypatch):
+    """Version 1 drew the max pass from the endless stream and skipped part of F (0013)."""
+    log = _record_batches(monkeypatch)
+    forget, bs = setup["forget"], 32
+    steps_per_epoch = -(-len(setup["retain"]) // bs)
+    Scrub(max_epochs=2, lr=1e-2, batch_size=bs, forget_batch_size=7, threads=1,
+          checkpoint_dir=tmp_path).unlearn(_request(setup, 3 * steps_per_epoch, 10))
+    passes = [batches for kind, batches in log if kind == "pass"]
+    assert len(passes) == 2 and len(forget) % 7  # the last batch of each pass is partial
+    for batches in passes:
+        seen = torch.cat([x for x, _ in batches])
+        assert len(seen) == len(forget)
+        assert sorted(map(tuple, seen.view(len(seen), -1).tolist())) == \
+            sorted(map(tuple, forget.x.view(len(forget), -1).tolist()))
+
+
+def _authors_scrub(original, epochs, msteps, lr, alpha=0.001, gamma=0.99, kd_t=4.0):
+    """SCRUB as in the authors' code (github.com/meghdadk/SCRUB, commit 98ffb11): the
+    large-scale notebook's epoch loop around thirdparty/repdistiller/helper/loops.py
+    `train_distill`, with `DistillKL`, transcribed. `epochs` lists, per epoch, the forget
+    batches of its max pass and its retained batches; SGD, momentum 0.9, wd 5e-4."""
+    import copy
+
+    import torch.nn.functional as F
+
+    def distill_kl(y_s, y_t):
+        p_s, p_t = F.log_softmax(y_s / kd_t, dim=1), F.softmax(y_t / kd_t, dim=1)
+        return F.kl_div(p_s, p_t, reduction="sum") * (kd_t**2) / y_s.shape[0]
+
+    model_s, model_t = copy.deepcopy(original), copy.deepcopy(original)
+    model_s.train()
+    model_t.eval()
+    optimizer = torch.optim.SGD(model_s.parameters(), lr=lr, momentum=0.9, weight_decay=5e-4)
+    for epoch, (forget_batches, retain_batches) in enumerate(epochs, start=1):
+        for split, batches in (("maximize", forget_batches if epoch <= msteps else []),
+                               ("minimize", retain_batches)):
+            for x, y in batches:
+                logit_s = model_s(x)
+                with torch.no_grad():
+                    logit_t = model_t(x)
+                loss_div = distill_kl(logit_s, logit_t)
+                if split == "minimize":
+                    loss = gamma * F.cross_entropy(logit_s, y) + alpha * loss_div
+                else:
+                    loss = -loss_div
+                optimizer.zero_grad()
+                loss.backward()
+                optimizer.step()
+    return model_s
+
+
+def test_scrub_matches_the_authors_loop_on_the_same_batches(setup, tmp_path, monkeypatch):
+    """H5: same updates as the authors' code, given the batches our loop drew."""
+    log = _record_batches(monkeypatch)
+    bs, msteps, n_epochs = 32, 2, 3
+    steps_per_epoch = -(-len(setup["retain"]) // bs)
+    ours = Scrub(max_epochs=msteps, lr=1e-2, batch_size=bs, forget_batch_size=7, threads=1,
+                 checkpoint_dir=tmp_path).unlearn(
+        _request(setup, n_epochs * steps_per_epoch, steps_per_epoch)).model
+    passes = iter([b for kind, b in log if kind == "pass"])
+    retained = [b for kind, b in log if kind == "next"]
+    epochs = [(next(passes) if e < msteps else [],
+               retained[e * steps_per_epoch:(e + 1) * steps_per_epoch]) for e in range(n_epochs)]
+    theirs = _authors_scrub(setup["original"], epochs, msteps, lr=1e-2)
+    for a, b in zip(_weights(ours), _weights(theirs), strict=True):
+        torch.testing.assert_close(a, b, rtol=0, atol=1e-6)
 
 
 class ScriptedMonitor:

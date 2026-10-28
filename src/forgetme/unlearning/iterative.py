@@ -29,7 +29,12 @@ from forgetme.unlearning.base import UnlearnRequest, UnlearnResult
 
 
 class BatchStream:
-    """Endless seeded mini-batches: a fresh permutation every pass over the data."""
+    """Endless seeded mini-batches: a fresh permutation every pass over the data.
+
+    `next` drops a pass's last partial batch (every batch has the same size);
+    `full_pass` visits every example exactly once, the last batch partial, like a
+    DataLoader epoch, for methods defined by passes over a set (SCRUB's max-steps).
+    """
 
     def __init__(self, data: ArrayDataset, batch_size: int, gen: torch.Generator):
         self.data, self.batch_size, self.gen = data, min(batch_size, len(data)), gen
@@ -41,6 +46,13 @@ class BatchStream:
         idx = self._perm[self._pos : self._pos + self.batch_size]
         self._pos += self.batch_size
         return self.data.x[idx], self.data.y[idx]
+
+    def full_pass(self):
+        """Batches covering every example once, in a fresh seeded order."""
+        perm = torch.randperm(len(self.data), generator=self.gen)
+        for i in range(0, len(perm), self.batch_size):
+            idx = perm[i : i + self.batch_size]
+            yield self.data.x[idx], self.data.y[idx]
 
 
 def save_checkpoint(path: Path, model: nn.Module, step: int, passes: float) -> Path:
@@ -59,12 +71,16 @@ def load_checkpoint(path: Path, model: nn.Module) -> dict:
 
 class IterativeUnlearner:
     name = "iterative"
+    # Bumped when a fix changes what the method computes: cached models and trajectories
+    # of that method only are recomputed (runner._spec), not every trained model.
+    version = 1
 
     def __init__(self, lr: float = 0.01, momentum: float = 0.9, weight_decay: float = 5e-4,
-                 batch_size: int = 128, threads: int | None = None,
-                 checkpoint_dir: str | Path | None = None):
+                 batch_size: int = 128, forget_batch_size: int | None = None,
+                 threads: int | None = None, checkpoint_dir: str | Path | None = None):
         self.lr, self.momentum, self.weight_decay = lr, momentum, weight_decay
         self.batch_size, self.threads = batch_size, threads
+        self.forget_batch_size = forget_batch_size or batch_size
         self.checkpoint_dir = Path(checkpoint_dir) if checkpoint_dir else None
 
     def begin(self, req: UnlearnRequest, model: nn.Module) -> None:
@@ -84,7 +100,7 @@ class IterativeUnlearner:
         model.train()
         opt = self.make_optimizer(model)
         retain = BatchStream(req.retain, self.batch_size, gen)
-        forget = BatchStream(req.forget, self.batch_size, gen)
+        forget = BatchStream(req.forget, self.forget_batch_size, gen)
         folder = self.checkpoint_dir or Path(tempfile.mkdtemp(prefix=f"{self.name}-"))
         self.begin(req, model)
         cost, checkpoints, stopped_by = CostRecord(), [], "budget"

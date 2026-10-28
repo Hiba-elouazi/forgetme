@@ -13,7 +13,7 @@ methods:
   # dev-tuned settings and budgets, frozen in decision 0006
   - {name: finetune, lr: 0.01, steps: 450, check_every: 50}
   - {name: neggrad_plus, lr: 0.01, beta: 0.95, steps: 300, check_every: 50}
-  - {name: scrub, lr: 0.02, max_epochs: 1, steps: 550, check_every: 50}
+  - {name: scrub, lr: 0.02, max_epochs: 1, steps: 774, check_every: 50}
 seeds: [0, 1, 2]
 threads: 4
 timing_repeats: 3          # seconds = median of 3 unlearning runs (H4)

@@ -134,6 +134,8 @@ def _spec(cfg: ExperimentConfig, splits: Splits, role: str, seed: int,
         spec["forget"] = stable_hash(forget_ids.tolist())
     if role.startswith("unlearn-"):  # issue #7: costs cached with the old memory reading
         spec["memory"] = MEMORY_METHOD  # are re-run, not reused (trained models stay cached)
+    if role.startswith(("unlearn-", "trajectory-")):
+        spec.update(method_version(role.split("-", 1)[1]))
     return spec
 
 
@@ -150,6 +152,14 @@ def _train_or_load(cache: ModelCache, spec: dict[str, Any], model_cfg: ModelConf
 
 
 ITERATIVE = {"finetune": FineTune, "neggrad_plus": NegGradPlus, "scrub": Scrub}
+
+
+def method_version(name: str) -> dict[str, int]:
+    """{"method_version": v} for a method fixed after its first results (SCRUB, 0013): its
+    cached models, trajectories and result rows are recomputed. Version 1 is left out, so
+    every other cache key and row id stays valid."""
+    method = ITERATIVE.get(name)
+    return {"method_version": method.version} if method and method.version > 1 else {}
 
 
 def budget_for(cfg: ExperimentConfig, params: dict[str, Any], n_retain: int) -> Budget:
@@ -255,7 +265,7 @@ def run(cfg: ExperimentConfig) -> Path:
             # instead of silently kept (models stay cached unless CODE_VERSION changes)
             run_id = stable_hash({"config": chash, "seed": seed, "method": method.name,
                                   "params": method.params, "code": CODE_VERSION,
-                                  "eval": EVAL_VERSION})
+                                  "eval": EVAL_VERSION, **method_version(method.name)})
             if run_id in done:
                 log(f"skip  {method.name:<10} seed={seed} (already in {results})")
                 continue

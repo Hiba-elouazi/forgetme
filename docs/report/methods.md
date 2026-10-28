@@ -33,9 +33,17 @@ A step is one retained mini-batch of 128 (NegGrad+ adds one forget batch per ste
 - **Fine-tuning**: SGD on retained batches only; relies on catastrophic forgetting.
 - **NegGrad+** (Kurmanji et al. 2023): minimizes beta · CE(retain) − (1 − beta) · CE(forget).
 - **SCRUB** (Kurmanji et al. 2023): a student initialized from the original moves away
-  from the frozen teacher on forget batches (max-steps, in the first `max_epochs` epochs)
-  and stays close to it while fitting labels on retained batches (min-steps);
-  distillation at temperature 4 with alpha 0.001 and gamma 0.99, the authors' defaults.
+  from the frozen teacher on forget batches (max-steps: one full pass over F at the start
+  of each of the first `max_epochs` epochs) and stays close to it while fitting labels on
+  retained batches (min-steps); distillation at temperature 4 with alpha 0.001 and gamma
+  0.99, the authors' defaults. Checked against the authors' code: given the same batches,
+  our updates match theirs to 1e-6 (decision 0013). The first max pass happens while the
+  student still equals the teacher, where the KL gradient is zero, so with one max epoch
+  (our tuned setting) SCRUB takes no effective max-step and acts as distillation-
+  regularized fine-tuning; settings with effective max-steps lost more than 1 point of
+  retained accuracy on the dev condition. With the authors' own configuration (lr 5e-4,
+  batches 512 / 256, 3 epochs) SCRUB does not move on our dev condition (W1 0.235, as the
+  original's).
 - **Newton removal** (convex track; Guo et al. 2020, without loss perturbation): one
   Newton step on the retained objective from the original optimum, with the retained
   Hessian obtained as the precomputed full-data Hessian minus the forget set's. It closes
@@ -48,8 +56,9 @@ where the retrained model may be used: every checkpoint of 21 settings was score
 the setting and budget with the smallest W1 to the retrained model were kept, subject to
 losing at most 1 point of retained accuracy (decision 0006). The result is frozen and
 transferred unchanged to every condition: fine-tuning lr 0.01 for 450 steps; NegGrad+ lr
-0.01, beta 0.95, 300 steps; SCRUB lr 0.02, one max-epoch, 550 steps. At the authors'
-learning rate (5e-4) SCRUB did not move at this scale.
+0.01, beta 0.95, 300 steps; SCRUB lr 0.02, one max-epoch, 774 steps (re-tuned after a
+fix to its max pass, decision 0013; a near-tie with 550 steps on a noisy curve). At the
+authors' learning rate (5e-4) SCRUB did not move at this scale.
 
 ## Cost accounting
 
@@ -59,8 +68,9 @@ the loop) counts 1/3, since a backward pass costs about two forwards. Logistic
 regression reports FLOPs instead, because its cost is dominated by the Hessian (213
 GFLOP for the full-data Hessian, built once per original model; 4.7 GFLOP per removal
 request). Costs are reported relative to retraining the same seed, which makes them
-hardware-independent: at random 1% the transferred budgets cost 5.8% (fine-tuning), 7.8%
-(NegGrad+) and 9.6% (SCRUB) of one retraining. Wall-clock is the median of three
+hardware-independent: at random 1% the transferred budgets cost 5.8% (fine-tuning) and 7.8%
+(NegGrad+) of one retraining; SCRUB's 9.6% was measured at its former 550-step budget and
+is recomputed at 774 steps (decision 0013). Wall-clock is the median of three
 repeated unlearning runs at a fixed thread count on one laptop. Peak memory is the
 largest resident set (Windows: working set) during the job itself, sampled every 10 ms,
 and exact whenever the job sets a new peak for the process; the resident set at the
@@ -89,7 +99,8 @@ rules (proposal 7.3, decisions 0008 and 0009):
 |g| of the retrained dev model for that variant), where tau is the 95th percentile of |g|
 under 1,000 within-stratum permutations, so the band shrinks as forget sets grow.
 delta_M is the largest reference drift that legitimate unlearning reaches on the dev
-condition before each method's best dev checkpoint: 0.0476. Its first, pre-registered
+condition before each method's best dev checkpoint: 0.0445 (0.0476 before SCRUB's fix,
+decision 0013). Its first, pre-registered
 value (twice the drift between the original and a retrained dev model, 0.0021) fired at
 the first check in all 36 MRS cases of the first E5 run, because ordinary unlearning
 moves the reference loss 5-20x more; it was replaced after that run, and the change is

@@ -15,7 +15,7 @@ methods:
   - {name: retrain_noise_floor, seeds: [0]}   # one per cell, on seed 0's forget set (6.6)
   - {name: finetune, lr: 0.01, steps: 450}
   - {name: neggrad_plus, lr: 0.01, beta: 0.95, steps: 300}
-  - {name: scrub, lr: 0.02, max_epochs: 1, steps: 550}
+  - {name: scrub, lr: 0.02, max_epochs: 1, steps: 774}
 monitor: {type: mrs, match: [class, difficulty], check_every: 50, patience: 2}
 seeds: [0, 1, 2]
 threads: 4
