@@ -1,7 +1,7 @@
 # 0007: MRS indicator: the stratified AUC with class x difficulty matching (answer to 0005)
 
 Status: **final proposal for the freeze** (28 Oct) by Nourhane, prepared with Claude Code.
-Needs both: Nourhane ☑ Hiba ☐. History, all kept below:
+Accepted at the freeze (28 Oct). Signed: Nourhane ☑ Hiba ☑. History, all kept below:
 - **First proposal** (27 Oct, dev): AUC with class x difficulty matching.
 - **Amendment** (27 Oct, dev): the tail gap with class matching.
 - **Final** (28 Oct): back to the pre-registered AUC with class x difficulty matching, for the
