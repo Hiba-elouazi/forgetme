@@ -78,6 +78,32 @@ def test_e5_criterion_counts_methods_and_compute():
     assert "NOT MET" in report(good + short + costly)
 
 
+def test_e5_verdict_uses_the_primary_variant_and_metric_only():
+    """0007 final: the criterion is mrs_classdiff_auc under the primary metric (0010);
+    the other variants, the 2-point guard and raw W1 are declared sensitivity (0012)."""
+    from forgetme.reporting.e5 import report
+
+    rows = []
+    for method in ("a", "b"):
+        for seed in (0, 1):
+            base = {"experiment": "e5", "n_forget": 500, "seed": seed, "method": method,
+                    "step": 100, "forget_acc": 0.9, "probe_acc": 0.99, "reason": "in band",
+                    "cost_fraction": 0.1, "primary_metric": "w1_log1p"}
+            for arm, log1p, raw in (("fixed", 0.3, 0.3), ("oracle", 0.1, 0.1),
+                                    ("mrs_classdiff_auc", 0.15, 0.29),  # closes 75% / 5%
+                                    ("mrs_class_tail", 0.3, 0.3),
+                                    ("mrs_classdiff_auc_guard2", 0.3, 0.3)):
+                rows.append({**base, "arm": arm, "primary": log1p, "w1_log1p": log1p,
+                             "w1": raw})
+    md = report(rows)
+    verdict, sensitivity = md.split("## Sensitivity")
+    assert "**mrs_classdiff_auc (w1_log1p): MET**" in verdict
+    assert "mrs_class_tail" not in verdict.split("## Pre-registered")[1]
+    assert "**mrs_classdiff_auc (w1): NOT MET**" in sensitivity
+    assert "mrs_class_tail (w1_log1p): NOT MET" in sensitivity
+    assert "mrs_classdiff_auc_guard2 (w1_log1p): NOT MET" in sensitivity
+
+
 def test_e5_figure_renders_from_curves(tmp_path):
     from forgetme.reporting.e5_figure import condition_label, figure
 

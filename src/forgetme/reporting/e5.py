@@ -3,15 +3,19 @@
     python -m forgetme.reporting.e5 results/e5_random_arms.jsonl
     python -m forgetme.reporting.e5 results/e2_*_arms.jsonl --out e2_all   # all conditions
 
-Per method and arm: W1 to the retrained model, forget accuracy, retained-probe accuracy,
-compute relative to one retraining, the step the arm ends at, and the share of the
-fixed-budget-to-oracle W1 gap it closes; mean [min, max] over seeds. Then the criterion:
-for at least two of the three methods, MRS with difficulty matching closes at least half
-of that gap, computed on the seed-averaged W1 (a ratio of means: per-seed ratios explode
-when the fixed budget and the oracle nearly tie), without more compute than the fixed
-budget. Decision 0007 has
-not settled the statistic, so the criterion is evaluated for each MRS-with-difficulty
-variant and labelled; nothing is chosen here.
+Per method and arm: the primary distance to the retrained model (`primary_metric` of the
+rows: W1 of log(1 + loss) under decision 0010, raw W1 for rows recorded before it), raw
+W1, forget accuracy, retained-probe accuracy, compute relative to one retraining, the step
+the arm ends at, and the share of the fixed-budget-to-oracle gap it closes; mean [min,
+max] over runs.
+
+The verdict (7.5): for at least two of the three methods, the primary MRS variant (class x
+difficulty strata, AUC statistic: 0007) closes at least half of that gap, computed on the
+run-averaged primary distance (a ratio of means: per-run ratios explode when the fixed
+budget and the oracle nearly tie, 0009), without more compute than the fixed budget on
+any run. Declared sensitivity analyses (0012) follow in their own section and never
+change the verdict: the primary variant under raw W1, the other three variants, and every
+variant with a 2-point utility guard.
 """
 
 from __future__ import annotations
@@ -22,11 +26,14 @@ from pathlib import Path
 
 import numpy as np
 
-ARMS = ["fixed", "oracle", "scrub_r", "mrs_class_auc", "mrs_classdiff_auc", "mrs_class_tail",
-        "mrs_classdiff_tail"]
+VARIANTS = ["mrs_classdiff_auc", "mrs_classdiff_tail", "mrs_class_auc", "mrs_class_tail"]
+PRIMARY_ARM = VARIANTS[0]  # 0007 final
+ARMS = ["fixed", "oracle", "oracle_w1", "scrub_r", *VARIANTS,
+        *(v + "_guard2" for v in VARIANTS)]
 # Our tuned SCRUB takes no effective max-step (decision 0013, point 2): say so where it is read
 HEADING = {"scrub": "scrub (max_epochs 1: no effective max-step, decision 0013)"}
-COLUMNS = [("w1", "W1 to retrain", "{:.3f}"), ("forget_acc", "Forget acc", "{:.3f}"),
+COLUMNS = [("primary", "{metric} to retrain", "{:.3f}"), ("w1", "Raw W1", "{:.3f}"),
+           ("forget_acc", "Forget acc", "{:.3f}"),
            ("probe_acc", "Retain probe", "{:.3f}"), ("cost_fraction", "Cost / retrain", "{:.1%}"),
            ("step", "Stop step", "{:.0f}"), ("gap_closed", "Gap closed", "{:.0%}")]
 
@@ -40,9 +47,11 @@ def _fmt(values: list[float], fmt: str) -> str:
     return f"{fmt.format(v.mean())} [{fmt.format(v.min())}, {fmt.format(v.max())}]"
 
 
-def criterion(rows: list[dict], arm: str) -> tuple[bool, list[str]]:
-    """Section 7.5: >= 2 of 3 methods with mean gap closed >= 0.5 at no more compute."""
+def criterion(rows: list[dict], arm: str, key: str = "primary") -> tuple[bool, list[str]]:
+    """Section 7.5: >= 2 of 3 methods with mean gap closed >= 0.5 at no more compute, on
+    the distance `key` ("primary", or "w1" for the raw-W1 sensitivity analysis)."""
     lines, passed = [], 0
+    label = _metric(rows) if key == "primary" else key
     for method in sorted({r["method"] for r in rows}):
         rs = {((r["experiment"], r["seed"]), r["arm"]): r for r in rows
               if r["method"] == method}  # a run = (condition, seed)
@@ -50,33 +59,51 @@ def criterion(rows: list[dict], arm: str) -> tuple[bool, list[str]]:
         if not seeds:
             lines.append(f"- {method}: {arm} not recorded")
             continue
-        w1 = {a: float(np.mean([rs[(s, a)]["w1"] for s in seeds]))
-              for a in ("fixed", "oracle", arm)}
-        gap = w1["fixed"] - w1["oracle"]
-        closed = (w1["fixed"] - w1[arm]) / gap if gap > 1e-12 else float("nan")
+        # raw W1 is compared with its own oracle when the primary metric picked another
+        oracle = "oracle_w1" if key == "w1" and all((s, "oracle_w1") in rs for s in seeds) \
+            else "oracle"
+        d = {a: float(np.mean([_distance(rs[(s, src)], key) for s in seeds]))
+             for a, src in (("fixed", "fixed"), ("oracle", oracle), (arm, arm))}
+        gap = d["fixed"] - d["oracle"]
+        closed = (d["fixed"] - d[arm]) / gap if gap > 1e-12 else float("nan")
         cost_ok = all(rs[(s, arm)]["cost_fraction"] <= rs[(s, "fixed")]["cost_fraction"] + 1e-12
                       for s in seeds)
         ok = bool(np.isfinite(closed)) and closed >= 0.5 and cost_ok
         passed += ok
-        lines.append(f"- {method}: W1 fixed {w1['fixed']:.3f}, oracle {w1['oracle']:.3f}, "
-                     f"{arm} {w1[arm]:.3f} -> gap closed {closed:.0%} ({len(seeds)} runs), "
+        lines.append(f"- {method}: {label} fixed {d['fixed']:.3f}, oracle {d['oracle']:.3f}, "
+                     f"{arm} {d[arm]:.3f} -> gap closed {closed:.0%} ({len(seeds)} runs), "
                      f"compute {'within' if cost_ok else 'ABOVE'} the fixed budget "
                      f"-> {'meets' if ok else 'does not meet'}")
     return passed >= 2, lines
 
 
+def _distance(row: dict, key: str) -> float:
+    """The row's distance under `key`; rows from before 0010 have only raw W1."""
+    return row.get(key, row["w1"])
+
+
+def _metric(rows: list[dict]) -> str:
+    names = {r.get("primary_metric", "w1") for r in rows}
+    if len(names) > 1:
+        raise ValueError(f"rows mix primary metrics {sorted(names)}: re-run their arms")
+    return names.pop() if names else "w1"
+
+
 def report(rows: list[dict]) -> str:
+    metric = _metric(rows)
+    rows = [{**r, "primary": _distance(r, "primary")} for r in rows]
     methods = sorted({r["method"] for r in rows})
     conditions = sorted({(r["experiment"], r["n_forget"]) for r in rows})
     md = ["# E5: stopping arms (proposal 7.5)", "",
           "Conditions: " + ", ".join(f"{e} ({n} forget examples)" for e, n in conditions)
-          + f"; seeds {sorted({r['seed'] for r in rows})}. Mean [min, max] over all runs "
-          "(condition x seed). Gap closed: share of the fixed-budget-to-oracle W1 gap "
+          + f"; seeds {sorted({r['seed'] for r in rows})}. Primary distance: {metric} "
+          "(decisions 0006, 0010). Mean [min, max] over all runs (condition x seed). Gap "
+          "closed: share of the fixed-budget-to-oracle gap in the primary distance "
           "(decisions 0008, 0009). The oracle arm is an upper bound, unavailable in "
           "practice.", ""]
     for method in methods:
         md += [f"## {HEADING.get(method, method)}", "",
-               "| Arm | " + " | ".join(h for _, h, _ in COLUMNS) + " |",
+               "| Arm | " + " | ".join(h.format(metric=metric) for _, h, _ in COLUMNS) + " |",
                "|" + " --- |" * (len(COLUMNS) + 1)]
         for arm in ARMS:
             rs = [r for r in rows if r["method"] == method and r["arm"] == arm]
@@ -84,13 +111,22 @@ def report(rows: list[dict]) -> str:
                 md.append(f"| {arm} | " + " | ".join(_fmt([r.get(k) for r in rs], f)
                                                       for k, _, f in COLUMNS) + " |")
         reasons = [r["reason"] for r in rows if r["method"] == method
-                   and r["arm"].startswith("mrs")]
+                   and r["arm"].startswith("mrs") and not r["arm"].endswith("_guard2")]
         md += ["", "MRS stop reasons: " + ", ".join(f"{k} x{reasons.count(k)}"
                                                     for k in sorted(set(reasons))), ""]
-    md += ["## Pre-registered success criterion (7.5)", ""]
-    for arm in ("mrs_classdiff_auc", "mrs_classdiff_tail"):
-        ok, lines = criterion(rows, arm)
-        md += [f"**{arm}: {'MET' if ok else 'NOT MET'}**", "", *lines, ""]
+    ok, lines = criterion(rows, PRIMARY_ARM)
+    md += ["## Pre-registered success criterion (7.5)", "",
+           "Primary MRS variant (0007) under the primary distance (0010).", "",
+           f"**{PRIMARY_ARM} ({metric}): {'MET' if ok else 'NOT MET'}**", "", *lines, "",
+           "## Sensitivity (declared in 0012; never changes the verdict)", ""]
+    checks = [(PRIMARY_ARM, "w1")] if metric != "w1" else []
+    checks += [(arm, "primary") for arm in ARMS[4:] if arm != PRIMARY_ARM]
+    for arm, key in checks:
+        if not any(r["arm"] == arm for r in rows):
+            continue
+        ok, lines = criterion(rows, arm, key)
+        name = metric if key == "primary" else key
+        md += [f"**{arm} ({name}): {'MET' if ok else 'NOT MET'}**", "", *lines, ""]
     return "\n".join(md) + "\n"
 
 
