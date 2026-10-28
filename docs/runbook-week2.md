@@ -20,7 +20,7 @@ nohup python -m forgetme.runner configs/e1_mvp.yaml > e1.log 2>&1 &
 # Afterwards (minutes):
 python -m forgetme.runner configs/e3_convex.yaml
 python -m forgetme.reporting.gate_g1
-python -m forgetme.reporting.mvp
+python -m forgetme.reporting.build --collect   # store + MVP table and figures
 ```
 
 On Windows (PowerShell), activate with `.venv\Scripts\Activate.ps1` and start the long
@@ -46,7 +46,7 @@ settings, sleep "Never" while plugged in): a sleeping laptop keeps the clock run
 does no work. Then commit the tracked summaries:
 
 ```bash
-git add results/summary
+git add results/results.parquet results/summary
 git commit -m "MVP results from the timing laptop"
 git push
 ```

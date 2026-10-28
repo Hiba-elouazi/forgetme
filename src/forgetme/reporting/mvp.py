@@ -44,14 +44,17 @@ def load(path: Path) -> list[dict]:
     """
     if not path.exists():
         return []
+    return dedupe(json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()
+                  if line)
+
+
+def dedupe(rows) -> list[dict]:
+    """The latest row per (method, params, seed), in the order of the latest rows."""
     latest: dict[tuple, dict] = {}
-    for line in path.read_text(encoding="utf-8").splitlines():
-        if line:
-            row = json.loads(line)
-            key = (row["method"], json.dumps(row.get("params", {}), sort_keys=True),
-                   row["seed"])
-            latest.pop(key, None)  # re-insert so the order follows the latest rows
-            latest[key] = row
+    for row in rows:
+        key = (row["method"], json.dumps(row.get("params", {}), sort_keys=True), row["seed"])
+        latest.pop(key, None)  # re-insert so the order follows the latest rows
+        latest[key] = row
     return list(latest.values())
 
 
@@ -195,10 +198,15 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--results", default="results")
     args = p.parse_args(argv)
     root = Path(args.results)
-    e1 = with_cost_fraction(load(root / "e1_mvp.jsonl"))
-    e3 = load(root / "e3_convex.jsonl")
+    e1, e3 = load(root / "e1_mvp.jsonl"), load(root / "e3_convex.jsonl")
     if not e1:
         raise SystemExit("No E1 rows: run `python -m forgetme.runner configs/e1_mvp.yaml`")
+    print(write(root, e1, e3))
+
+
+def write(root: Path, e1: list[dict], e3: list[dict]) -> str:
+    """mvp.md and the two figures from deduplicated E1 and E3 rows; returns the table."""
+    e1 = with_cost_fraction(e1)
     (root / "summary").mkdir(parents=True, exist_ok=True)
     (root / "figures").mkdir(parents=True, exist_ok=True)
     md = ["# MVP result (proposal 10.1)", "",
@@ -211,11 +219,11 @@ def main(argv: list[str] | None = None) -> None:
         md += ["## Convex track: Newton removal vs the exact retrained optimum (l2 = 1)", "",
                convex_table(e3), ""]
     md += ["Figures: `results/figures/mvp_forgetting.png`, `results/figures/mvp_cost.png` "
-           "(regenerate with `python -m forgetme.reporting.mvp`)."]
+           "(regenerate with `python -m forgetme.reporting.build`)."]
     (root / "summary" / "mvp.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     figure_forgetting(e1, root / "figures" / "mvp_forgetting.png")
     figure_cost(e1, root / "figures" / "mvp_cost.png")
-    print("\n".join(md))
+    return "\n".join(md)
 
 
 if __name__ == "__main__":

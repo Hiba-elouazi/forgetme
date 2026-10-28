@@ -33,7 +33,7 @@ from forgetme.data.difficulty import DifficultyScores, atypical_forget, cross_fi
 from forgetme.data.forget_sets import dev_forget, random_forget, whole_class_forget
 from forgetme.data.splits import Splits, load_splits, proportional_splits
 from forgetme.evaluation.convex import convex_metrics
-from forgetme.evaluation.cost import CostRecord, environment
+from forgetme.evaluation.cost import MEMORY_METHOD, CostRecord, environment
 from forgetme.evaluation.suite import EVAL_VERSION, ReferenceModels, evaluate
 from forgetme.evaluation.utility import per_example_loss
 from forgetme.models import build_model
@@ -132,6 +132,8 @@ def _spec(cfg: ExperimentConfig, splits: Splits, role: str, seed: int,
             "code": CODE_VERSION}
     if forget_ids is not None:
         spec["forget"] = stable_hash(forget_ids.tolist())
+    if role.startswith("unlearn-"):  # issue #7: costs cached with the old memory reading
+        spec["memory"] = MEMORY_METHOD  # are re-run, not reused (trained models stay cached)
     return spec
 
 
