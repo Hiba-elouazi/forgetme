@@ -88,6 +88,9 @@ def test_indicator_on_models_original_vs_retrained(tiny):
     original = init_and_train("cnn_small", ds(s.train), cfg, seed=0, threads=1).model
     retrained = init_and_train("cnn_small", ds(retain_ids), cfg, seed=1, threads=1).model
     forget, ref = ds(forget_ids), ds(s.h_cal)
+    with pytest.raises(TypeError):  # the drift anchor is required (review of #4)
+        MatchedReferenceIndicator(forget, ref, make_strata(raw.y_train[forget_ids]),
+                                  make_strata(raw.y_train[s.h_cal]))
     ind = MatchedReferenceIndicator(forget, ref, make_strata(raw.y_train[forget_ids]),
                                     make_strata(raw.y_train[s.h_cal]), n_perm=200,
                                     original=original)
