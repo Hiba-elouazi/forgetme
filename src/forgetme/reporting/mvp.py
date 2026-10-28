@@ -18,7 +18,8 @@ import numpy as np
 ORDER = ["original", "retrain", "retrain_noise_floor", "finetune", "neggrad_plus", "scrub"]
 LABEL = {"original": "Original", "retrain": "Retrain (oracle)",
          "retrain_noise_floor": "Second retrain (noise floor)", "finetune": "Fine-tune",
-         "neggrad_plus": "NegGrad+", "scrub": "SCRUB"}
+         "neggrad_plus": "NegGrad+",
+         "scrub": "SCRUB (max_epochs 1)"}  # no effective max-step: decision 0013, point 2
 # Reference palette (dataviz skill), light mode: first three categorical slots, which
 # validate all-pairs for scatter; grays for the two reference models; text tokens.
 SERIES = {"finetune": "#2a78d6", "neggrad_plus": "#eb6834", "scrub": "#1baf7a"}

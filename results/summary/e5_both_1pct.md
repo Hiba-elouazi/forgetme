@@ -30,7 +30,7 @@ MRS stop reasons: budget x12, guard: utility x4, in band x2, overshoot x6
 
 MRS stop reasons: guard: utility x10, in band x8, overshoot x6
 
-## scrub
+## scrub (max_epochs 1: no effective max-step, decision 0013)
 
 | Arm | W1 to retrain | Forget acc | Retain probe | Cost / retrain | Stop step | Gap closed |
 | --- | --- | --- | --- | --- | --- | --- |

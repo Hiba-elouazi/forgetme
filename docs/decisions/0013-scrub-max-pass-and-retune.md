@@ -31,7 +31,7 @@ loop and gets the same weights to 1e-6.
    authors' order too. **With max_epochs 1, SCRUB never takes an effective max-step**: it
    is then distillation-regularized fine-tuning (gamma CE + alpha KL to the original).
    Max-steps act only from the second max epoch on. The report says so wherever SCRUB's
-   results are discussed.
+   results are discussed, and labels it "SCRUB (max_epochs 1)" in tables and figures.
 3. **Batch sizes differ.** Their loaders use a forget batch of 512 and a retained batch of
    256; ours use 128 for every method, so that methods are compared at equal batch size.
    `forget_batch_size` and `batch_size` reproduce theirs.
@@ -104,6 +104,14 @@ fixed budget moved closer to the oracle, MRS still stops at the utility guard in
 cases); atypical 1% -141% (was -157%). **Criterion NOT MET on both, as before; H7d as
 before** (class-only stops at the first check 9/9; class x difficulty closer 7/9, ties
 2/9).
+
+**Where SCRUB's oracle stops (review of #14).** The selected budget sits at the dev grid's
+cap (774 steps = 2 epochs), so the selection is censored by the grid. In E5, which runs
+SCRUB to 1,548 steps, the oracle arm stops after 774 in 5 of 6 runs (random 1%: 1,250,
+1,000, 1,300; atypical 1%: 1,350, 800; one at 550): on these conditions more SCRUB steps
+would have come closer to retraining. This is oracle information, unavailable to the
+fixed budget by design, and is not used to change it; it is reported as a limit of the
+tuning grid.
 
 ## Consequences for the protocol
 

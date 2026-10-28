@@ -68,6 +68,9 @@ class Scrub(IterativeUnlearner):
         return out
 
     def step(self, model, opt, retain, forget, cost) -> None:
+        # an epoch is ceil(n / bs) steps (387 on dev), as in the authors' DataLoader; the
+        # retained stream yields floor(n / bs) full batches per permutation (386), so epoch
+        # 2's max pass starts one batch into the second permutation (negligible)
         steps_per_epoch = math.ceil(len(retain.data) / retain.batch_size)
         if self._t % steps_per_epoch == 0 and self._t // steps_per_epoch < self.max_epochs:
             for xf, _ in forget.full_pass():

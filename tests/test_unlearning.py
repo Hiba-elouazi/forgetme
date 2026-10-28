@@ -156,8 +156,7 @@ def test_scrub_max_pass_visits_every_forget_example_once(setup, tmp_path, monkey
     for batches in passes:
         seen = torch.cat([x for x, _ in batches])
         assert len(seen) == len(forget)
-        assert torch.equal(seen[seen[:, 0, 0, 0].argsort()].sum(0), forget.x.sum(0)) or \
-            sorted(map(tuple, seen.view(len(seen), -1).tolist())) == \
+        assert sorted(map(tuple, seen.view(len(seen), -1).tolist())) == \
             sorted(map(tuple, forget.x.view(len(forget), -1).tolist()))
 
 
