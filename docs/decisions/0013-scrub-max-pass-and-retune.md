@@ -56,6 +56,12 @@ Rows of v1 are kept in `results/dev_tuning.jsonl` but no longer selectable.
 
 - Settings with max_epochs 1 give the same W1 under v1 and v2 within 0.003, as point 2
   predicts; the remaining differences come from the batch order.
+- **Selected under raw W1 (0006), as every frozen setting was.** Decision 0010 (primary
+  metric W1 of log(1 + loss), on #11) keeps the budgets tuned under raw W1 and does not
+  re-select them under the new metric (its point 4); this re-tune applies the same 0006
+  rule to the fixed method, so SCRUB's budget is set exactly as the others were.
+  Nourhane's independent re-run of the dev grid (#11, SCRUB v1, raw W1) also lands on
+  774 steps, because 550 breaks the 1-point rule on her weights.
 - The rule's choice moved from 550 to 774 steps on a noisy curve: at step 550, v2 has
   the smaller W1 (0.184) but loses 1.24 points of probe accuracy, just past the limit.
   The W1 values involved differ by 0.003-0.008, a fraction of the noise floor (0.025):
