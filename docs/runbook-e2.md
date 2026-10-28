@@ -58,8 +58,15 @@ done > e2.log 2>&1
 ## Afterwards (minutes)
 
 ```bash
-python -m forgetme.reporting.e5 results/e2_*_arms.jsonl --out e2_arms   # criterion over all cells
+python -m forgetme.reporting.build --collect
+git add results/results.parquet results/summary
+git commit -m "E2 results from the timing laptop"
+git push
 ```
 
-(PowerShell does not expand `*`: list the five files, or use
-`(Get-ChildItem results\e2_*_arms.jsonl).FullName`.) Then commit `results/summary/`.
+`--collect` folds this laptop's `results/*.jsonl` into the tracked store
+`results/results.parquet` (keeping the sources only the store has, e.g. E5 from another
+machine); the build then writes one summary per cell, `e2_arms.md` (the five cells), and
+the pre-registered verdict both over all six conditions (`e5_all_conditions.md`) and over
+the four not seen at the freeze (`e5_unseen_conditions.md`), plus `e2_curves.png`.
+Hand-written `## Reading` sections at the end of a summary are kept.

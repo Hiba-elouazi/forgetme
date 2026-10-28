@@ -146,7 +146,7 @@ def evaluate(model: nn.Module, data: Mapping[str, ArrayDataset],
 
     if cost is not None:
         out.update(cost_passes=cost.passes, cost_flops=cost.flops, cost_seconds=cost.seconds,
-                   cost_peak_rss_mb=cost.peak_rss_mb)
+                   cost_peak_rss_mb=cost.peak_rss_mb, cost_rss_start_mb=cost.rss_start_mb)
     return out
 
 

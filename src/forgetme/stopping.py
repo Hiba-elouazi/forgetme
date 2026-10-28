@@ -149,10 +149,21 @@ class Band:
 def arms(traj: Trajectory, oracle_forget_loss: np.ndarray, ref_labels: np.ndarray,
          forget_labels: np.ndarray, strata: dict[bool, tuple[np.ndarray, np.ndarray]],
          bands: dict[str, Band], dev_budget: int, patience: int,
-         n_probe: int) -> dict[str, dict[str, Any]]:
-    """Every arm's chosen checkpoint, decision point and charged passes."""
+         n_probe: int, curves: dict[str, Any] | None = None) -> dict[str, dict[str, Any]]:
+    """Every arm's chosen checkpoint, decision point and charged passes.
+
+    If `curves` is given, it is filled with the per-check series the arms were read from
+    (W1 to the retrained model, reference drift, probe accuracy, and g, tau, epsilon per
+    MRS variant): the data behind the E5 figure and H7b.
+    """
     n_checks = len(traj.steps)
     w1 = [wasserstein1(traj.forget_loss[i], oracle_forget_loss) for i in range(n_checks)]
+    if curves is not None:
+        curves.update(steps=[int(x) for x in traj.steps], w1=w1,
+                      ref_drift=[float(traj.ref_loss[i].mean() - traj.orig_ref_loss.mean())
+                                 for i in range(n_checks)],
+                      probe_acc=[float(x) for x in traj.probe_acc],
+                      orig_probe_acc=traj.orig_probe_acc)
     forget_err = 1.0 - traj.forget_correct.mean(1)
     chosen: dict[str, dict[str, Any]] = {}
     i = fixed_budget(list(traj.steps), dev_budget)
@@ -174,6 +185,9 @@ def arms(traj: Trajectory, oracle_forget_loss: np.ndarray, ref_labels: np.ndarra
         rules = Rules(epsilon=eps, patience=patience, delta_m=bands[name].delta_m,
                       original_probe_acc=traj.orig_probe_acc, guard_patience=patience)
         end, decided, decision = replay_detail(history, rules)
+        if curves is not None:
+            curves[name] = {"g": [c.g for c in history], "tau": [c.tau for c in history],
+                            "epsilon": eps, "delta_m": bands[name].delta_m}
         chosen[name] = {"index": end, "decided_at": decided, "reason": decision.reason,
                         "passes": traj.passes[decided] + (decided + 1) * per_check,
                         "epsilon": eps, "g_at_stop": history[end].g}
@@ -303,6 +317,8 @@ def run(cfg: ExperimentConfig) -> Path:
     out = Path(cfg.results_dir) / f"{cfg.experiment}_arms.jsonl"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("", encoding="utf-8")  # arms are cheap to replay: always rewrite
+    curves_out = out.with_name(f"{cfg.experiment}_curves.jsonl")
+    curves_out.write_text("", encoding="utf-8")
     reference = ds(splits.h_cal)
     for seed in cfg.seeds:
         f_ids = make_forget_ids(cfg, raw, splits, seed)
@@ -323,8 +339,14 @@ def run(cfg: ExperimentConfig) -> Path:
         for method, budget in e5_methods(cfg):
             traj, spec, params = trajectory(cfg, splits, cache, method, seed, f_ids, original,
                                             forget, retain, reference, probe)
+            curves: dict[str, Any] = {}
             chosen = arms(traj, oracle_fl, raw.y_train[splits.h_cal], raw.y_train[f_ids],
-                          strata, bands, budget, patience, len(probe))
+                          strata, bands, budget, patience, len(probe), curves)
+            with curves_out.open("a", encoding="utf-8") as f:
+                f.write(json.dumps({"experiment": cfg.experiment, "seed": seed,
+                                    "method": method.name, "n_forget": len(f_ids),
+                                    "stops": {a: c["step"] for a, c in chosen.items()},
+                                    **curves}, default=float) + "\n")
             fixed, best = chosen["fixed"]["w1"], chosen["oracle"]["w1"]
             with out.open("a", encoding="utf-8") as f:
                 for arm, c in chosen.items():

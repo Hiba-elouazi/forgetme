@@ -1,19 +1,37 @@
 import math
+import sys
+import time
 
 import numpy as np
+import pytest
 
 from forgetme.evaluation import mia
-from forgetme.evaluation.cost import CostRecord, measure, peak_rss_mb
+from forgetme.evaluation.cost import CostRecord, current_rss_mb, measure, peak_rss_mb
 
 
 def test_peak_memory_is_measured_on_every_platform():
     """Also runs on the Windows CI job, where the Unix-only `resource` module is missing."""
-    mb = peak_rss_mb()
-    assert math.isfinite(mb) and mb > 1.0
+    for mb in (peak_rss_mb(), current_rss_mb()):
+        assert math.isfinite(mb) and mb > 1.0
+    assert current_rss_mb() <= peak_rss_mb() + 1.0
     cost = CostRecord()
     with measure(cost):
         sum(range(1000))
-    assert cost.peak_rss_mb >= mb and cost.seconds >= 0.0
+    assert cost.peak_rss_mb >= cost.rss_start_mb > 1.0 and cost.seconds >= 0.0
+
+
+@pytest.mark.skipif(sys.platform == "darwin", reason="no current-RSS reading on macOS")
+def test_a_small_job_after_a_big_one_reports_its_own_peak():
+    """Issue #7: the lifetime peak gave every job after the heaviest one its memory."""
+    big, small = CostRecord(), CostRecord()
+    with measure(big):
+        block = np.ones(200 * 2**20 // 8)  # 200 MB, touched
+        time.sleep(0.1)  # held across several samples
+        del block
+    with measure(small):
+        np.ones(1000)
+    assert big.peak_rss_mb - big.rss_start_mb > 150
+    assert small.peak_rss_mb < big.peak_rss_mb - 150
 
 
 def test_auc_extremes_and_ties(rng):

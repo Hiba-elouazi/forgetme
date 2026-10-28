@@ -1,0 +1,131 @@
+"""One command rebuilds every summary and figure from the results store. Owner: Hiba (H7).
+
+    python -m forgetme.reporting.build              # from results/results.parquet (tracked)
+    python -m forgetme.reporting.build --collect    # first fold local results/*.jsonl in
+
+Proposal 8.4 rule 6 and 12.2: a fresh clone reproduces all figures from cached results
+with one command. Rebuilt from the store, with no model and no training:
+
+* MVP (10.1): results/summary/mvp.md and results/figures/mvp_{forgetting,cost}.png;
+* E5 per condition: results/summary/<source without _arms>.md;
+* E5 pooled: e5_both_1pct.md (random and atypical 1%); once E2 has run, e2_arms.md (the
+  five E2 cells), e5_all_conditions.md (the pre-registered verdict over all six
+  conditions: random 1% from E1 plus the five E2 cells) and e5_unseen_conditions.md (the
+  four conditions not seen at the freeze), as the protocol reports both;
+* E5 curves: e5_curves_1pct.png, and e2_curves.png once E2 has run.
+
+A summary's hand-written `## Reading` section is kept across rebuilds. Kept as written
+(HISTORICAL): summaries that record a run under the rules of its time.
+Not rebuilt from the store (NEEDS_MODELS): tables computed from cached models, which the
+second command, re-running the configs, rebuilds from scratch.
+"""
+
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+
+from forgetme.reporting import e5, e5_figure, mvp, store
+
+HISTORICAL = {
+    "e5_random_v1": "first E5 run under the pre-registered drift guard; its summary keeps "
+                    "the rules of that run (decision 0009)",
+    "e1_mvp_week1": "week-1 rows before the noise floor and attacks (results/summary/week1.md)",
+    "dev_tuning_ks_run": "dev tuning under KS, before decision 0006",
+}
+NEEDS_MODELS = {
+    "gate_g1.csv": "python -m forgetme.reporting.gate_g1 configs/e1_mvp.yaml",
+    "dev_tuning.csv": "python -m forgetme.tune configs/dev.yaml",
+    "indicator_*.csv/md": "python -m forgetme.calibrate.indicator_study configs/dev.yaml",
+}
+NOTES = "\n## Reading"  # hand-written section at the end of a summary, kept on rebuild
+UNSEEN_EXCLUDED = "e2_atypical_01_arms"  # atypical 1% was seen before the freeze (protocol)
+
+
+def kind(row: dict) -> str:
+    """runs (runner rows), arms and curves (forgetme.stopping), or other."""
+    if "arm" in row:
+        return "arms"
+    if "steps" in row and any(k.startswith("mrs_") for k in row):
+        return "curves"
+    if "run_id" in row and "config_hash" in row:
+        return "runs"
+    return "other"
+
+
+def keep_notes(path: Path, md: str) -> str:
+    """The generated summary, followed by the hand-written NOTES section the old file had.
+
+    Readings of a result are written by people, under a `## Reading` heading at the end
+    of its summary; rebuilding the numbers must not delete them.
+    """
+    old = path.read_text(encoding="utf-8") if path.exists() else ""
+    at = old.find(NOTES)
+    return md if at < 0 else md.rstrip("\n") + "\n" + old[at:]
+
+
+def build(results: str | Path) -> list[Path]:
+    """Every output the store can rebuild; returns the files written."""
+    results = Path(results)
+    summary = results / "summary"
+    summary.mkdir(parents=True, exist_ok=True)
+    rows = {s: store.read(results, s) for s in store.sources(results)
+            if s not in HISTORICAL}
+    kinds = {s: kind(r[0]) for s, r in rows.items() if r}
+    written: list[Path] = []
+
+    if rows.get("e1_mvp"):
+        mvp.write(results, mvp.dedupe(rows["e1_mvp"]), mvp.dedupe(rows.get("e3_convex", [])))
+        written += [summary / "mvp.md", results / "figures" / "mvp_forgetting.png",
+                    results / "figures" / "mvp_cost.png"]
+
+    def summarize(name: str, names: list[str]) -> None:
+        out = summary / f"{name}.md"
+        out.write_text(keep_notes(out, e5.report([r for s in names for r in rows[s]])),
+                       encoding="utf-8")
+        written.append(out)
+
+    arms = sorted(s for s, k in kinds.items() if k == "arms")
+    for s in arms:
+        summarize(s.removesuffix("_arms"), [s])
+    one_pct = ["e5_random_arms", "e5_atypical_arms"]
+    if all(s in arms for s in one_pct):
+        summarize("e5_both_1pct", one_pct)
+    e2 = [s for s in arms if s.startswith("e2_")]
+    if e2:
+        summarize("e2_arms", e2)
+        if "e5_random_arms" in arms:
+            summarize("e5_all_conditions", ["e5_random_arms", *e2])
+        if [s for s in e2 if s != UNSEEN_EXCLUDED]:
+            summarize("e5_unseen_conditions", [s for s in e2 if s != UNSEEN_EXCLUDED])
+
+    curves = sorted(s for s, k in kinds.items() if k == "curves")
+    for name, names in (("e5_curves_1pct", [s for s in curves if s.startswith("e5_")]),
+                        ("e2_curves", [s for s in curves if s.startswith("e2_")])):
+        if names:
+            out = summary / f"{name}.png"
+            e5_figure.figure([r for s in names for r in rows[s]], out)
+            written.append(out)
+    return written
+
+
+def main(argv: list[str] | None = None) -> None:
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p.add_argument("--results", default="results")
+    p.add_argument("--collect", action="store_true",
+                   help="first fold local results/*.jsonl into the store")
+    args = p.parse_args(argv)
+    if args.collect:
+        print(f"-> {store.collect(args.results)}")
+    if not store.sources(args.results):
+        raise SystemExit(f"No {store.STORE} in {args.results}: run with --collect after a run")
+    for path in build(args.results):
+        print(f"-> {path}")
+    for source, why in HISTORICAL.items():
+        print(f"kept  {source}: {why}")
+    for out, command in NEEDS_MODELS.items():
+        print(f"needs models  {out}: {command}")
+
+
+if __name__ == "__main__":
+    main()
