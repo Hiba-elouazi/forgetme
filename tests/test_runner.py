@@ -60,3 +60,17 @@ def test_runner_unlearners_and_convex_track(tmp_path):
     assert rows["original"]["convex_dist_vs_original"] == 1.0
     assert rows["newton"]["convex_dist_vs_original"] < 0.1
     assert rows["newton"]["cost_flops"] > 0 and rows["newton"]["cost_precompute_flops"] > 0
+
+
+def test_a_fixed_method_gets_new_cache_keys_and_no_other_does(tmp_path):
+    """Decision 0011: SCRUB v2 is recomputed; trained models and other methods stay cached."""
+    from forgetme.data.splits import proportional_splits
+    from forgetme.runner import _spec, method_version
+
+    cfg, splits = _cfg(tmp_path), proportional_splits(600, 200, seed=3)
+    assert method_version("scrub") == {"method_version": 2}
+    assert method_version("finetune") == method_version("retrain") == {}
+    assert _spec(cfg, splits, "unlearn-scrub", 0)["method_version"] == 2
+    assert _spec(cfg, splits, "trajectory-scrub", 0)["method_version"] == 2
+    for role in ("unlearn-finetune", "trajectory-neggrad_plus", "original", "retrain-oracle"):
+        assert "method_version" not in _spec(cfg, splits, role, 0)

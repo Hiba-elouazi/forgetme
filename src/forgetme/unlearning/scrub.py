@@ -2,16 +2,24 @@
 
 The student starts as a copy of the original model; the teacher is a frozen copy.
 Each epoch over the retained set begins, for the first `max_epochs` epochs, with one
-pass of max-steps over the forget set:
+pass of max-steps over the forget set, every forget example once:
 
     max-step on a forget batch:    minimize  -KL_T(teacher || student)
     min-step on a retained batch:  minimize  gamma * CE(student, y) + alpha * KL_T(teacher || student)
 
 KL_T is the temperature-T distillation divergence scaled by T^2, as in the authors'
-code. The defaults (alpha 0.001, gamma 0.99, T 4, lr 5e-4) follow that code; check them
-against it on the dev condition (H5). In the runner, `epochs` is the total number of
-epochs over the retained set and `max_epochs` the number that start with max-steps
-(the paper's sgda_epochs and msteps). Teacher outputs are forward-only passes (1/3).
+code. The defaults (alpha 0.001, gamma 0.99, T 4, lr 5e-4, SGD with momentum 0.9 and
+weight decay 5e-4) follow their large-scale configuration (github.com/meghdadk/SCRUB,
+commit 98ffb11, `train_distill` and large_scale_unlearning.ipynb); our steps are checked
+against a transcription of that loop (tests/test_unlearning.py, H5). Their loaders use a
+forget batch of 512 and a retained batch of 256; ours default to 128 for every method,
+and `forget_batch_size` / `batch_size` reproduce theirs. In the runner, `epochs` is the
+total number of epochs over the retained set and `max_epochs` the number that start with
+max-steps (their sgda_epochs and msteps). Teacher outputs are forward-only passes (1/3).
+
+Version 2 (decision 0011): the max pass visits every forget example once. Version 1 drew
+it from the endless stream, which drops a pass's last partial batch and reshuffles, so at
+500 forget examples it reached about 83% of them.
 
 SCRUB+R (rewind to the checkpoint whose forget error matches a validation error) is a
 stopping arm, read off the checkpoints by `calibrate.arms.scrub_r_select`.
@@ -39,6 +47,7 @@ def distill_kl(student_logits: torch.Tensor, teacher_logits: torch.Tensor,
 
 class Scrub(IterativeUnlearner):
     name = "scrub"
+    version = 2  # max pass over all of F (decision 0011)
 
     def __init__(self, max_epochs: int = 3, alpha: float = 0.001, gamma: float = 0.99,
                  temperature: float = 4.0, lr: float = 5e-4, **kwargs):
@@ -61,8 +70,7 @@ class Scrub(IterativeUnlearner):
     def step(self, model, opt, retain, forget, cost) -> None:
         steps_per_epoch = math.ceil(len(retain.data) / retain.batch_size)
         if self._t % steps_per_epoch == 0 and self._t // steps_per_epoch < self.max_epochs:
-            for _ in range(math.ceil(len(forget.data) / forget.batch_size)):
-                xf, _ = forget.next()
+            for xf, _ in forget.full_pass():
                 loss = -distill_kl(model(xf), self._teacher(xf, cost, "teacher_forget"),
                                    self.temperature)
                 opt.zero_grad(set_to_none=True)

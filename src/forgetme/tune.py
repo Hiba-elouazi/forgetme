@@ -37,7 +37,15 @@ from forgetme.evaluation.utility import accuracy, per_example_loss
 from forgetme.models import build_model
 from forgetme.models.cache import ModelCache
 from forgetme.models.train import init_and_train
-from forgetme.runner import _spec, _train_or_load, budget_for, load_data, make_forget_ids, unlearn
+from forgetme.runner import (
+    ITERATIVE,
+    _spec,
+    _train_or_load,
+    budget_for,
+    load_data,
+    make_forget_ids,
+    unlearn,
+)
 from forgetme.seeding import derive_seed
 from forgetme.unlearning.base import UnlearnRequest
 from forgetme.unlearning.iterative import load_checkpoint
@@ -112,10 +120,15 @@ def run(cfg: ExperimentConfig) -> Path:
         if out.exists() else set()
     rows_by_method: dict[str, list[dict[str, Any]]] = {}
     for method in cfg.methods:
+        version = ITERATIVE[method.name].version
+        ids = set()
         for params in expand(method.params):
             run_id = stable_hash({"method": method.name, "params": params, "seed": seed,
                                   "forget": stable_hash(forget_ids.tolist()),
-                                  "model": vars(cfg.model)})
+                                  "model": vars(cfg.model),
+                                  # version 1 left out, so rows recorded before it stay valid
+                                  **({"version": version} if version > 1 else {})})
+            ids.add(run_id)
             if run_id not in done:
                 req = UnlearnRequest(original, forget, retain,
                                      budget_for(cfg, params, len(retain)), seed)
@@ -138,8 +151,9 @@ def run(cfg: ExperimentConfig) -> Path:
                         f.write(json.dumps(row) + "\n")
                 shutil.rmtree(folder, ignore_errors=True)  # metrics kept, weights not needed
                 print(f"tuned {method.name:<13} {json.dumps(params)}")
+        # only this grid at this method version: rows of a fixed bug never win the selection
         rows = [r for r in map(json.loads, out.read_text(encoding="utf-8").splitlines())
-                if r["method"] == method.name]
+                if r["run_id"] in ids]
         rows_by_method[method.name] = rows
 
     summary = Path(cfg.results_dir) / "summary" / f"{cfg.experiment}.csv"

@@ -1,0 +1,18 @@
+# H5: SCRUB with the authors' own large-scale configuration on our dev condition
+# (github.com/meghdadk/SCRUB, commit 98ffb11, large_scale_unlearning.ipynb: SGD lr 5e-4,
+# momentum 0.9, weight decay 5e-4, 3 epochs, max-steps in the first 2, alpha 0.001,
+# gamma 0.99, T 4; their loaders: forget batch 512, retained batch 256). Every checkpoint
+# is scored; the last one (step 582 = 3 epochs) is what their code returns.
+#   python -m forgetme.tune configs/dev_scrub_authors.yaml
+experiment: dev_scrub_authors
+dataset: fashion_mnist
+data_root: data
+splits: splits/v1.json
+model: {arch: cnn_small, epochs: 20, lr: 0.05, batch_size: 128, weight_decay: 5.0e-4}
+forget: {type: dev}
+methods:
+  - {name: scrub, lr: 5.0e-4, max_epochs: 2, epochs: 3, batch_size: 256, forget_batch_size: 512, check_every: 50}
+seeds: [0]
+threads: 4
+results_dir: results
+artifacts_dir: artifacts
