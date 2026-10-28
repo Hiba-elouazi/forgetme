@@ -132,6 +132,8 @@ def _spec(cfg: ExperimentConfig, splits: Splits, role: str, seed: int,
             "code": CODE_VERSION}
     if forget_ids is not None:
         spec["forget"] = stable_hash(forget_ids.tolist())
+    if role.startswith("unlearn-"):  # issue #7: costs cached with the old memory reading
+        spec["memory"] = MEMORY_METHOD  # are re-run, not reused (trained models stay cached)
     return spec
 
 
@@ -267,8 +269,7 @@ def run(cfg: ExperimentConfig) -> Path:
                 # unlearned models are cached like trained ones, so adding a metric later
                 # re-evaluates them instead of re-running (and re-timing) the unlearning
                 spec = {**_spec(cfg, splits, f"unlearn-{method.name}", seed, forget_ids),
-                        "params": method.params, "timing_repeats": cfg.timing_repeats,
-                        "memory": MEMORY_METHOD}  # issue #7: re-run, not reuse, old costs
+                        "params": method.params, "timing_repeats": cfg.timing_repeats}
                 key = cache.key(spec)
                 if cache.has(key):
                     log(f"load  {method.name:<10} seed={seed} (cached unlearned model)")
