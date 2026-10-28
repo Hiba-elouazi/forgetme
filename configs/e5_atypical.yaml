@@ -8,6 +8,7 @@ data_root: data
 splits: splits/v1.json
 model: {arch: cnn_small, epochs: 20, lr: 0.05, batch_size: 128, weight_decay: 5.0e-4}
 forget: {type: atypical, fraction: 0.01}
+primary_metric: w1_log1p   # oracle arm and criterion (decision 0010)
 methods:
   - {name: finetune, lr: 0.01, dev_budget: 450, steps: 900}
   - {name: neggrad_plus, lr: 0.01, beta: 0.95, dev_budget: 300, steps: 600}

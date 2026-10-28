@@ -13,13 +13,22 @@ checkpoint every `monitor.check_every` steps. Every checkpoint is scored once, a
 per-example losses are stored as a trajectory, so every arm is a pure function of it:
 
 * fixed:   the transferred fixed budget (`dev_budget`), RQ7's baseline;
-* oracle:  the checkpoint with the smallest primary metric (W1 to the retrained model),
-           an upper bound that is unavailable in practice;
+* oracle:  the checkpoint with the smallest primary metric to the retrained model
+           (`primary_metric`: W1 of log(1 + loss) under decision 0010, raw W1 by
+           default), an upper bound that is unavailable in practice; `oracle_w1` is raw
+           W1's own oracle, kept for the raw-W1 sensitivity analysis when they differ;
 * scrub_r: SCRUB+R-style rewind after the full run, to the checkpoint whose forget error
            is closest to the final model's class-matched H_cal error;
 * mrs_<match>_<statistic>: the section 7.3 rules (`controller.replay_detail`) on the
            indicator's gap, with class or class x difficulty strata and the AUC or tail
-           statistic (decision 0007 is still open, so all four are recorded).
+           statistic. The primary variant is class x difficulty with the AUC (0007); the
+           other three are declared sensitivity analyses (0012);
+* mrs_<match>_<statistic>_guard2: the same with a 2-point utility guard instead of 1
+           (0012, sensitivity only: it separates what the indicator does from what the
+           guard does).
+
+Every arm row keeps raw W1, W1 of log(1 + loss) and KS next to `primary` (the configured
+metric), and the gap closed under both the primary metric and raw W1 (0012).
 
 Stopping decisions use only the forget set, H_cal and a retained probe; the retrained
 model is used for the oracle arm and for scoring, never for a stopping decision. Each
@@ -45,7 +54,7 @@ from forgetme.calibrate.controller import Check, Rules, replay_detail
 from forgetme.calibrate.indicator import make_strata, stratified_gap
 from forgetme.config import ExperimentConfig, MethodConfig, load_config, stable_hash
 from forgetme.data.datasets import ArrayDataset, normalization_stats, to_dataset
-from forgetme.evaluation.similarity import ks_distance, wasserstein1
+from forgetme.evaluation.similarity import PRIMARY, ks_distance, wasserstein1, wasserstein1_log1p
 from forgetme.evaluation.utility import logits
 from forgetme.models import build_model
 from forgetme.models.cache import ModelCache
@@ -69,6 +78,7 @@ from forgetme.unlearning.retrain import Retrain
 PROBE_SIZE = 1000  # retained probe of the utility guard (section 7.3, rule 6)
 VARIANTS = [(f"mrs_{m}_{s}", s, m == "classdiff") for m in ("class", "classdiff")
             for s in ("auc", "tail")]
+GUARDS = [("", 0.01), ("_guard2", 0.02)]  # utility guard: 1 point (primary), 2 (0012)
 
 
 @dataclass
@@ -149,7 +159,8 @@ class Band:
 def arms(traj: Trajectory, oracle_forget_loss: np.ndarray, ref_labels: np.ndarray,
          forget_labels: np.ndarray, strata: dict[bool, tuple[np.ndarray, np.ndarray]],
          bands: dict[str, Band], dev_budget: int, patience: int,
-         n_probe: int, curves: dict[str, Any] | None = None) -> dict[str, dict[str, Any]]:
+         n_probe: int, curves: dict[str, Any] | None = None,
+         metric: str = "w1") -> dict[str, dict[str, Any]]:
     """Every arm's chosen checkpoint, decision point and charged passes.
 
     If `curves` is given, it is filled with the per-check series the arms were read from
@@ -158,8 +169,13 @@ def arms(traj: Trajectory, oracle_forget_loss: np.ndarray, ref_labels: np.ndarra
     """
     n_checks = len(traj.steps)
     w1 = [wasserstein1(traj.forget_loss[i], oracle_forget_loss) for i in range(n_checks)]
+    w1_log1p = [wasserstein1_log1p(traj.forget_loss[i], oracle_forget_loss)
+                for i in range(n_checks)]
+    primary = {"w1": w1, "w1_log1p": w1_log1p}.get(metric) or [
+        PRIMARY[metric](traj.forget_loss[i], oracle_forget_loss) for i in range(n_checks)]
     if curves is not None:
-        curves.update(steps=[int(x) for x in traj.steps], w1=w1,
+        curves.update(steps=[int(x) for x in traj.steps], w1=w1, w1_log1p=w1_log1p,
+                      primary_metric=metric,
                       ref_drift=[float(traj.ref_loss[i].mean() - traj.orig_ref_loss.mean())
                                  for i in range(n_checks)],
                       probe_acc=[float(x) for x in traj.probe_acc],
@@ -169,9 +185,13 @@ def arms(traj: Trajectory, oracle_forget_loss: np.ndarray, ref_labels: np.ndarra
     i = fixed_budget(list(traj.steps), dev_budget)
     chosen["fixed"] = {"index": i, "decided_at": i, "reason": "budget",
                        "passes": traj.passes[i]}
-    i = oracle_select(w1)
+    i = oracle_select(primary)
     chosen["oracle"] = {"index": i, "decided_at": i, "reason": "oracle",
                         "passes": traj.passes[i]}
+    if metric != "w1":  # raw W1's own oracle, for the raw-W1 sensitivity analysis (0012)
+        i = oracle_select(w1)
+        chosen["oracle_w1"] = {"index": i, "decided_at": i, "reason": "oracle",
+                               "passes": traj.passes[i]}
     ref_err = class_matched_error(1.0 - traj.ref_correct[-1], ref_labels, forget_labels)
     i = scrub_r_select(list(forget_err), ref_err)  # needs the full run, then rewinds
     chosen["scrub_r"] = {"index": i, "decided_at": n_checks - 1, "reason": "rewind",
@@ -182,18 +202,22 @@ def arms(traj: Trajectory, oracle_forget_loss: np.ndarray, ref_labels: np.ndarra
         s_f, s_m = strata[by_difficulty]
         history = checks(traj, s_f, s_m, statistic)
         eps = max(history[0].tau, abs(bands[name].g_dev_oracle))
-        rules = Rules(epsilon=eps, patience=patience, delta_m=bands[name].delta_m,
-                      original_probe_acc=traj.orig_probe_acc, guard_patience=patience)
-        end, decided, decision = replay_detail(history, rules)
         if curves is not None:
             curves[name] = {"g": [c.g for c in history], "tau": [c.tau for c in history],
                             "epsilon": eps, "delta_m": bands[name].delta_m}
-        chosen[name] = {"index": end, "decided_at": decided, "reason": decision.reason,
-                        "passes": traj.passes[decided] + (decided + 1) * per_check,
-                        "epsilon": eps, "g_at_stop": history[end].g}
+        for suffix, max_drop in GUARDS:
+            rules = Rules(epsilon=eps, patience=patience, delta_m=bands[name].delta_m,
+                          max_utility_drop=max_drop, original_probe_acc=traj.orig_probe_acc,
+                          guard_patience=patience)
+            end, decided, decision = replay_detail(history, rules)
+            chosen[name + suffix] = {
+                "index": end, "decided_at": decided, "reason": decision.reason,
+                "passes": traj.passes[decided] + (decided + 1) * per_check,
+                "epsilon": eps, "g_at_stop": history[end].g}
     for arm in chosen.values():
         k = arm["index"]
-        arm.update(step=int(traj.steps[k]), w1=w1[k],
+        arm.update(step=int(traj.steps[k]), w1=w1[k], w1_log1p=w1_log1p[k],
+                   primary=primary[k], primary_metric=metric,
                    ks=ks_distance(traj.forget_loss[k], oracle_forget_loss),
                    forget_acc=float(traj.forget_correct[k].mean()),
                    probe_acc=float(traj.probe_acc[k]))
@@ -201,7 +225,7 @@ def arms(traj: Trajectory, oracle_forget_loss: np.ndarray, ref_labels: np.ndarra
 
 
 def gap_closed(fixed: float, arm: float, oracle: float) -> float | None:
-    """Share of the fixed-budget-to-oracle gap in W1 that an arm closes (H7c)."""
+    """Share of the fixed-budget-to-oracle gap in a distance that an arm closes (H7c)."""
     return None if fixed - oracle <= 1e-12 else (fixed - arm) / (fixed - oracle)
 
 
@@ -302,6 +326,8 @@ def e5_methods(cfg: ExperimentConfig) -> list[tuple[MethodConfig, int]]:
 
 
 def run(cfg: ExperimentConfig) -> Path:
+    if cfg.primary_metric not in PRIMARY:  # checked before any model is loaded
+        raise ValueError(f"primary_metric must be one of {sorted(PRIMARY)}")
     raw, splits = load_data(cfg)
     mean, std = normalization_stats(raw.x_train[splits.h_cal])
     cache = ModelCache(Path(cfg.artifacts_dir) / "models")
@@ -341,24 +367,30 @@ def run(cfg: ExperimentConfig) -> Path:
                                             forget, retain, reference, probe)
             curves: dict[str, Any] = {}
             chosen = arms(traj, oracle_fl, raw.y_train[splits.h_cal], raw.y_train[f_ids],
-                          strata, bands, budget, patience, len(probe), curves)
+                          strata, bands, budget, patience, len(probe), curves,
+                          cfg.primary_metric)
             with curves_out.open("a", encoding="utf-8") as f:
                 f.write(json.dumps({"experiment": cfg.experiment, "seed": seed,
                                     "method": method.name, "n_forget": len(f_ids),
                                     "stops": {a: c["step"] for a, c in chosen.items()},
                                     **curves}, default=float) + "\n")
-            fixed, best = chosen["fixed"]["w1"], chosen["oracle"]["w1"]
+            fixed, best = chosen["fixed"]["primary"], chosen["oracle"]["primary"]
+            # raw W1 gap, from raw W1's own oracle (declared sensitivity, 0012)
+            fixed_w1, best_w1 = chosen["fixed"]["w1"], chosen.get("oracle_w1",
+                                                                  chosen["oracle"])["w1"]
             with out.open("a", encoding="utf-8") as f:
                 for arm, c in chosen.items():
                     row = {"experiment": cfg.experiment, "seed": seed, "method": method.name,
                            "params": params, "arm": arm, "n_forget": len(f_ids),
                            "cost_fraction": c["passes"] / retrain_cost.passes,
-                           "gap_closed": gap_closed(fixed, c["w1"], best),
+                           "gap_closed": gap_closed(fixed, c["primary"], best),
+                           "gap_closed_w1": gap_closed(fixed_w1, c["w1"], best_w1),
                            "trajectory": stable_hash(spec), **c}
                     f.write(json.dumps(row, default=float) + "\n")
-            log(f"done  {method.name:<12} seed={seed} fixed W1 {fixed:.3f} oracle {best:.3f} "
-                + " ".join(f"{a}={chosen[a]['w1']:.3f}@{chosen[a]['step']}"
-                           for a in chosen if a.startswith("mrs")))
+            log(f"done  {method.name:<12} seed={seed} {cfg.primary_metric}: fixed {fixed:.3f} "
+                f"oracle {best:.3f} " + " ".join(
+                    f"{a}={chosen[a]['primary']:.3f}@{chosen[a]['step']}"
+                    for a in chosen if a.startswith("mrs") and not a.endswith("_guard2")))
     return out
 
 

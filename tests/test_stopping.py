@@ -23,7 +23,8 @@ def _cfg(tmp_path):
 def test_arms_from_one_trajectory(tmp_path):
     path = run(_cfg(tmp_path))
     rows = {r["arm"]: r for r in map(json.loads, path.read_text(encoding="utf-8").splitlines())}
-    assert set(rows) == {"fixed", "oracle", "scrub_r", *(v[0] for v in VARIANTS)}
+    assert set(rows) == {"fixed", "oracle", "scrub_r", *(v[0] + g for v in VARIANTS
+                                                         for g in ("", "_guard2"))}
     assert rows["fixed"]["step"] == 6  # the transferred dev budget
     assert all(rows["oracle"]["w1"] <= r["w1"] + 1e-12 for r in rows.values())
     assert rows["oracle"]["gap_closed"] in (None, 1.0) and rows["fixed"]["gap_closed"] in (None, 0.0)
@@ -73,3 +74,30 @@ def test_runner_and_stopping_share_one_config(tmp_path):
     assert {a["step"] for a in arms if a["arm"] == "fixed"} == {6}
     runner_rows = (tmp_path / "results" / "e2_cell.jsonl").read_text(encoding="utf-8")
     assert len(runner_rows.splitlines()) == 7  # untouched by the E5 run
+
+
+def test_arms_follow_the_primary_metric_and_declare_guard2(tmp_path):
+    """0010: oracle and gap under the primary metric, raw W1 kept; 0012: a 2-point guard."""
+    from dataclasses import replace
+
+    cfg = replace(_cfg(tmp_path), primary_metric="w1_log1p")
+    rows = {r["arm"]: r for r in map(json.loads, run(cfg).read_text(encoding="utf-8")
+                                     .splitlines())}
+    names = [v[0] for v in VARIANTS]
+    assert set(rows) == {"fixed", "oracle", "oracle_w1", "scrub_r", *names,
+                         *(n + "_guard2" for n in names)}
+    assert all(rows["oracle_w1"]["w1"] <= r["w1"] + 1e-12 for r in rows.values())
+    for r in rows.values():
+        assert r["primary_metric"] == "w1_log1p" and r["primary"] == r["w1_log1p"]
+        assert {"w1", "ks", "gap_closed_w1"} <= set(r)
+    assert all(rows["oracle"]["w1_log1p"] <= r["w1_log1p"] + 1e-12 for r in rows.values())
+    fixed, best = rows["fixed"]["w1_log1p"], rows["oracle"]["w1_log1p"]
+    for r in rows.values():
+        assert r["gap_closed"] == (None if fixed - best <= 1e-12 else
+                                   pytest.approx((fixed - r["w1_log1p"]) / (fixed - best)))
+    for n in names:  # a looser guard never decides earlier: histories agree until it binds
+        assert rows[n + "_guard2"]["decided_at"] >= rows[n]["decided_at"]
+    [curve] = [json.loads(x) for x in (tmp_path / "results" / "e5_test_curves.jsonl")
+               .read_text(encoding="utf-8").splitlines()]
+    assert curve["primary_metric"] == "w1_log1p" and len(curve["w1_log1p"]) == 6
+    assert set(curve["stops"]) == set(rows)

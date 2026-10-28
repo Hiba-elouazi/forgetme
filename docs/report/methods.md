@@ -121,11 +121,14 @@ checkpoint, and every stopping arm is replayed from them without re-running unle
 | Arm | Checkpoint | Charged |
 | --- | --- | --- |
 | Fixed budget | the transferred dev budget | passes up to it |
-| Oracle (upper bound, unavailable in practice) | smallest W1 to the retrained model | passes up to it |
+| Oracle (upper bound, unavailable in practice) | smallest primary distance (W1 of log(1 + loss), decision 0010) to the retrained model | passes up to it |
 | SCRUB+R-style rewind | after the full run, forget error closest to the final model's class-matched H_cal error | the full run |
-| MRS (class, or class x difficulty; AUC or tail statistic) | the controller's decision | passes up to the deciding check, plus monitor passes |
+| MRS (class, or class x difficulty; AUC or tail statistic; utility guard 1 point, or 2 as sensitivity) | the controller's decision | passes up to the deciding check, plus monitor passes |
 
 A rewind ends at an earlier checkpoint but is charged up to the check that triggered it.
-The pre-registered success criterion compares MRS with difficulty matching against the
-fixed budget and the oracle on W1, as a ratio of means over all (condition, seed) runs,
-at no more compute than the fixed budget (protocol, decision 0009).
+The pre-registered success criterion compares the primary MRS variant (class x
+difficulty strata, AUC statistic; decision 0007) against the fixed budget and the oracle
+on the primary distance, as a ratio of means over all (condition, seed) runs, at no more
+compute than the fixed budget on any run (protocol, decisions 0009 and 0010). Raw W1 (with
+its own oracle), the other three variants and a 2-point utility guard are declared
+sensitivity analyses (0012), reported separately and never part of the verdict.
