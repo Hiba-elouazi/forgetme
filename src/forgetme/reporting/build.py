@@ -7,6 +7,7 @@ Proposal 8.4 rule 6 and 12.2: a fresh clone reproduces all figures from cached r
 with one command. Rebuilt from the store, with no model and no training:
 
 * MVP (10.1): results/summary/mvp.md and results/figures/mvp_{forgetting,cost}.png;
+* E3 across forget-set sizes (RQ5, H3; decision 0014): results/summary/e3_sizes.md;
 * E5 per condition: results/summary/<source without _arms>.md;
 * E5 pooled: e5_both_1pct.md (random and atypical 1%); once E2 has run, e2_arms.md (the
   five E2 cells), e5_all_conditions.md (the pre-registered verdict over all six
@@ -25,7 +26,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from forgetme.reporting import e5, e5_figure, mvp, store
+from forgetme.reporting import e3, e5, e5_figure, mvp, store
 
 HISTORICAL = {
     "e5_random_v1": "first E5 run under the pre-registered drift guard; its summary keeps "
@@ -78,6 +79,13 @@ def build(results: str | Path) -> list[Path]:
         mvp.write(results, mvp.dedupe(rows["e1_mvp"]), mvp.dedupe(rows.get("e3_convex", [])))
         written += [summary / "mvp.md", results / "figures" / "mvp_forgetting.png",
                     results / "figures" / "mvp_cost.png"]
+
+    e3_sources = {s: mvp.dedupe(r) for s, r in rows.items()
+                  if s.startswith("e3_") and kinds.get(s) == "runs"}
+    if e3_sources:  # 1% (e3_convex) and the 5% / 10% cells of decision 0014
+        out = summary / "e3_sizes.md"
+        out.write_text(keep_notes(out, e3.report(e3_sources)), encoding="utf-8")
+        written.append(out)
 
     def summarize(name: str, names: list[str]) -> None:
         out = summary / f"{name}.md"

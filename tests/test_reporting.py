@@ -179,3 +179,29 @@ def test_build_rebuilds_every_output_from_the_store_alone(tmp_path):
     assert "old numbers" not in e5_md and "gap closed 50%" in e5_md
     assert e5_md.endswith("\n## Reading (28 Oct)\n\n- kept\n")
     assert build(tmp_path) and (summary / "e5_random.md").read_text(encoding="utf-8") == e5_md
+
+
+def test_e3_summary_across_forget_set_sizes():
+    """Decision 0014: Newton removal's closeness and cost per forget-set size (RQ5, H3)."""
+    from forgetme.reporting.e3 import report
+
+    def cell(n_forget, request_flops):
+        rows = []
+        for seed in (0, 1):
+            rows += [
+                {"method": "original", "seed": seed, "n_forget": n_forget,
+                 "convex_retain_grad_norm": 100.0, "convex_dist_vs_original": 1.0},
+                {"method": "retrain", "seed": seed, "n_forget": n_forget,
+                 "cost_flops": 2e11, "cost_seconds": 100.0},
+                {"method": "newton", "seed": seed, "n_forget": n_forget,
+                 "convex_retain_grad_norm": 4.0, "convex_dist_vs_original": 0.05,
+                 "cost_flops": request_flops, "cost_precompute_flops": 2e11,
+                 "cost_seconds": 0.1}]
+        return rows
+
+    md = report({"e3_random_10": cell(5000, 2e10), "e3_convex": cell(500, 5e9)})
+    lines = [line for line in md.splitlines() if line.startswith("| random")]
+    assert [line.split(" |")[0] for line in lines] == ["| random 1% (500)", "| random 10% (5000)"]
+    assert "| 95.0% [95.0%, 95.0%] | 25.0x [25.0x, 25.0x] | 5.0 [5.0, 5.0] |" in lines[0]
+    assert "| 2.5% [2.5%, 2.5%] | 102% [102%, 102%] |" in lines[0]
+    assert "x4.00 for x10 examples" in md
