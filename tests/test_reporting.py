@@ -81,3 +81,66 @@ def test_e5_figure_renders_from_curves(tmp_path):
     out = tmp_path / "e5.png"
     figure([curve, {**curve, "w1": [0.25, 0.15, 0.12, 0.3]}], out)
     assert out.stat().st_size > 10_000
+
+
+def _write_jsonl(path, rows):
+    path.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+
+
+def test_store_is_lossless_and_keeps_sources_this_machine_lacks(tmp_path):
+    import pytest
+
+    from forgetme.reporting.store import collect, read, sources
+
+    a, b = [{"x": 1, "nested": {"y": [1.5, 2]}}, {"x": 2}], [{"z": "é"}]
+    _write_jsonl(tmp_path / "a.jsonl", a)
+    _write_jsonl(tmp_path / "b.jsonl", b)
+    collect(tmp_path)
+    assert sources(tmp_path) == ["a", "b"] and read(tmp_path, "a") == a
+    # another machine: has a newer "a" and a new "c", but not "b"
+    (tmp_path / "b.jsonl").unlink()
+    _write_jsonl(tmp_path / "a.jsonl", a[:1])
+    _write_jsonl(tmp_path / "c.jsonl", [{"w": 0}])
+    collect(tmp_path)
+    assert sources(tmp_path) == ["a", "b", "c"]
+    assert read(tmp_path, "a") == a[:1] and read(tmp_path, "b") == b
+    assert read(tmp_path, "missing") == []
+    (tmp_path / "c.jsonl").write_text('{"w": 0}\n{"w": ', encoding="utf-8")  # killed mid-write
+    with pytest.raises(ValueError, match="c.jsonl, line 2"):
+        collect(tmp_path)
+
+
+def test_build_rebuilds_every_output_from_the_store_alone(tmp_path):
+    """A fresh clone has the store but no JSONL: summaries and figures come back."""
+    from forgetme.reporting.build import build
+    from forgetme.reporting.store import collect
+
+    arm = {"experiment": "e5_random", "n_forget": 500, "method": "scrub", "step": 100,
+           "forget_acc": 0.9, "probe_acc": 0.99, "reason": "in band", "cost_fraction": 0.1}
+    arms = [{**arm, "seed": s, "arm": a, "w1": w, "gap_closed": g}
+            for s in (0, 1) for a, w, g in (("fixed", 0.3, 0.0), ("oracle", 0.1, 1.0),
+                                             ("mrs_classdiff_auc", 0.2, 0.5))]
+    curve = {"experiment": "e5_random", "method": "scrub", "n_forget": 500, "seed": 0,
+             "steps": [50, 100], "w1": [0.3, 0.2], "mrs_class_auc": {"g": [0.1, 0.0]},
+             "stops": {"fixed": 100, "oracle": 100, "mrs_classdiff_auc": 50,
+                       "mrs_class_auc": 50}}
+    runs = [{**r, "run_id": str(i), "config_hash": "h", "params": {}}
+            for i, r in enumerate(_rows())]
+    _write_jsonl(tmp_path / "e1_mvp.jsonl", runs)
+    _write_jsonl(tmp_path / "e5_random_arms.jsonl", arms)
+    _write_jsonl(tmp_path / "e5_random_curves.jsonl", [curve])
+    _write_jsonl(tmp_path / "e5_random_v1.jsonl", arms)  # historical: not rebuilt
+    collect(tmp_path)
+    for p in tmp_path.glob("*.jsonl"):
+        p.unlink()
+    summary = tmp_path / "summary"
+    summary.mkdir()
+    (summary / "e5_random.md").write_text("old numbers\n\n## Reading (28 Oct)\n\n- kept\n",
+                                          encoding="utf-8")
+    written = {p.name for p in build(tmp_path)}
+    assert written == {"mvp.md", "mvp_forgetting.png", "mvp_cost.png", "e5_random.md",
+                       "e5_curves_1pct.png"}
+    e5_md = (summary / "e5_random.md").read_text(encoding="utf-8")
+    assert "old numbers" not in e5_md and "gap closed 50%" in e5_md
+    assert e5_md.endswith("\n## Reading (28 Oct)\n\n- kept\n")
+    assert build(tmp_path) and (summary / "e5_random.md").read_text(encoding="utf-8") == e5_md

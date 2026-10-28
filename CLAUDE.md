@@ -14,6 +14,8 @@ Read before any non-trivial task:
 - Tests: `pytest` (synthetic data only, about a minute)
 - Lint: `ruff check src tests` (line length 100)
 - End to end: `python -m forgetme.runner configs/smoke.yaml`
+- Summaries and figures: `python -m forgetme.reporting.build` (from the tracked
+  `results/results.parquet`; add `--collect` after a run to fold in `results/*.jsonl`)
 - Any Fashion-MNIST training takes minutes to hours: never start one without asking,
   and give a time estimate first.
 

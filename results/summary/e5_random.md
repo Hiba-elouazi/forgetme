@@ -1,6 +1,6 @@
-# E5 v2 (decisions 0008 + 0009): stopping arms on random 1%, proposal 7.5
+# E5: stopping arms (proposal 7.5)
 
-Condition: e5_random, 500 forget examples, seeds [0, 1, 2]. Mean [min, max] over seeds. Gap closed: share of the fixed-budget-to-oracle W1 gap (decision 0008). The oracle arm is an upper bound, unavailable in practice.
+Conditions: e5_random (500 forget examples); seeds [0, 1, 2]. Mean [min, max] over all runs (condition x seed). Gap closed: share of the fixed-budget-to-oracle W1 gap (decisions 0008, 0009). The oracle arm is an upper bound, unavailable in practice.
 
 ## finetune
 
@@ -48,15 +48,15 @@ MRS stop reasons: guard: utility x11, in band x1
 
 **mrs_classdiff_auc: NOT MET**
 
-- finetune: W1 fixed 0.200, oracle 0.190, mrs_classdiff_auc 0.196 -> gap closed 44% (3 seeds), compute ABOVE the fixed budget -> does not meet
-- neggrad_plus: W1 fixed 0.093, oracle 0.052, mrs_classdiff_auc 0.110 -> gap closed -40% (3 seeds), compute ABOVE the fixed budget -> does not meet
-- scrub: W1 fixed 0.180, oracle 0.145, mrs_classdiff_auc 0.184 -> gap closed -14% (3 seeds), compute within the fixed budget -> does not meet
+- finetune: W1 fixed 0.200, oracle 0.190, mrs_classdiff_auc 0.196 -> gap closed 44% (3 runs), compute ABOVE the fixed budget -> does not meet
+- neggrad_plus: W1 fixed 0.093, oracle 0.052, mrs_classdiff_auc 0.110 -> gap closed -40% (3 runs), compute ABOVE the fixed budget -> does not meet
+- scrub: W1 fixed 0.180, oracle 0.145, mrs_classdiff_auc 0.184 -> gap closed -14% (3 runs), compute within the fixed budget -> does not meet
 
 **mrs_classdiff_tail: NOT MET**
 
-- finetune: W1 fixed 0.200, oracle 0.190, mrs_classdiff_tail 0.201 -> gap closed -6% (3 seeds), compute within the fixed budget -> does not meet
-- neggrad_plus: W1 fixed 0.093, oracle 0.052, mrs_classdiff_tail 0.189 -> gap closed -229% (3 seeds), compute within the fixed budget -> does not meet
-- scrub: W1 fixed 0.180, oracle 0.145, mrs_classdiff_tail 0.184 -> gap closed -14% (3 seeds), compute within the fixed budget -> does not meet
+- finetune: W1 fixed 0.200, oracle 0.190, mrs_classdiff_tail 0.201 -> gap closed -6% (3 runs), compute within the fixed budget -> does not meet
+- neggrad_plus: W1 fixed 0.093, oracle 0.052, mrs_classdiff_tail 0.189 -> gap closed -229% (3 runs), compute within the fixed budget -> does not meet
+- scrub: W1 fixed 0.180, oracle 0.145, mrs_classdiff_tail 0.184 -> gap closed -14% (3 runs), compute within the fixed budget -> does not meet
 
 ## Reading (28 Oct)
 
