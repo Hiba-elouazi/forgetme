@@ -1,7 +1,7 @@
 # 0013: SCRUB's max pass covers the whole forget set (v2); SCRUB re-tuned on dev
 
 Status: **proposed** (28 Oct) by Hiba, prepared with Claude Code; Hiba chose "fix and
-re-tune". Needs both: Hiba ☑ Nourhane ☐. Found by the H5 check against the authors' code,
+re-tune". Signed: Hiba ☑ Nourhane ☑ (28 Oct, review of #14). Found by the H5 check against the authors' code,
 **after** E1 and E5 at 1% had been computed with the bug (cloud), **before** any E2 or E4
 run and before the protocol freeze. The re-tune used the dev condition only, with the
 unchanged grid and selection rule (0006).

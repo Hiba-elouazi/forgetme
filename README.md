@@ -76,11 +76,15 @@ main grid with its E5 stopping arms, `docs/runbook-e2.md`.
 | `python -m forgetme.timing --epochs 2 --threads 4` | E0 timing and the G0 rule | about 2 min |
 | `python -m forgetme.timing --logreg --threads 4` | Convex-track fit check (gradient norm < 1e-8) | 1–4 min |
 | `python -m forgetme.tune configs/dev.yaml` | Dev tuning: grid × every checkpoint, KS to retrain, noise floor | about 1 h (container) |
+| `python -m forgetme.evaluation.rescore_tuning configs/dev.yaml --frozen configs/e1_mvp.yaml` | Re-scores the tuning grid under W1 of log(1 + loss): winners under both metrics, paired bootstrap gaps, frozen budgets (decision 0010) | seconds, models cached |
 | `python -m forgetme.runner configs/e1_mvp.yaml` | E1: original, retrain and unlearners, seeds 0–2 | hours: models are cached |
 | `python -m forgetme.runner configs/e3_convex.yaml` | E3: Newton removal vs exact retrain | about 10 min |
 | `python -m forgetme.reporting.gate_g1` | Gate G1 from the cached E1 models | about 2 min |
 | `python -m forgetme.reporting.build --collect` | Folds `results/*.jsonl` into the tracked `results/results.parquet`, then rebuilds every summary and figure from it (MVP, E5 per condition and pooled, curves); without `--collect`, a fresh clone rebuilds them from the store alone | seconds |
 | `python -m forgetme.reporting.mvp` | MVP table (`results/summary/mvp.md`) and two figures, from the JSONL | seconds |
+| `python -m forgetme.calibrate.indicator_study configs/dev.yaml` | Indicator variants on the dev condition (decision 0007) | about 2 min, models cached |
+| `python -m forgetme.data.inspect_atypical configs/e1_mvp.yaml` | 50 atypical forget examples as a picture (N6) | seconds, scores cached |
+| `python -m forgetme.e4 configs/e4_ensembles.yaml` | E4: 16 models per side on P, KLoM-lite and LRT (N7) | 3–4 h |
 | `python -m forgetme.stopping configs/e2/<cell>.yaml` | E5 arms: one run to 2x budget, every arm replayed | 15-25 min per cell |
 | `python -m forgetme.reporting.e5 results/<x>_arms.jsonl` | E5 table and the pre-registered criterion (7.5) | seconds |
 
@@ -88,12 +92,14 @@ main grid with its E5 stopping arms, `docs/runbook-e2.md`.
 
 | Ready now | Coming (owner) |
 | --- | --- |
-| Frozen splits v1; H_cal-only normalization; random, dev, whole-class forget sets | Difficulty proxy and atypical sets, week 5 (Nourhane) |
-| CNN and logistic regression; seeded, bit-reproducible training; model cache | Agreement, JS divergence and noise floor for every cell, weeks 2–3 (Nourhane) |
-| Fine-tuning, NegGrad+, SCRUB on one checkpointed loop; Newton removal | Confidence and entropy attacks, weeks 2–3 (Nourhane) |
-| MRS controller (section 7.3), offline replay, E5 arms incl. SCRUB+R | MRS indicator, weeks 6–7 (Nourhane), then E5 |
-| Loss AUC, TPR at 1% FPR, tail share (0005), KS to retrain, convex metrics | Ensemble tests (E4), weeks 5–6 (Nourhane) |
-| Dev tuning, gate G1, MVP table and figures, median-of-3 timing | Thin Streamlit demo, weeks 9–10 (both) |
+| Frozen splits v1; H_cal-only normalization; random, dev, whole-class, atypical forget sets | E1 on the timing laptop, then the MVP (G2) (Nourhane runs, both review) |
+| Cross-fitted difficulty proxy (N6) | Peak memory per run (issue #7, Hiba) |
+| CNN and logistic regression; seeded, bit-reproducible training; model cache | Protocol freeze, end of week 4 (both) |
+| Fine-tuning, NegGrad+, SCRUB on one checkpointed loop; Newton removal | E2 grid with a noise floor per cell (both) |
+| MRS controller (7.3), offline replay, E5 arms incl. SCRUB+R | E4 campaign after the freeze (Nourhane) |
+| MRS indicator (N8): stratified AUC and tail gaps, permutation τ, drift; dev study (0007) | E5 arms on E1, E2 and E4 checkpoints (both) |
+| Similarity with noise floor (N4); loss, confidence and entropy attacks (N5) | Thin Streamlit demo, weeks 9–10 (both) |
+| Ensemble tests KLoM-lite and LRT (N7); dev tuning, gate G1, MVP table | |
 
 ## Rules that the tests enforce
 

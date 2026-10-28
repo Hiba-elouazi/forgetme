@@ -1,7 +1,7 @@
 # Experimental protocol: FROZEN (proposal 6.6, gate G2)
 
 Status: **ready to freeze, 28 Oct; frozen once both sign.** Signed off by: Hiba ☐
-Nourhane ☐. Prepared with Claude Code from decisions 0001-0009 and 0013. After the freeze, any
+Nourhane ☑ (28 Oct). Prepared with Claude Code from decisions 0001-0013. After the freeze, any
 change needs a decision record signed by both, and anything added is labelled
 **exploratory**. Section numbers refer to the proposal.
 
@@ -19,10 +19,16 @@ changed after them:
 | Indicator study (dev) | `results/summary/indicator_study.md` | 0007 (proposed) |
 | E5, random 1% (v1, v2) | `results/summary/e5_random_v1.md`, `e5_random.md` | Drift guard and averaging (0009) |
 | E5, atypical 1% | `results/summary/e5_atypical.md` | none (rules frozen before it) |
+| Dev noise floor, 5 retrains (dev) | `results/summary/dev_tuning_noise_floor.md` | Primary metric W1 -> W1 of log(1 + loss) (0010, proposed before any E5 run) |
+| MRS trajectories on dev (dev) | review of #10, commit `ca9c3cf` | 2-point utility guard as a declared sensitivity analysis (0012, proposed before any E5 run) |
+| E4 pilot, 6 models per side (3 vs 3) | `results/summary/e4_ensembles_n6.md` | E4 comparison design (0011 addendum: size-matched LRT, n/2 vs n/2 cross-fitted), decided on the reference comparisons only |
+| Dev tuning grid re-run and re-scored under W1 of log(1 + loss) (dev, after the freeze answers) | `results/summary/dev_tuning_rescore_w1_log1p.md` | none: the winner changes for NegGrad+ within noise (and for SCRUB v1, superseded by 0013); settings and budgets stay frozen (0010, point 4) |
+| E5 at 1% (both), at the choice of the primary MRS statistic | `e5_random.md`, `e5_atypical.md` | 0007 final: back to the pre-registered AUC x class x difficulty |
 | SCRUB v1 in E1 and E5 at 1% (bug in its max pass) | decision 0013 | SCRUB fixed and re-tuned on dev (0013); its E1 and E5 rows recomputed |
 
 **Not seen at the freeze (confirmatory):** E2 at random 5%, 10% and atypical 5%, 10%;
-E4 (ensembles); every H7a/H7b measurement outside the dev condition.
+the E4 campaign (8 vs 8 models; only the 3-vs-3 pilot was seen); every H7a/H7b measurement
+outside the dev condition.
 
 ## Data (6.1)
 Fashion-MNIST, frozen splits `splits/v1.json` (sha256 f238f46e...): D_train 50,000; H_cal
@@ -67,12 +73,18 @@ to every condition (the RQ7 fixed budget):
 | SCRUB v2 | lr 0.02, max_epochs 1 (alpha 0.001, gamma 0.99, T 4); takes no effective max-step (0013) | 774 (re-tuned, 0013) |
 | Newton removal (convex track) | closed form, precomputed full-data Hessian | - |
 
-## Primary metric (6.4, 0006, changed before any E5 or E2 data)
-1-Wasserstein distance (W1) between the forget-set loss distributions of the unlearned
-and the retrained model. Used for the oracle-chosen stopping point and the MRS success
-criterion. Replaced the KS distance, which at 500 forget examples did not separate the
-original model from a second retrain (signal/noise 1.4× vs 9.5× for W1). KS is reported
-as secondary.
+## Primary metric (6.4, 0006, 0010; both changed before any E5 or E2 data)
+1-Wasserstein distance between the distributions of **log(1 + loss)** on the forget set,
+unlearned vs retrained model. Used for the oracle-chosen stopping point and the MRS success
+criterion. History:
+- KS (proposal) did not separate the original model from retraining. Over 5 dev retrains its
+  separation is 0.92, below 1 (0006, 0010).
+- Raw W1 (0006) separates them (3.3) but is carried by a few exploding losses: 10 of 500
+  examples hold 57% of it.
+- W1 of log(1 + loss) separates best (4.6) (0010).
+
+Raw W1 and KS are reported as secondary. The dev-tuned settings and budgets stay frozen
+(0010, point 4).
 
 ## Secondary metrics (6.5)
 - Utility: accuracy and mean loss on F, the retained set and D_test; per-class test accuracy.
@@ -93,8 +105,10 @@ as secondary.
   (`configs/e2/*.yaml`, `docs/runbook-e2.md`).
 - **E3**: logistic regression, random 1%, seeds 0-2 (`configs/e3_convex.yaml`).
 - **E4**: 16 originals and 2 × 16 retrains on the pool P, random 1% and atypical 1% of P
-  (proposal 6.7, N7); config to be added by its owner before it runs, with no change to
-  anything above.
+  (proposal 6.7, N7; `configs/e4_ensembles.yaml`, `python -m forgetme.e4`). Budgets are
+  transferred as epochs over the retained set (0011). Every comparison is 8 vs 8 models,
+  cross-fitted over the halves of the retrained ensemble, with a size-matched
+  leave-one-out LRT. The chance reference is retrained vs retrained (0011 addendum).
 - **E5**: every stopping arm read off one run per (condition, seed, method) to twice the
   fixed budget, from E1 and E2 (`forgetme.stopping`, 0008).
 
@@ -115,9 +129,9 @@ as secondary.
   the original's; kept unchanged after E5 at 1% (0009 addendum).
 - Charging: passes up to the check where MRS decided, plus F + H_cal + probe forward
   passes per check (1/3 each).
-- **Which statistic is primary** is decision 0007 (proposed: AUC with class × difficulty;
-  Hiba's replication favoured the tail statistic). It must be accepted at this freeze;
-  all four variants are computed either way and the others are reported as sensitivity.
+- **Primary statistic: the stratified AUC with class × difficulty matching** (0007 final,
+  the design pre-registered in 7.3 and 7.5). The tail × class × difficulty, AUC × class and
+  tail × class variants are computed on every run and reported as sensitivity (0012).
 
 ## Statistics (6.6)
 Units of replication are (seed, forget-set draw) pairs. Example-bootstrap 95% intervals
@@ -153,15 +167,26 @@ between the transferred fixed budget and the oracle-chosen stopping point, avera
 conditions, without using more compute. If it does not, report that clearly; with H7a and
 H7b measured it is still a useful negative result.
 
-Operationalized (0006, 0009): the primary metric is W1; "averaged over conditions" is the
+Operationalized (0006, 0009, 0010): the primary metric is W1 of log(1 + loss); "averaged over conditions" is the
 ratio of means over all (condition, seed) runs of E1 and E2; "without more compute" holds
 on every run. The verdict is computed by `python -m forgetme.reporting.e5`, and reported
 both over all six conditions and over the four not seen at the freeze.
 
+## Declared sensitivity analyses (0012)
+1. The utility guard at 2 points (proposed on dev before any E5 run).
+2. Raw W1 for the oracle arm and the criterion.
+3. The three non-primary MRS variants.
+4. Atypical sets from the global hardest quintile (exploratory).
+
+They are reported after the primary results and never change the verdict of 7.5.
+
 ## Deviations from the proposal (all recorded)
 0004 (Newton criterion, post hoc), 0005 (G1 statistic, post hoc), 0006 (primary metric W1,
-before any E2/E5 data), 0008 (arm definitions and calibration, before E5), 0009 (drift
-guard and averaging, post hoc after E5 v1), 0013 (SCRUB max pass fixed and SCRUB
-re-tuned on dev, after E1 and E5 at 1%, before E2 and E4). Proposal 6.6's "freeze at the end of week 4,
+before any E2/E5 data), 0007 (primary MRS statistic, chosen after E5 at 1% was seen; it
+returns to the pre-registered design), 0008 (arm definitions and calibration, before E5),
+0009 (drift guard and averaging, post hoc after E5 v1), 0010 (primary metric W1 of
+log(1 + loss), proposed before E5), 0011 (E4 budgets; comparison design after the pilot's
+reference comparisons), 0012 (declared sensitivity analyses), 0013 (SCRUB max pass fixed
+and SCRUB re-tuned on dev, after E1 and E5 at 1%, before E2 and E4). Proposal 6.6's "freeze at the end of week 4,
 before the main grid runs" holds for E2 and E4; it does not hold for E1, E3 and the two
 1% E5 conditions, which are labelled above.

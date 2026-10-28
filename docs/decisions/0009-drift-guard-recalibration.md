@@ -1,7 +1,8 @@
 # 0009: Recalibrate the drift guard (amends 0008), and how "averaged" is computed
 
 Status: accepted by Hiba (28 Oct) under the standing request to follow the recommended
-option; Nourhane confirms in review of PR #10. Signed off by: Hiba ☑ Nourhane ☐.
+option; Nourhane confirms in review of PR #10. Signed off by: Hiba ☑ Nourhane ☑ (28 Oct, with the 2-point utility guard as a declared
+sensitivity analysis, 0012).
 **Made after the first E5 run, disclosed as such.** Written before the second run.
 
 ## What went wrong in E5 v1 (`results/summary/e5_random_v1.md`)

@@ -136,6 +136,26 @@ def test_runner_recomputes_rows_after_a_metric_change_without_rerunning_unlearni
     assert len(list(Path(new[2]["checkpoint_dir"]).glob("check_*.pt"))) == 2
 
 
+def test_noise_floor_distribution_end_to_end(tmp_path):
+    import yaml
+
+    from forgetme.evaluation import noise_floor
+
+    raw = {"experiment": "nf", "dataset": "synthetic",
+           "synthetic": {"n_train": 6000, "n_test": 200, "seed": 5}, "splits": None,
+           "model": {"epochs": 2, "batch_size": 128}, "forget": {"type": "dev"},
+           "seeds": [0], "threads": 1, "artifacts_dir": str(tmp_path / "artifacts")}
+    path = tmp_path / "nf.yaml"
+    path.write_text(yaml.safe_dump(raw), encoding="utf-8")
+    noise_floor.main([str(path), "--extra", "1", "--out", str(tmp_path / "out")])
+    text = (tmp_path / "out" / "nf_noise_floor.md").read_text(encoding="utf-8")
+    assert "3 retrained models with independent seeds give 3" in text
+    for metric in noise_floor.METRICS:
+        assert f"| {metric} |" in text
+    a = np.array([0.0, 0.0, 0.0, 10.0])
+    assert noise_floor.tail_dominance(a, np.zeros(4), k=1) == 1.0
+
+
 def test_log1p_w1_bounds_the_weight_of_exploding_losses(rng):
     base = rng.exponential(0.1, size=500)
     spiked = base.copy()

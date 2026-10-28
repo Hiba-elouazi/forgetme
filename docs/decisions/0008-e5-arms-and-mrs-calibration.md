@@ -1,7 +1,7 @@
 # 0008: E5 stopping arms and the calibration of the MRS rules
 
 Status: accepted by Hiba (28 Oct), BEFORE the first E5 run; Nourhane confirms in the review
-of PR #10. Signed off by: Hiba ☑ Nourhane ☐. Prepared with Claude Code. Fixes what section
+of PR #10. Signed off by: Hiba ☑ Nourhane ☑ (28 Oct; utility guard: see 0012). Prepared with Claude Code. Fixes what section
 7.3 leaves open, before any E5 number is read. **Drift guard and the averaging
 rule amended by 0009** after the first run.
 

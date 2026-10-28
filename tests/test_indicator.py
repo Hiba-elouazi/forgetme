@@ -120,3 +120,4 @@ def test_indicator_study_runs_end_to_end_on_synthetic_data(tmp_path):
                  "indicator_study.md"):
         assert (out / name).exists()
     assert "auc / class+diff / raw" in (out / "indicator_study.md").read_text(encoding="utf-8")
+

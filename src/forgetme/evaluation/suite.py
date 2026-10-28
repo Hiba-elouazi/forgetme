@@ -13,7 +13,7 @@
   the noise floor (`*_excess_lo/hi`) say whether a method is measurably further from
   retraining than retraining itself.
 
-`evaluate_ensembles` (E4, N7) arrives in weeks 5-6.
+`evaluate_ensembles` (E4, N7) delegates to evaluation/ensemble.py.
 """
 
 from __future__ import annotations
@@ -155,5 +155,7 @@ def evaluate(model: nn.Module, data: Mapping[str, ArrayDataset],
 
 def evaluate_ensembles(unlearned: list[nn.Module], retrained: list[nn.Module],
                        points: Mapping[str, ArrayDataset]) -> pd.DataFrame:
-    """Per-example KLoM-lite and likelihood-ratio accuracy for E4 (week 5-6, N7)."""
-    raise NotImplementedError("Weeks 5-6 (N7)")
+    """Per-example KLoM-lite and likelihood-ratio accuracy for E4 (N7, evaluation/ensemble.py)."""
+    from forgetme.evaluation.ensemble import evaluate_ensembles as run_ensembles
+
+    return run_ensembles(unlearned, retrained, points)
