@@ -24,5 +24,9 @@ first, as the risk table asks.
       Hayes et al., Yang & Yeung, Reference-Guided MU and MU-Mis; negative results kept.
 - [ ] Limitations: small models and data, CPU scale, empirical not formal evidence, no
       legal-compliance claim, why parameter distance is excluded as evidence.
-- [ ] A fresh clone reproduces every figure from cached results with one command.
-- [ ] No "guaranteed", "certified" or "compliant" about a neural network.
+- [x] A fresh clone reproduces every figure from cached results with one command
+      (`python -m forgetme.reporting.build`, from the tracked `results/results.parquet`).
+- [ ] No "guaranteed", "certified" or "compliant" about a neural network. Enforced on
+      the report drafts, summaries, protocol and README by `tests/test_report_language.py`
+      (a sentence passes only if it negates the word or is about the convex track); tick
+      once the final sections exist.
