@@ -38,5 +38,14 @@ forget set; a deployed rule would need it refreshed or argued harmless.
 
 **Fixed choices.** Hyperparameters were tuned once, on the dev condition, and
 transferred; other grids, budgets or optimizers could change every method's numbers.
-SCRUB's authors' default learning rate did nothing at this scale, so SCRUB ran with a
-dev-tuned rate that sits at the utility limit.
+SCRUB's authors' own configuration did not move the model on our dev condition (W1 to
+retraining 0.235, as the original's), so SCRUB ran with a dev-tuned rate that sits at the
+utility limit. **The SCRUB we evaluate is not SCRUB's max-min mechanism**: with the tuned
+single max epoch, the only max pass runs while the student still equals the teacher,
+where the KL gradient is zero, so no effective max-step is taken and our SCRUB acts as
+distillation-regularized fine-tuning. Settings where max-steps do act lost more than 1
+point of retained accuracy on the dev condition (decision 0011). Conclusions about SCRUB
+are therefore about SCRUB as tuned at this scale under a 1-point utility limit, not
+about its maximization step. Its tuned budget (774 steps) is a near-tie with 550 steps
+on a noisy curve, and its max pass was fixed after E1 and E5 at 1% had first been run
+(0011, disclosed).
