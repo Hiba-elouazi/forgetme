@@ -1,6 +1,6 @@
 # 0006: Primary metric W1 instead of KS; dev-tuned settings
 
-Status: accepted (27 Oct), before the protocol freeze. Signed off by: Hiba ☑ Nourhane ☐
+Status: accepted (27 Oct), before the protocol freeze. Signed off by: Hiba ☑ Nourhane ☑ (28 Oct; amended by 0010)
 (Hiba asked for the recommended options; Nourhane confirms in review). Changes the
 pre-registered primary metric of proposal section 6.4, so the report states it.
 

@@ -66,7 +66,8 @@ it; regenerate with `python -m forgetme.data.splits` only to check it, and creat
 
 ## Commands
 
-To reproduce the MVP on the timing laptop, follow `docs/runbook-week2.md`.
+To reproduce the MVP on the timing laptop, follow `docs/runbook-week2.md`; for the E2
+main grid with its E5 stopping arms, `docs/runbook-e2.md`.
 
 | Command | What it does | Time on a laptop |
 | --- | --- | --- |
@@ -82,6 +83,8 @@ To reproduce the MVP on the timing laptop, follow `docs/runbook-week2.md`.
 | `python -m forgetme.calibrate.indicator_study configs/dev.yaml` | Indicator variants on the dev condition (decision 0007) | about 2 min, models cached |
 | `python -m forgetme.data.inspect_atypical configs/e1_mvp.yaml` | 50 atypical forget examples as a picture (N6) | seconds, scores cached |
 | `python -m forgetme.e4 configs/e4_ensembles.yaml` | E4: 16 models per side on P, KLoM-lite and LRT (N7) | 3–4 h |
+| `python -m forgetme.stopping configs/e2/<cell>.yaml` | E5 arms: one run to 2x budget, every arm replayed | 15-25 min per cell |
+| `python -m forgetme.reporting.e5 results/<x>_arms.jsonl` | E5 table and the pre-registered criterion (7.5) | seconds |
 
 ## What exists today and what comes next
 

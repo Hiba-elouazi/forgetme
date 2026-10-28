@@ -1,0 +1,19 @@
+# E5 on the E1 condition (random 1%, seeds 0-2): every stopping arm read off one run per
+# method to its hard cap, twice the dev-tuned budget (decision 0006), checked every 50
+# steps. Same model block as E1, so originals, retrains and difficulty models are reused.
+#   python -m forgetme.stopping configs/e5_random.yaml
+experiment: e5_random
+dataset: fashion_mnist
+data_root: data
+splits: splits/v1.json
+model: {arch: cnn_small, epochs: 20, lr: 0.05, batch_size: 128, weight_decay: 5.0e-4}
+forget: {type: random, fraction: 0.01}
+methods:
+  - {name: finetune, lr: 0.01, dev_budget: 450, steps: 900}
+  - {name: neggrad_plus, lr: 0.01, beta: 0.95, dev_budget: 300, steps: 600}
+  - {name: scrub, lr: 0.02, max_epochs: 1, dev_budget: 550, steps: 1100}
+monitor: {type: mrs, match: [class, difficulty], check_every: 50, patience: 2}
+seeds: [0, 1, 2]
+threads: 4
+results_dir: results
+artifacts_dir: artifacts

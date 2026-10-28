@@ -9,7 +9,7 @@ difficulty scores, never from the dev set):
 * n originals trained on P, each from its own seed (shared by both forget sets), n even;
 * n retrained models on P minus F, each from its own seed: the oracle ensemble;
 * every method of the config applied to every original, with the dev-tuned settings and
-  the budget transferred in epochs over the retained set (decision 0009).
+  the budget transferred in epochs over the retained set (decision 0011).
 
 Then, per example of F, of a retained sample of P and of a never-seen sample of H_eval:
 KLoM-lite and the leave-one-out likelihood-ratio accuracy (evaluation/ensemble.py) of

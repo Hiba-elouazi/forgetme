@@ -1,9 +1,12 @@
-# 0007: Indicator statistic: the tail gap with class matching (answer to 0005)
+# 0007: MRS indicator: the stratified AUC with class x difficulty matching (answer to 0005)
 
-Status: **proposed, amended after review** (27 Oct) by Nourhane, prepared with Claude Code.
-Needs both: Nourhane ☐ Hiba ☐. Chosen on the dev condition only, as decision 0005 prescribes,
-and to be frozen at G2. The first version picked the AUC with class x difficulty matching;
-two independent checks reversed it (see "Amendment" below), and both versions stay here.
+Status: **final proposal for the freeze** (28 Oct) by Nourhane, prepared with Claude Code.
+Needs both: Nourhane ☑ Hiba ☐. History, all kept below:
+- **First proposal** (27 Oct, dev): AUC with class x difficulty matching.
+- **Amendment** (27 Oct, dev): the tail gap with class matching.
+- **Final** (28 Oct): back to the pre-registered AUC with class x difficulty matching, for the
+  reasons in the last section. Two of those reasons rest on E5 at 1%, which was seen before
+  this choice, and the protocol says so.
 
 ## Question
 
@@ -65,7 +68,7 @@ assumes (each seed uses its own scores).
 4. epsilon follows section 7.3 per condition: tau by permutation (it shrinks as the forget
    set grows) and |g| of the dev oracle (0.007 here, so epsilon = tau = 0.026 at n = 500).
 
-## Amendment after review (27 Oct): the tail gap with class matching becomes primary
+## Amendment after review (27 Oct): the tail gap with class matching (superseded on 28 Oct)
 
 Two independent checks, both on the dev condition only:
 
@@ -103,6 +106,39 @@ Decision:
 
 Not changed: the atypical-set definition. Hiba agrees with keeping the pre-registered one and
 adding the global-hardest variant as a labelled exploratory cell.
+
+## Final decision (28 Oct, at the protocol freeze): the pre-registered design
+
+Hiba asked at the freeze whether the primary indicator should be difficulty-matched
+(her recommendation) or class-only. **Primary: the stratified AUC gap with class x
+difficulty matching**, exactly as sections 7.3 and 7.5 pre-registered it. The other three
+variants (tail x class x difficulty, AUC x class, tail x class) are reported as
+sensitivity analyses. All four are computed on every run (0008).
+
+Why the amendment does not stand:
+
+1. **Class-only matching fails the case the contribution is about.** On atypical 1% (E5,
+   `results/summary/e5_atypical.md`), both class-only variants stop at the first check in
+   9 of 9 runs: atypical forget examples immediately look worse than typical class-matched
+   references (overshoot). That is H7d, written in the proposal before any data, and it
+   was the reason difficulty matching was there in the first place. The amendment relied
+   on random sets only, where H7d predicts the two matchings agree.
+2. **Of the two difficulty-matched statistics, the tail gap is too weak to stop on.** On dev
+   it rejects the original model in only 20–25% of subsets of 50–100 examples
+   (`indicator_power.csv`), and on E5 random 1% it stops every method within the first two
+   checks (steps 50–100), before NegGrad+ has forgotten anything (forget accuracy 0.985
+   against 0.961 at the fixed budget). A rule that stops early fails silently, in the direction
+   that matters for privacy.
+3. **The AUC (class x difficulty) errs on the strict side.** On Hiba's weights it rejects an
+   independent retrain in 40% of 250-example subsets (15% on Nourhane's), against at most 10%
+   for H7a. That is reported as an H7a result, not hidden. A too-strict rule keeps unlearning
+   longer and is charged for it in H7c.
+
+Disclosure: points 1 and 2 use E5 at 1%, which was seen before this choice. The choice goes
+back to the pre-registered design rather than to the best-scoring variant, and on both 1%
+conditions the success criterion is NOT MET for both difficulty-matched variants (Hiba's
+`e5_*.md`), so no 1% verdict depends on it. The confirmatory evidence is E2 at 5% and 10%
+and E4, none of which is seen yet.
 
 ## N6 inspection, and an open point for the protocol freeze
 

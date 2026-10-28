@@ -1,7 +1,8 @@
 # 0010: Primary metric W1 of log(1 + loss), amending 0006
 
-Status: **proposed** (27 Oct) by Nourhane, prepared with Claude Code, as her review of
-decision 0006. Needs both: Nourhane ☐ Hiba ☐. Before the protocol freeze; dev condition only.
+Status: **proposed** (27 Oct, 13:37 UTC) by Nourhane, prepared with Claude Code, as her review
+of decision 0006; **point 4 settled on 28 Oct** (budgets stay frozen). Needs both:
+Nourhane ☑ Hiba ☐. Proposed on dev data only, **before the first E5 run** (27 Oct, 16:30 UTC).
 
 ## Review of 0006
 
@@ -45,13 +46,24 @@ oracle-chosen checkpoint and every comparison made with it.
    retrain stays one per cell (6.6), but the report also shows the dev spread above, and the
    paired-excess intervals of `evaluation/suite.py` include the noise floor's own
    example-level uncertainty.
-4. **Re-select the dev-tuned settings under the new metric** before the freeze. Tuning rows
-   keep per-example forget losses, so `forgetme.tune` can re-apply the metric offline. On the
-   winners' trajectories the best checkpoint moves little: NegGrad+ from step 300 to 350;
-   fine-tuning and SCRUB do not change.
+4. **The dev-tuned settings and budgets stay frozen** (answer to Hiba's question at the
+   freeze, 28 Oct; her recommendation). The metric changes how distances are *measured*
+   (the oracle arm, the success criterion, the tables), not the methods. Three reasons:
+   - re-selecting now would be a post hoc change: E1 and E5 at 1% have run with these
+     settings and their results are known;
+   - on dev it would barely move anything: on the tuned runs, the best checkpoint moves
+     from step 300 to 350 for NegGrad+ (one check), and not at all for fine-tuning and SCRUB;
+   - E5 stores per-example losses at every checkpoint, so measuring under the new metric
+     replays the arms without training anything.
+
+   To make the second point complete, the full tuning grid is re-scored offline under
+   log(1 + loss) from the stored per-example forget losses
+   (`results/dev_tuning.jsonl`, on the machine that ran the tuning), and any change of
+   winner is disclosed. The settings are not changed.
 
 ## Disclosure
 
 Like 0006, this changes the pre-registered primary metric after seeing dev data, before the
-freeze. The report states the original KS criterion, the 0006 change, this amendment and
+freeze. It was proposed before any E5 number existed. E5 at 1% (seen at the freeze) is
+re-scored under it and labelled non-confirmatory with the rest of E5 at 1%. The report states the original KS criterion, the 0006 change, this amendment and
 the numbers that motivated each step.
