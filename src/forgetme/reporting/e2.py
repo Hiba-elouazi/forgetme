@@ -13,8 +13,10 @@ results/summary/e2_grid.md:
   relative to retraining (RQ5).
 
 Every comparison is paired by seed within a cell (the same original, forget set and
-retrained model). E2 trains its second retrain on seed 0 only (proposal 6.6), so a
-cell's noise floor is the mean of the floors its rows report, applied to every seed.
+retrained model). The runner trains a second retrain for every seed (`runner.refs()`,
+issue #24), so each seed's distance is divided by its own noise floor, as the replication
+tool does; a seed without one falls back to the cell's mean floor. A diverged run (NaN
+losses: SCRUB at 5% and 10%, decision 0015) is counted by `summarize`, never dropped.
 """
 
 from __future__ import annotations
@@ -62,6 +64,7 @@ def per_seed(rows: list[dict]) -> tuple[dict[str, list[dict]], dict[str, float |
         if r["method"] not in METHODS or rt is None:
             continue
         w1log = r.get("w1log_forget_vs_retrain")
+        floor = r.get("w1log_forget_noise_floor") or floors["w1log"]  # own seed's floor
         out.setdefault(r["method"], []).append({
             "seed": r["seed"],
             "forget_acc": r["acc_forget"], "retrain_forget_acc": rt["acc_forget"],
@@ -69,8 +72,7 @@ def per_seed(rows: list[dict]) -> tuple[dict[str, list[dict]], dict[str, float |
             "auc": r["mia_auc_forget"], "retrain_auc": rt["mia_auc_forget"],
             "tpr1": r.get("mia_tpr1_forget"),
             "w1log": w1log,
-            "x_floor": (w1log / floors["w1log"] if w1log is not None and floors["w1log"]
-                        else None),
+            "x_floor": w1log / floor if w1log is not None and floor else None,
             "agree_test": r.get("agree_test_vs_retrain"),
             "cost": (None if r["method"] == "original"
                      else r["cost_passes"] / rt["cost_passes"])})
@@ -99,7 +101,7 @@ def report(sources: dict[str, list[dict]]) -> str:
     md = ["# E2: methods vs retraining across forget sets (RQ1-RQ3, RQ5, RQ6)", "",
           "Mean [min, max] over seeds, each method paired by seed with the retrained model "
           "of the same forget set. The noise floor is the distance between two retrained "
-          "models of the same cell (seed 0's second retrain in E2, proposal 6.6). The "
+          "models of the same cell and seed; the cell's mean floor is shown. The "
           "retrained model's AUC, not 0.5, is the target for membership. Cells: "
           + ", ".join(f"{n} ({_n_seeds(data[c][0])} seeds)"
                       for n, c in zip(names, data, strict=True)) + ".", "",

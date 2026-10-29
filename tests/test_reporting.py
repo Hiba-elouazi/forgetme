@@ -316,3 +316,17 @@ def test_build_writes_the_e2_grid_only_once_e2_has_run(tmp_path):
     assert results / "summary" / "e2_grid.md" in add("e2_random_05")
     md = (results / "summary" / "e2_grid.md").read_text(encoding="utf-8")
     assert "| Method | random 5% |" in md and "smoke" not in md
+
+
+def test_e2_grid_divides_each_seed_by_its_own_noise_floor():
+    """runner.refs() trains a noise floor per seed (issue #24): seed-specific multiples."""
+    from forgetme.reporting.e2 import per_seed
+
+    rows = _grid_cell(0.06, floor_seeds=(0, 1))
+    for r in rows:
+        if r["seed"] == 1:
+            r["w1log_forget_noise_floor"] = 0.03
+    recs, floors = per_seed(rows)
+    by_seed = {r["seed"]: r["x_floor"] for r in recs["finetune"]}
+    assert by_seed == {0: 0.06 / 0.02, 1: 0.06 / 0.03}
+    assert abs(floors["w1log"] - 0.025) < 1e-12  # the cell's mean floor, shown in the table
