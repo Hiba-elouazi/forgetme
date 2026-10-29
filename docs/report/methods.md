@@ -39,8 +39,10 @@ A step is one retained mini-batch of 128 (NegGrad+ adds one forget batch per ste
   0.99, the authors' defaults. Checked against the authors' code: given the same batches,
   our updates match theirs to 1e-6 (decision 0013). The first max pass happens while the
   student still equals the teacher, where the KL gradient is zero, so with one max epoch
-  (our tuned setting) SCRUB takes no effective max-step and acts as distillation-
-  regularized fine-tuning; settings with effective max-steps lost more than 1 point of
+  (our tuned setting) and a 1% forget set SCRUB takes no effective max-step and acts as
+  distillation-regularized fine-tuning. With larger forget sets the pass is longer and
+  amplifies the float-level KL about six-fold per batch: at 5% and 10% it diverges to NaN
+  weights within 16-18 batches (decision 0015). Settings with effective max-steps lost more than 1 point of
   retained accuracy on the dev condition. With the authors' own configuration (lr 5e-4,
   batches 512 / 256, 3 epochs) SCRUB does not move on our dev condition (W1 0.235, as the
   original's).

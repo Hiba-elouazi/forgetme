@@ -42,8 +42,11 @@ SCRUB's authors' own configuration did not move the model on our dev condition (
 retraining 0.235, as the original's), so SCRUB ran with a dev-tuned rate that sits at the
 utility limit. **The SCRUB we evaluate is not SCRUB's max-min mechanism**: with the tuned
 single max epoch, the only max pass runs while the student still equals the teacher,
-where the KL gradient is zero, so no effective max-step is taken and our SCRUB acts as
-distillation-regularized fine-tuning. Settings where max-steps do act lost more than 1
+where the KL gradient is zero. At 1% (four max batches) no effective max-step is taken
+and our SCRUB acts as distillation-regularized fine-tuning. At 5% and 10% the same pass
+amplifies the float-level KL about six-fold per batch and the model diverges to NaN
+weights (issue #24, decision 0015): SCRUB's 5% and 10% cells record that the tuned
+setting does not transfer, and are reported as diverged. Settings where max-steps do act lost more than 1
 point of retained accuracy on the dev condition (decision 0013). Conclusions about SCRUB
 are therefore about SCRUB as tuned at this scale under a 1-point utility limit, not
 about its maximization step. Its tuned budget (774 steps) is a near-tie with 550 steps
