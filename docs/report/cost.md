@@ -1,7 +1,7 @@
 # Cost (RQ5): first draft (Hiba)
 
-Draft of 29 Oct, before E2 and the E3 cells at 5% and 10% (decision 0014): the E1 and E3 1%
-numbers are results; the E2 rows below are expectations computed from the frozen budgets,
+Draft of 29 Oct, before E2: the E1 and E3 numbers are results (E3 at 5% and 10% from
+#21, decision 0014); the E2 rows below are expectations computed from the frozen budgets,
 written before E2 ran, and will be replaced by measurements. Method of accounting:
 `methods.md`, "Cost accounting".
 
@@ -47,22 +47,29 @@ Across machines (`results/summary/replication_e1_mvp.md`), the pass ratios are i
 construction; seconds are not compared, since each machine runs other jobs and thread
 counts.
 
-## E3, random 1%: logistic regression
+## E3: logistic regression at random 1%, 5% and 10%
 
-FLOPs, hardware-independent (cloud rows; `results/summary/e3_sizes.md`):
+FLOPs, hardware-independent (cloud rows, seeds 0-2, identical across seeds;
+`results/summary/e3_sizes.md`). The retrain's FLOPs count one Newton polish step and not
+the L-BFGS warm start, so they are a lower bound and every share is an upper bound.
 
-| | GFLOP | Share of one retrain (211 GFLOP) |
-| --- | --- | --- |
-| Full-data Hessian (once per original model) | 213 | 101% |
-| One Newton removal request (500 examples) | 4.7 | 2.2% |
-| Request + Hessian, if the Hessian is built for one request | 218 | 103% |
+| Forget set | Request GFLOP (predicted in 0014) | Retrain GFLOP | Request / retrain | Request + Hessian (213 GFLOP) / retrain |
+| --- | --- | --- | --- | --- |
+| 1% (500) | 4.7 (4.7) | 211 | 2.2% | 103% |
+| 5% (2,500) | 13.2 (13.2) | 203 | 6.5% | 112% |
+| 10% (5,000) | 23.9 (23.9) | 192 | 12.5% | 124% |
 
-- **Second half of RQ5 at 1%: supported for the precompute claim.** Building the Hessian
-  costs about one retrain, so Newton removal pays off only when the Hessian is precomputed
-  and reused across requests; a single request is then 2.2% of a retrain.
-- Its growth with forget-set size is measured by the E3 cells at 5% and 10% (0014), against
-  the predictions written there: about 13.2 and 23.9 GFLOP per request (6.3% and 11.3% of a
-  retrain).
+- **Second half of RQ5: supported.** Building the full-data Hessian costs about one
+  retrain (101% at 1%), so Newton removal pays off only when the Hessian is precomputed
+  once and reused across requests; a request alone is then 2.2-12.5% of a retrain.
+- **Its cost grows with forget-set size, as predicted**, and its share grows faster than
+  its FLOPs, since a retrain on fewer examples costs less: the FLOPs match the
+  predictions exactly, the shares run 0.2 and 1.2 points above them (0014 said "slightly
+  more"). Request FLOPs grow x5.1 for x10 examples, because the fixed 2.55-GFLOP solve
+  dominates a 1% request.
+- Closeness falls as the request grows (distance closed 96.4%, 93.0%, 88.6%): a
+  larger request costs more and is also less exact. Seconds: 0.08 to 0.66 s per request in the
+  cloud; the report's seconds come from the timing laptop (0002).
 
 ## E2: expected pass ratios, from the frozen budgets (to be replaced by measurements)
 
