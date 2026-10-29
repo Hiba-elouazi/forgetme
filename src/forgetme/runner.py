@@ -139,6 +139,14 @@ def _spec(cfg: ExperimentConfig, splits: Splits, role: str, seed: int,
     return spec
 
 
+def unlearn_spec(cfg: ExperimentConfig, splits: Splits, name: str, params: dict[str, Any],
+                 seed: int, forget_ids: np.ndarray) -> dict[str, Any]:
+    """Cache spec of one unlearned model; shared with the demo, which loads these models."""
+    return {**_spec(cfg, splits, f"unlearn-{name}", seed, forget_ids), "params": params,
+            "timing_repeats": cfg.timing_repeats,
+            "threads": cfg.threads}  # cached seconds are only valid at that count
+
+
 def _train_or_load(cache: ModelCache, spec: dict[str, Any], model_cfg: ModelConfig,
                    train_fn) -> tuple[Any, CostRecord]:
     key = cache.key(spec)
@@ -278,9 +286,7 @@ def run(cfg: ExperimentConfig) -> Path:
             else:
                 # unlearned models are cached like trained ones, so adding a metric later
                 # re-evaluates them instead of re-running (and re-timing) the unlearning
-                spec = {**_spec(cfg, splits, f"unlearn-{method.name}", seed, forget_ids),
-                        "params": method.params, "timing_repeats": cfg.timing_repeats,
-                        "threads": cfg.threads}  # cached seconds are only valid at that count
+                spec = unlearn_spec(cfg, splits, method.name, method.params, seed, forget_ids)
                 key = cache.key(spec)
                 if cache.has(key):
                     log(f"load  {method.name:<10} seed={seed} (cached unlearned model)")
