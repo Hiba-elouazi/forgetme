@@ -7,6 +7,8 @@ Proposal 8.4 rule 6 and 12.2: a fresh clone reproduces all figures from cached r
 with one command. Rebuilt from the store, with no model and no training:
 
 * MVP (10.1): results/summary/mvp.md and results/figures/mvp_{forgetting,cost}.png;
+* E2 main grid (RQ1-RQ3, RQ5, RQ6), once E2 has run: results/summary/e2_grid.md, with
+  E1 as the random 1% cell;
 * E3 across forget-set sizes (RQ5, H3; decision 0014): results/summary/e3_sizes.md;
 * E5 per condition: results/summary/<source without _arms>.md;
 * E5 pooled: e5_both_1pct.md (random and atypical 1%); once E2 has run, e2_arms.md (the
@@ -26,6 +28,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+from forgetme.reporting import e2 as e2_grid
 from forgetme.reporting import e3, e5, e5_figure, mvp, store
 
 HISTORICAL = {
@@ -67,6 +70,13 @@ def build(results: str | Path) -> list[Path]:
         mvp.write(results, mvp.dedupe(rows["e1_mvp"]), mvp.dedupe(rows.get("e3_convex", [])))
         written += [summary / "mvp.md", results / "figures" / "mvp_forgetting.png",
                     results / "figures" / "mvp_cost.png"]
+
+    grid = {s: mvp.dedupe(r) for s, r in rows.items()
+            if e2_grid.cell_of(s) and kinds.get(s) == "runs"}
+    if any(s != "e1_mvp" for s in grid):  # E2 has run: the grid with E1 as its sixth cell
+        out = summary / "e2_grid.md"
+        out.write_text(mvp.keep_notes(out, e2_grid.report(grid)), encoding="utf-8")
+        written.append(out)
 
     e3_sources = {s: mvp.dedupe(r) for s, r in rows.items()
                   if s.startswith("e3_") and kinds.get(s) == "runs"}
