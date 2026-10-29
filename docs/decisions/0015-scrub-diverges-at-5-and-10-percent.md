@@ -1,7 +1,7 @@
 # 0015: SCRUB's tuned max pass diverges at 5% and 10%; diverged runs are counted, never dropped
 
 Status: **proposed** (29 Oct) by Hiba, prepared with Claude Code, from Nourhane's issue
-#24. Signed: Hiba ☐ Nourhane ☐. Written **after** one E2 row had been seen (atypical 5%,
+#24. Signed: Hiba ☑ (29 Oct) Nourhane ☐. Written **after** one E2 row had been seen (atypical 5%,
 seed 0, timing laptop) and before the rest of E2: the reporting rule below is therefore a
 rule set after seeing data, and is disclosed as such. Nothing in the frozen protocol's
 methods, settings or criterion changes.
