@@ -179,3 +179,42 @@ def test_build_rebuilds_every_output_from_the_store_alone(tmp_path):
     assert "old numbers" not in e5_md and "gap closed 50%" in e5_md
     assert e5_md.endswith("\n## Reading (28 Oct)\n\n- kept\n")
     assert build(tmp_path) and (summary / "e5_random.md").read_text(encoding="utf-8") == e5_md
+
+
+def _e1_machine(w1, scrub_steps=774, floor=0.05):
+    rows = []
+    for seed in (0, 1, 2):
+        base = {"seed": seed, "experiment": "e1_mvp", "config_hash": "h",
+                "env": {"processor": "x86_64", "threads": "4"}}
+        rows += [{**base, "method": "retrain", "params": {}, "cost_passes": 100.0,
+                  "w1_forget_vs_retrain": 0.0},
+                 {**base, "method": "retrain_noise_floor", "params": {}, "cost_passes": 100.0,
+                  "w1_forget_vs_retrain": floor}]
+        for method, value in w1.items():
+            params = {"steps": scrub_steps} if method == "scrub" else {}
+            rows.append({**base, "method": method, "params": params, "cost_passes": 10.0,
+                         "w1_forget_vs_retrain": value, "acc_forget": 0.98,
+                         "acc_test": 0.92, "cost_seconds": 10.0})
+    return rows
+
+
+def test_replication_compares_machines_against_their_own_noise_floor(tmp_path):
+    from forgetme.reporting.replication import load, main, report
+
+    cloud = {"finetune": 0.20, "neggrad_plus": 0.09, "scrub": 0.17}
+    md = report({"cloud": _e1_machine(cloud), "laptop": _e1_machine(cloud, floor=0.10)})
+    assert "**the same** on every machine (NegGrad+ < SCRUB (max_epochs 1) < Fine-tune)" in md
+    assert "- Fine-tune: x noise floor cloud 4.0, laptop 2.0 (largest gap 2.0)" in md
+    assert "different parameters" not in md
+
+    swapped = {**cloud, "neggrad_plus": 0.30}
+    md = report({"cloud": _e1_machine(cloud), "old": _e1_machine(swapped, scrub_steps=550)})
+    assert "**differs** between machines" in md
+    assert "SCRUB (max_epochs 1) ran with different parameters**" in md
+
+    path = tmp_path / "e1.jsonl"
+    path.write_text("\n".join(json.dumps(r) for r in _e1_machine(cloud)), encoding="utf-8")
+    assert len(load(str(path))) == 15
+    main([f"a={path}", f"b={path}", "--results", str(tmp_path)])
+    assert "**the same**" in (tmp_path / "summary" / "replication_e1_mvp.md").read_text(
+        encoding="utf-8")
