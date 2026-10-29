@@ -60,6 +60,16 @@ for c in atypical_05 random_05 atypical_10 random_10 atypical_01; do
 done > e2.log 2>&1
 ```
 
+## E3 cells (convex track, decision 0014; about 20 min)
+
+Logistic regression at random 5% and 10%, for Newton removal's wall-clock next to its FLOPs
+(the originals of E3 at 1% are reused):
+
+```bash
+python -m forgetme.runner configs/e3/random_05.yaml
+python -m forgetme.runner configs/e3/random_10.yaml
+```
+
 ## Afterwards (minutes)
 
 ```bash

@@ -181,6 +181,32 @@ def test_build_rebuilds_every_output_from_the_store_alone(tmp_path):
     assert build(tmp_path) and (summary / "e5_random.md").read_text(encoding="utf-8") == e5_md
 
 
+def test_e3_summary_across_forget_set_sizes():
+    """Decision 0014: Newton removal's closeness and cost per forget-set size (RQ5, H3)."""
+    from forgetme.reporting.e3 import report
+
+    def cell(n_forget, request_flops):
+        rows = []
+        for seed in (0, 1):
+            rows += [
+                {"method": "original", "seed": seed, "n_forget": n_forget,
+                 "convex_retain_grad_norm": 100.0, "convex_dist_vs_original": 1.0},
+                {"method": "retrain", "seed": seed, "n_forget": n_forget,
+                 "cost_flops": 2e11, "cost_seconds": 100.0},
+                {"method": "newton", "seed": seed, "n_forget": n_forget,
+                 "convex_retain_grad_norm": 4.0, "convex_dist_vs_original": 0.05,
+                 "cost_flops": request_flops, "cost_precompute_flops": 2e11,
+                 "cost_seconds": 0.1}]
+        return rows
+
+    md = report({"e3_random_10": cell(5000, 2e10), "e3_convex": cell(500, 5e9)})
+    lines = [line for line in md.splitlines() if line.startswith("| random")]
+    assert [line.split(" |")[0] for line in lines] == ["| random 1% (500)", "| random 10% (5000)"]
+    assert "| 95.0% [95.0%, 95.0%] | 25.0x [25.0x, 25.0x] | 5.0 [5.0, 5.0] |" in lines[0]
+    assert "| 2.5% [2.5%, 2.5%] | 102% [102%, 102%] |" in lines[0]
+    assert "x4.00 for x10 examples" in md
+
+
 def _e1_machine(w1, scrub_steps=774, floor=0.05):
     rows = []
     for seed in (0, 1, 2):
@@ -218,3 +244,17 @@ def test_replication_compares_machines_against_their_own_noise_floor(tmp_path):
     main([f"a={path}", f"b={path}", "--results", str(tmp_path)])
     assert "**the same**" in (tmp_path / "summary" / "replication_e1_mvp.md").read_text(
         encoding="utf-8")
+
+
+def test_mvp_rebuild_keeps_the_hand_written_reading(tmp_path):
+    """The timing laptop's reading of E1 sits at the end of mvp.md; a rebuild keeps it."""
+    (tmp_path / "e1_mvp.jsonl").write_text("\n".join(json.dumps(r) for r in _rows()),
+                                           encoding="utf-8")
+    (tmp_path / "summary").mkdir()
+    (tmp_path / "summary" / "mvp.md").write_text(
+        "stale table\n\n## Reading (29 Oct)\n\n- NegGrad+ within the noise floor.\n",
+        encoding="utf-8")
+    main(["--results", str(tmp_path)])
+    md = (tmp_path / "summary" / "mvp.md").read_text(encoding="utf-8")
+    assert "stale table" not in md and "| Fine-tune |" in md
+    assert md.endswith("\n## Reading (29 Oct)\n\n- NegGrad+ within the noise floor.\n")

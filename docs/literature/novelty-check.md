@@ -61,3 +61,39 @@ never-seen ones is concentrated in the hardest quintile.
   v1 was *Toward Understanding Unlearning Difficulty…*,
   [arXiv 2601.09624](https://arxiv.org/html/2601.09624v1)): a difficulty metric for
   unlearning, relevant to our difficulty proxy (N6).
+
+## Repeat at G2 (29 Oct 2026, Hiba, prepared with Claude Code)
+
+**What was searched.** The arXiv API, sorted by submission date, for unlearning with
+"stopping" / "when to stop" / "early stopping"; with "without retraining" / "oracle-free" /
+"retrain-free" and hyperparameters or stopping; and with held-out references matched on
+difficulty. The two papers left unread above were read (abstracts). **Not done: the
+citation lists** ("cited by" SCRUB, Hayes et al. 2024, Zhao et al. 2024): Google Scholar
+cannot be browsed automatically, and Semantic Scholar and OpenAlex refused requests from
+this network that day (rate limit; OpenAlex's free daily budget exhausted). To finish G2,
+open each paper's "Cited by" list in Google Scholar and screen the titles for stopping,
+retrain-free tuning or matched references:
+[SCRUB](https://scholar.google.com/scholar?q=%22Towards+Unbounded+Machine+Unlearning%22),
+[Hayes et al.](https://scholar.google.com/scholar?q=%22Inexact+Unlearning+Needs+More+Careful+Evaluations%22),
+[Zhao et al.](https://scholar.google.com/scholar?q=%22What+makes+unlearning+hard+and+what+to+do+about+it%22).
+
+**Verdict unchanged, claim narrower.** Three June 2026 papers add retrain-free stopping
+rules, each tied to its own method; none compares forget examples with matched never-seen
+references, matches on difficulty, uses a test tolerance, or validates the rule against
+retraining oracles. Read from abstracts; the full texts should be checked before the
+report's related-work section is final.
+
+| Paper | What it does | Difference from MRS |
+| --- | --- | --- |
+| *PURGE: Projected Unlearning via Retain-Guided Erasure*, [arXiv 2606.03808](https://arxiv.org/abs/2606.03808) | Image classifiers (CIFAR-10, MNIST, SVHN, STL10, PathMNIST), class-level forgetting: A-GEM-style projected unlearning toward the retain set's confusion pattern, with **two self-regulating stopping criteria** (a retain-loss budget and a forget-accuracy target) | The second retrain-free stopping rule for image classifiers after MU-Mis, again tied to its own method and to class forgetting; thresholds on accuracy and loss, no never-seen reference, no matching, no tolerance from a test |
+| *Fast Unlearning at Scale via Margin Self-Correction* (MASC), [arXiv 2606.02920](https://arxiv.org/abs/2606.02920) | Language models: shrinks the logit gap of forget tokens, with an **online stopping rule** (stop when the gap is small on enough token positions) that needs no downstream evaluation | Online and retrain-free like MRS, but language models and a rule specific to its own objective |
+| *How Hard Can It Be? Hardness-Aware Multi-Objective Unlearning* (HAMU), [arXiv 2606.02119](https://arxiv.org/abs/2606.02119) | Constrained-optimization unlearning (images and text); a hardness measure (forget-retain similarity) signals when retain damage becomes unavoidable and "stopping should be considered" | "Hardness" is forget-retain similarity, not per-example difficulty; a method with a stopping signal, not a method-agnostic rule over checkpoints |
+| *How Learning Governs Unlearning across the Memorization-Generalization Spectrum*, [arXiv 2610.08577](https://arxiv.org/abs/2610.08577) | Modular addition and LLMs: generalization-heavy models suffer more retain damage when unlearned than memorization-heavy ones | No stopping rule; background for H7d (how memorization shapes unlearning) |
+| *A Mechanistic Perspective and Circuit-Guided Difficulty Metric for Unlearning* (CUD), [arXiv 2601.09624](https://arxiv.org/abs/2601.09624) | Language models: a pre-unlearning, circuit-based per-sample difficulty score, stable across methods | An alternative difficulty proxy (ours is cross-fitted loss, N6); no stopping rule |
+
+**Consequence for the report.** Retrain-free stopping rules now exist for three methods
+(MU-Mis, PURGE, MASC), so "a retrain-free stopping rule" is not new by itself. The claim
+is the combination: **method-agnostic** (one rule for fine-tuning, NegGrad+ and SCRUB),
+**matched never-seen references** (class, and class x difficulty), **a test tolerance**,
+and **validation against retraining oracles**. Position against MU-Mis, PURGE and MASC
+together.

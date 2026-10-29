@@ -1,7 +1,7 @@
 # 0012: Sensitivity analyses declared at the freeze
 
-Status: **proposed** (28 Oct) by Nourhane, prepared with Claude Code. Needs both: Nourhane ☑
-Hiba ☐. Declared before the freeze, so that reporting them later cannot be read as searching
+Status: **proposed** (28 Oct) by Nourhane, prepared with Claude Code. Accepted at the freeze (28 Oct).
+Signed: Nourhane ☑ Hiba ☑. Declared before the freeze, so that reporting them later cannot be read as searching
 for a favourable variant. None of them changes a primary rule or the verdict of the success
 criterion (7.5), which is computed with the primary settings only.
 

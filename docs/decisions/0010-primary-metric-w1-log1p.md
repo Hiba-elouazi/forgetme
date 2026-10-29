@@ -2,8 +2,8 @@
 
 Status: **proposed** (27 Oct, 13:37 UTC) by Nourhane, prepared with Claude Code, as her review
 of decision 0006; **point 4 settled on 28 Oct** (budgets stay frozen, 19:32 UTC), then
-checked on the full re-scored grid (28 Oct, 20:10 UTC; it stands). Needs both:
-Nourhane ☑ Hiba ☐. Proposed on dev data only, **before the first E5 run** (27 Oct, 16:30 UTC).
+checked on the full re-scored grid (28 Oct, 20:10 UTC; it stands). Accepted at the
+freeze (28 Oct). Signed: Nourhane ☑ Hiba ☑. Proposed on dev data only, **before the first E5 run** (27 Oct, 16:30 UTC).
 
 ## Review of 0006
 
