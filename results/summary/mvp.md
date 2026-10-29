@@ -21,3 +21,43 @@ Tail share: forget losses above H_eval's 90th loss percentile (0.10 = looks neve
 | 2 | 93.9% | 34.0x | 0.06 s | 18.7 s |
 
 Figures: `results/figures/mvp_forgetting.png`, `results/figures/mvp_cost.png` (regenerate with `python -m forgetme.reporting.build`).
+
+## Reading (29 Oct, timing laptop)
+
+Rows from the timing laptop (Intel64 Family 6 Model 142, Windows 11, 4 threads; decision 0002), SCRUB v2 at
+774 steps (0013). Primary metric W1 of log(1 + loss) (0010). "Excess" is the method's
+distance to the retrained model minus the second retrain's, with a paired 95% bootstrap over
+the 500 forget examples (`w1log_forget_excess*` in the rows); an interval containing 0 means
+the method is not measurably further from retraining than a second retrain is.
+
+| Seed | Fine-tune | NegGrad+ | SCRUB (max_epochs 1) |
+| --- | --- | --- | --- |
+| 0 | +0.070 [+0.037, +0.094] | +0.009 [−0.014, +0.028] | +0.048 [+0.018, +0.069] |
+| 1 | +0.041 [+0.011, +0.066] | −0.004 [−0.021, +0.019] | +0.011 [−0.014, +0.034] |
+| 2 | +0.068 [+0.037, +0.090] | +0.014 [−0.006, +0.036] | +0.050 [+0.017, +0.072] |
+| Retained accuracy lost (points, seeds 0 / 1 / 2) | 0.12 / 0.40 / 0.36 | 0.27 / 0.42 / 0.67 | 0.98 / **2.65** / **1.86** |
+
+- **NegGrad+ is within the noise floor on all three seeds**, under raw W1 as well. On the
+  cloud machine (same code, seeds and splits, other weights), its raw-W1 interval excluded 0
+  on seeds 0 and 2 (+0.082 [+0.023, +0.131], +0.031 [+0.003, +0.083]). Whether NegGrad+ is "as
+  close as retraining" at this budget depends on the weights, so the report shows both
+  machines rather than one.
+- **Fine-tuning stays measurably far on every seed.**
+- **SCRUB (max_epochs 1) reaches the noise level only on seed 1, where it loses the most
+  retained accuracy** (2.65 points). Its dev-tuned budget, chosen to lose at most 1 point on
+  the dev probe, loses more than 1 point of retained accuracy on 2 of 3 E1 seeds on both
+  machines (cloud: 1.04, 1.83, 1.50). At 774 steps SCRUB trades utility for closeness, as the
+  dev grid already showed for its effective max-steps (0012).
+- **G1 (0005, tail share) passes on all three seeds**: retrain minus original
+  [+0.056, +0.106], [+0.042, +0.094], [+0.046, +0.094] (`gate_g1.csv`). The paired loss-AUC
+  difference also excludes 0 on all three seeds (the cloud's seed 2 did not).
+- **Cost.** In passes (machine-independent, the primary cost): 5.8%, 7.8% and 13.4% of a
+  retraining. In wall-clock against the same seed's retrain: fine-tune 10.0 / 6.7 / 7.5%,
+  NegGrad+ 8.9 / 8.7 / 9.8%, SCRUB 14.9 / 17.4 / 21.9%, i.e. 1.1–1.7 times the pass ratio
+  (checkpointing and checks every 50 steps are not training passes).
+- **Seconds on this laptop are noisy.** The second retrain, the same job as the retrain,
+  took 10%, 14% and 24% longer. Seed 0's original was trained on battery power and its
+  retrain partly so. From about 20:10 on, every job ran on mains power (the power mode is not
+  recorded per job), yet seed 2's original took 19 minutes against 12–14 for the other
+  trainings of that period.
+  Seconds are therefore reported per seed, next to passes, never alone.
