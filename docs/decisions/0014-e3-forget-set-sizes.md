@@ -1,7 +1,7 @@
 # 0014: E3 at random 5% and 10% (Newton removal's cost and closeness vs |F|)
 
 Status: **proposed** (28 Oct) by Hiba, prepared with Claude Code, added to the protocol
-before its freeze (PR #16). Needs both: Hiba ☑ Nourhane ☐. Written before any E3 run
+before its freeze (PR #16). Signed: Hiba ☑ Nourhane ☑ (29 Oct, review of #16). Written before any E3 run
 at 5% or 10%; nothing is tuned.
 
 ## Question

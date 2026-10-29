@@ -1,8 +1,7 @@
 # Experimental protocol: FROZEN (proposal 6.6, gate G2)
 
-Status: **ready to freeze, 28 Oct; frozen once Nourhane re-confirms after 0014.** Signed
-off by: Hiba ☑ (28 Oct, with 0014) Nourhane ☐ (signed 28 Oct before 0014 was added;
-re-confirm). Prepared with Claude Code from decisions 0001-0014. After the freeze, any
+Status: **frozen (29 Oct).** Signed off by: Hiba ☑ (28 Oct, with 0014) Nourhane ☑
+(28 Oct; re-confirmed 29 Oct with 0014). Prepared with Claude Code from decisions 0001-0014. After the freeze, any
 change needs a decision record signed by both, and anything added is labelled
 **exploratory**. Section numbers refer to the proposal.
 
