@@ -6,6 +6,16 @@ models or other data. Costs are reported as example passes and seconds on one st
 laptop; a speed-up at this scale says little about large models, where retraining costs
 weeks rather than minutes.
 
+**A dataset where forgetting is hard to see.** Fashion-MNIST is close to degenerate for
+unlearning evaluation: Mavrothalassitis et al. (2025, appendix) find original and
+retrained models "too similar on forget points, which can inflate apparent success", with
+Fashion-MNIST only modestly better than MNIST. Our own gate G1 says the same: at random 1%
+the original model's loss AUC on the forget set is 0.517-0.545 against 0.501-0.530 for the
+retrained model, and G1 failed as written. Every similarity number is therefore shown
+against the retrain-vs-retrain noise floor. The signal is larger on atypical forget sets:
+in the E4 pilot (3 vs 3 models), the original's per-example test reaches 0.66 accuracy on
+an atypical forget set against 0.55 on a random one.
+
 **Empirical, not formal.** No result is a guarantee of forgetting for the CNN. Closeness
 to retraining is measured on chosen statistics (W1 of forget-set losses, agreement, JS
 divergence, population and per-example membership tests) against a retrain-vs-retrain

@@ -19,9 +19,12 @@ over-unlearns, and the forget set then looks less familiar than it would to a re
 model, which is itself a membership signal. In published evaluations the number of steps
 is tuned against a retrained model, the very oracle that unlearning is meant to avoid.
 Hayes et al. (2024) show that per-example stopping criteria fail and that
-population-level membership attacks overstate forgetting; SCRUB+R rewinds to a
-checkpoint only after a full run. A practitioner who cannot retrain needs a rule that
-decides online, from data they have.
+population-level membership attacks overstate forgetting, and Mavrothalassitis et al.
+(2025) name the missing "stopping criterion" as a reason ascent-based methods fail.
+SCRUB+R (Kurmanji et al. 2023) avoids the oracle by rewinding, after a full run, to the
+checkpoint whose forget error is closest to the error on held-out examples of the same
+classes. A practitioner who cannot retrain needs a rule that decides online, from data
+they have.
 
 ## What we do
 
@@ -47,17 +50,23 @@ retrained model at deployment.
 ## Contribution, scoped
 
 1. **A stopping rule that is method-agnostic, online and validated against oracles.**
-   Retrain-free stopping rules already exist, each tied to its own unlearning objective:
-   MU-Mis (Cheng et al., ICLR 2026) and PURGE (2026) for image classifiers, MASC (2026)
-   for language models. Held-out references have been used as unlearning *objectives*
+   MRS extends SCRUB+R's idea, a class-matched held-out reference in place of a retrained
+   model, from a rewind after a full run of one method to an online rule for several.
+   Retrain-free stopping or selection rules also exist, each tied to its own method or
+   setting: MU-Mis (Cheng et al., ICLR 2026) and PURGE (2026) stop their own objectives,
+   MASC (2026) does so for language models, and UnAct (2026) selects an operating point
+   offline for class removal, where a retrained model's forget accuracy is known to be
+   zero. Held-out references have been used as unlearning *objectives*
    (Reference-Guided MU, Mirlach et al. 2026; RAUL, Khosrowshahli et al. 2026), and a
    rank test against never-learned probes as a *post-hoc screen* of finished language
-   models (Yang & Yeung 2026). To our knowledge (the screen of the "cited by" lists of
-   SCRUB, Hayes et al. and Zhao et al. is still open), MRS is the first rule that combines the
-   four: one rule for several iterative methods (fine-tuning, NegGrad+, SCRUB), matched
-   never-seen references (class, and class x difficulty), a tolerance from a test, and an
-   evaluation of every stop against retraining oracles. A retrain-free stopping rule is
-   not new by itself; this combination is the claim.
+   models (Yang & Yeung 2026). To our knowledge, after screening the papers citing SCRUB,
+   Hayes et al. and Zhao et al. (`docs/literature/novelty-check.md`), MRS is the first
+   rule that combines four properties: one rule for several iterative methods
+   (fine-tuning, NegGrad+, SCRUB); per-example losses compared with never-seen references
+   matched on class and difficulty, by a stratified AUC rather than one aggregate error; a
+   tolerance from a permutation test, held for two checks; and an evaluation of every stop
+   against retraining oracles. A retrain-free stopping rule is not new by itself; this
+   combination is the claim.
 2. **An oracle-audited comparison at small scale.** Fine-tuning, NegGrad+ and SCRUB
    against retraining on random and atypical forget sets of 1-10% [E2], with population
    and per-example ensemble membership tests on the same models [E4], costs counted in
