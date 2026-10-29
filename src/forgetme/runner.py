@@ -16,7 +16,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
@@ -46,6 +46,9 @@ from forgetme.unlearning.neggrad import NegGradPlus
 from forgetme.unlearning.newton_lr import NewtonRemoval
 from forgetme.unlearning.retrain import Retrain
 from forgetme.unlearning.scrub import Scrub
+
+if TYPE_CHECKING:
+    from forgetme.calibrate.controller import StopMonitor
 
 CODE_VERSION = "0.2.0"  # bump when a change invalidates cached models (0.2.0: synthetic data, exact logreg)
 
@@ -182,13 +185,14 @@ def budget_for(cfg: ExperimentConfig, params: dict[str, Any], n_retain: int) -> 
 
 
 def unlearn(cfg: ExperimentConfig, name: str, params: dict[str, Any], req: UnlearnRequest,
-            checkpoint_dir: Path, newton: NewtonRemoval | None = None) -> UnlearnResult:
+            checkpoint_dir: Path, newton: NewtonRemoval | None = None,
+            monitor: StopMonitor | None = None) -> UnlearnResult:
     if name in ITERATIVE:
         kwargs = {k: v for k, v in params.items()
                   if k not in ("epochs", "steps", "check_every", "seeds")}
         kwargs.setdefault("batch_size", cfg.model.batch_size)
         method = ITERATIVE[name](threads=cfg.threads, checkpoint_dir=checkpoint_dir, **kwargs)
-        return method.unlearn(req)  # MRS monitors arrive in weeks 6-7
+        return method.unlearn(req, monitor)  # monitor: MRS live (demo), else None
     if name == "newton":
         if cfg.model.arch != "logreg" or newton is None:
             raise ValueError("newton needs model.arch: logreg")

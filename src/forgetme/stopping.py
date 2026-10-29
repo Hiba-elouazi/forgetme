@@ -274,6 +274,15 @@ def calibrate(cfg: ExperimentConfig, raw, splits, ds, cache: ModelCache) -> dict
     return bands
 
 
+def condition_strata(cfg: ExperimentConfig, raw, splits, seed: int,
+                     f_ids: np.ndarray) -> dict[bool, tuple]:
+    """{by difficulty: (forget strata, H_cal strata)}; class only on synthetic data."""
+    if cfg.dataset == "fashion_mnist":
+        return _strata(raw, splits, difficulty_scores(cfg, raw, splits, seed), f_ids)
+    return {b: (make_strata(raw.y_train[f_ids]), make_strata(raw.y_train[splits.h_cal]))
+            for b in (False, True)}
+
+
 def _probe(ds, retain_ids: np.ndarray, seed: int) -> ArrayDataset:
     rng = np.random.default_rng(derive_seed("e5", "probe", seed))
     return ds(np.sort(rng.choice(retain_ids, min(PROBE_SIZE, len(retain_ids)), replace=False)))
@@ -358,10 +367,7 @@ def run(cfg: ExperimentConfig) -> Path:
             cache, _spec(cfg, splits, "retrain-oracle", seed, f_ids), cfg.model,
             _trainer(cfg, retain, Retrain(cfg.model).seed_for(seed)))
         oracle_fl, _ = _scores(oracle, forget)
-        strata = (_strata(raw, splits, difficulty_scores(cfg, raw, splits, seed), f_ids)
-                  if cfg.dataset == "fashion_mnist" else
-                  {b: (make_strata(raw.y_train[f_ids]), make_strata(raw.y_train[splits.h_cal]))
-                   for b in (False, True)})
+        strata = condition_strata(cfg, raw, splits, seed, f_ids)
         for method, budget in e5_methods(cfg):
             traj, spec, params = trajectory(cfg, splits, cache, method, seed, f_ids, original,
                                             forget, retain, reference, probe)

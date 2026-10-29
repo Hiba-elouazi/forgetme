@@ -12,9 +12,12 @@ unlearning run.
   vs H_eval), cost against retraining in passes, and seconds.
 * `loss_histograms`: forget-set and never-seen (H_eval) losses, for step 4's histograms.
 * `run_live`: one method at its transferred budget, timed, added to the case.
-
-Proposal 12.1 step 3 runs SCRUB with MRS live; the live run here is the fixed budget for
-now, and MRS (with the band and drift guard read from the E5 curves) is the next step.
+* `run_live_mrs`: step 3, a method stopped online by MRS (primary variant: class x
+  difficulty strata, AUC; decision 0007) with the band epsilon and the drift guard delta_M
+  that E5 used for the same condition, seed and method, read from E5's curves. Nothing is
+  re-calibrated, so the live stop can be checked against E5's offline replay of the same
+  rule (`LiveMRS.e5_stop`); they can differ by a check where the gap sits on the band's
+  edge, since E5 scores losses from float64 logits.
 """
 
 from __future__ import annotations
@@ -28,6 +31,8 @@ from typing import Any
 import numpy as np
 from torch import nn
 
+from forgetme.calibrate.controller import Action, Check, MRSController, Rules, decide
+from forgetme.calibrate.indicator import MatchedReferenceIndicator
 from forgetme.config import ExperimentConfig, load_config
 from forgetme.data.datasets import ArrayDataset, normalization_stats, to_dataset
 from forgetme.evaluation import mia
@@ -35,6 +40,7 @@ from forgetme.evaluation.cost import CostRecord
 from forgetme.evaluation.utility import accuracy, per_example_loss
 from forgetme.models import build_model
 from forgetme.models.cache import ModelCache
+from forgetme.reporting import store
 from forgetme.reporting.mvp import LABEL
 from forgetme.runner import (
     ITERATIVE,
@@ -45,9 +51,11 @@ from forgetme.runner import (
     unlearn,
     unlearn_spec,
 )
+from forgetme.stopping import VARIANTS, _probe, condition_strata, e5_methods
 from forgetme.unlearning.base import UnlearnRequest
 
 REGENERATE = "python -m forgetme.reporting.build"  # step 6: one command, every figure
+PRIMARY_VARIANT = "mrs_classdiff_auc"  # decision 0007
 
 
 @dataclass
@@ -58,6 +66,8 @@ class Case:
     seed: int
     forget_ids: np.ndarray
     data: dict[str, ArrayDataset]
+    raw: Any = None  # the dataset and its splits, for the live MRS run
+    splits: Any = None
     models: dict[str, nn.Module] = field(default_factory=dict)
     costs: dict[str, CostRecord] = field(default_factory=dict)
     missing: list[str] = field(default_factory=list)
@@ -76,7 +86,7 @@ def load_case(cfg: ExperimentConfig | str | Path, seed: int = 0) -> Case:
     data = {"forget": ds(f_ids), "retain": ds(np.setdiff1d(splits.train, f_ids)),
             "h_eval": ds(splits.h_eval),
             "test": to_dataset(raw.x_test, raw.y_test, splits.test, mean, std)}
-    case = Case(cfg, seed, f_ids, data)
+    case = Case(cfg, seed, f_ids, data, raw, splits)
     cache = ModelCache(Path(cfg.artifacts_dir) / "models")
     specs = {"original": _spec(cfg, splits, "original", seed),
              "retrain": _spec(cfg, splits, "retrain-oracle", seed, f_ids)}
@@ -95,8 +105,8 @@ def load_case(cfg: ExperimentConfig | str | Path, seed: int = 0) -> Case:
 
 
 def _label(name: str) -> str:
-    base = name.removesuffix(" (live)")
-    return LABEL.get(base, base) + (" (live)" if name.endswith(" (live)") else "")
+    base, _, tag = name.partition(" (")
+    return LABEL.get(base, base) + (f" ({tag}" if tag else "")
 
 
 def panel(case: Case) -> list[dict[str, Any]]:
@@ -141,6 +151,99 @@ def run_live(case: Case, method: str, checkpoint_dir: str | Path) -> tuple[nn.Mo
     case.models[name] = res.model.eval()
     case.costs[name] = res.cost
     return res.model, seconds
+
+
+@dataclass
+class LiveMRS:
+    """What the live MRS run decided, next to what E5's replay of the same rule decided."""
+
+    method: str
+    variant: str
+    stopped_at: int  # step of the model it ends at (the rewind target after a rewind)
+    reason: str  # "in band", "overshoot", "guard: ...", or "budget" (the hard cap)
+    e5_stop: int | None  # E5's offline replay on the same condition, seed and method
+    epsilon: float
+    delta_m: float
+    checks: list[Check]
+    seconds: float
+
+
+def e5_curves(e5: ExperimentConfig) -> list[dict[str, Any]]:
+    """E5's per-check curves: the local run's file if there is one, else the store."""
+    path = Path(e5.results_dir) / f"{e5.experiment}_curves.jsonl"
+    if path.exists():
+        return [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines() if x]
+    return store.read(e5.results_dir, f"{e5.experiment}_curves")
+
+
+def _difficulty_cached(cfg: ExperimentConfig, splits, seed: int) -> bool:
+    """Whether runner.difficulty_scores would load rather than train (same path)."""
+    if cfg.dataset != "fashion_mnist":
+        return True  # synthetic data: class strata only
+    cache = ModelCache(Path(cfg.artifacts_dir) / "models")
+    key = cache.key(_spec(cfg, splits, "difficulty-scores", seed))
+    return (Path(cfg.artifacts_dir) / "difficulty" / f"{key}.npz").exists()
+
+
+def run_live_mrs(case: Case, method: str, checkpoint_dir: str | Path,
+                 e5: ExperimentConfig | str | Path,
+                 variant: str = PRIMARY_VARIANT) -> LiveMRS:
+    """Unlearn now with `method` up to E5's cap, stopped online by MRS (step 3).
+
+    `e5` is the E5 config of the case's condition (e.g. configs/e5_random.yaml for E1):
+    its cap, check interval and patience are used, and its curves give epsilon and
+    delta_M. Nothing is trained or calibrated here.
+    """
+    e5 = e5 if isinstance(e5, ExperimentConfig) else load_config(e5)
+    if "original" not in case.models:
+        raise ValueError("The original model is not cached: run the runner on this config")
+    raw, splits, seed = case.raw, case.splits, case.seed
+    if (_spec(e5, splits, "original", seed) != _spec(case.cfg, splits, "original", seed)
+            or not np.array_equal(make_forget_ids(e5, raw, splits, seed), case.forget_ids)):
+        raise ValueError(f"{e5.experiment} is not this case's condition (model or forget set)")
+    row = next((r for r in e5_curves(e5) if r["seed"] == seed and r["method"] == method),
+               None)
+    if row is None:
+        raise ValueError(f"No E5 curves for {method}, seed {seed}: "
+                         f"run python -m forgetme.stopping on the {e5.experiment} config")
+    if not _difficulty_cached(e5, splits, seed):
+        raise ValueError("Difficulty scores are not cached for this seed: run E5 first")
+    statistic, by_difficulty = next((s, d) for n, s, d in VARIANTS if n == variant)
+    params = next(m.params for m, _ in e5_methods(e5) if m.name == method)
+    s_f, s_m = condition_strata(e5, raw, splits, seed, case.forget_ids)[by_difficulty]
+
+    mean, std = normalization_stats(raw.x_train[splits.h_cal])
+    retain_ids = np.setdiff1d(splits.train, case.forget_ids)
+    probe = _probe(lambda ids: to_dataset(raw.x_train, raw.y_train, ids, mean, std),
+                   retain_ids, seed)
+    original = case.models["original"]
+    patience = e5.monitor.patience if e5.monitor else 2
+    rules = Rules(epsilon=row[variant]["epsilon"], patience=patience,
+                  delta_m=row[variant]["delta_m"], max_utility_drop=0.01,
+                  original_probe_acc=accuracy(original, probe), guard_patience=patience)
+    indicator = MatchedReferenceIndicator(
+        case.data["forget"], to_dataset(raw.x_train, raw.y_train, splits.h_cal, mean, std),
+        s_f, s_m, original=original, statistic=statistic)
+    monitor = MRSController(indicator, rules, probe)
+    req = UnlearnRequest(original, case.data["forget"], case.data["retain"],
+                         budget_for(e5, params, len(case.data["retain"])), seed)
+    start = time.perf_counter()
+    res = unlearn(e5, method, params, req, Path(checkpoint_dir), monitor=monitor)
+    seconds = time.perf_counter() - start
+
+    checks = monitor.history
+    last = decide(checks, rules) if checks else None
+    if res.stopped_by == "budget" or last is None:
+        stopped_at, reason = req.budget.max_steps, "budget"
+    elif last.action is Action.REWIND:
+        stopped_at, reason = checks[int(last.rewind_to)].step, last.reason
+    else:
+        stopped_at, reason = checks[-1].step, last.reason
+    name = f"{method} (MRS live)"
+    case.models[name] = res.model.eval()
+    case.costs[name] = res.cost
+    return LiveMRS(method, variant, stopped_at, reason, row["stops"].get(variant),
+                   rules.epsilon, rules.delta_m, checks, seconds)
 
 
 def history(cfg: ExperimentConfig) -> list[dict[str, Any]]:

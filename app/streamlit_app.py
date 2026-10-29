@@ -5,7 +5,7 @@
 
 A thin view over `forgetme.demo`; every number comes from there. Models are read from the
 runner's cache (run the config first); nothing is trained here except the optional live
-unlearning run.
+unlearning run (fixed budget, or stopped online by MRS with E5's band and drift guard).
 """
 
 from __future__ import annotations
@@ -17,7 +17,16 @@ import matplotlib.pyplot as plt
 import numpy as np
 import streamlit as st
 
-from forgetme.demo import REGENERATE, history, load_case, loss_histograms, panel, run_live
+from forgetme.demo import (
+    REGENERATE,
+    LiveMRS,
+    history,
+    load_case,
+    loss_histograms,
+    panel,
+    run_live,
+    run_live_mrs,
+)
 from forgetme.runner import ITERATIVE
 
 CONFIGS = Path(__file__).resolve().parents[1] / "configs"
@@ -67,14 +76,44 @@ for i, (label, (forget, never_seen)) in enumerate(hists.items()):
 st.header("Unlearn live")
 methods = [m.name for m in case.cfg.methods if m.name in ITERATIVE]
 if methods and "original" in case.models:
-    method = st.selectbox("Method (fixed transferred budget)", methods)
+    method = st.selectbox("Method", methods,
+                          index=methods.index("scrub") if "scrub" in methods else 0)
+    mrs = st.radio("Stopping", ["MRS, band and drift guard from E5", "Fixed transferred budget"],
+                   horizontal=True).startswith("MRS")
+    if mrs:
+        e5_default = f"configs/e5_{case.cfg.forget.type}.yaml"
+        e5_config = st.selectbox("E5 config of this condition", configs,
+                                 index=configs.index(e5_default) if e5_default in configs else 0)
     if st.button("Run"):
         with st.spinner(f"Running {method}"), tempfile.TemporaryDirectory() as tmp:
-            _, seconds = run_live(case, method, tmp)
-        st.session_state["live"] = f"{method} done in {seconds:.1f} s; added to the table above."
+            try:
+                if mrs:
+                    st.session_state["live"] = run_live_mrs(case, method, tmp,
+                                                            str(CONFIGS.parent / e5_config))
+                else:
+                    _, seconds = run_live(case, method, tmp)
+                    st.session_state["live"] = f"{method} done in {seconds:.1f} s."
+            except ValueError as err:  # missing cache, curves or condition mismatch
+                st.session_state["live"] = err
         st.rerun()  # redraw the table and histograms with the live model
-    if "live" in st.session_state:
-        st.success(st.session_state["live"])
+    shown = st.session_state.get("live")
+    if isinstance(shown, ValueError):
+        st.error(str(shown))
+    elif isinstance(shown, LiveMRS):
+        st.success(f"{shown.method} stopped at step {shown.stopped_at} ({shown.reason}) in "
+                   f"{shown.seconds:.0f} s, added to the table above. E5's offline replay of "
+                   f"the same rule on the same run stopped at step {shown.e5_stop}.")
+        fig, ax = plt.subplots(figsize=(6, 2.6))
+        steps = [c.step for c in shown.checks]
+        ax.axhspan(-shown.epsilon, shown.epsilon, color="0.85", label="band (epsilon)")
+        ax.plot(steps, [c.g for c in shown.checks], marker="o", label="gap g")
+        ax.axvline(shown.stopped_at, color="0.3", linestyle="--", label="ends at")
+        ax.set(xlabel="step", ylabel="g")
+        ax.legend(fontsize=7)
+        st.pyplot(fig)
+        plt.close(fig)
+    elif shown:
+        st.success(shown)
 else:
     st.info("Needs the cached original model and an iterative method in the config.")
 

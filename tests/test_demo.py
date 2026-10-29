@@ -3,8 +3,18 @@
 import pytest
 
 from forgetme.config import from_dict
-from forgetme.demo import REGENERATE, history, load_case, loss_histograms, panel, run_live
+from forgetme.demo import (
+    PRIMARY_VARIANT,
+    REGENERATE,
+    history,
+    load_case,
+    loss_histograms,
+    panel,
+    run_live,
+    run_live_mrs,
+)
 from forgetme.runner import run
+from forgetme.stopping import run as run_e5
 
 
 def _cfg(tmp_path, experiment="demo_test"):
@@ -46,3 +56,26 @@ def test_demo_lists_models_missing_from_the_cache(tmp_path):
     case = load_case(_cfg(tmp_path, "never_run"), seed=0)
     assert case.missing == ["original", "retrain", "finetune"] and case.models == {}
     assert panel(case) == [] and history(case.cfg) == []
+
+
+def test_live_mrs_stops_where_e5_replay_stopped(tmp_path):
+    e5 = from_dict({
+        "experiment": "e5_demo", "dataset": "synthetic",
+        "synthetic": {"n_train": 600, "n_test": 200, "seed": 3}, "splits": None,
+        "model": {"epochs": 2, "batch_size": 64}, "forget": {"type": "random", "fraction": 0.05},
+        "methods": [{"name": "neggrad_plus", "lr": 0.01, "beta": 0.8, "steps": 12,
+                     "dev_budget": 6, "batch_size": 64}],
+        "monitor": {"type": "mrs", "check_every": 2, "patience": 2},
+        "seeds": [0], "threads": 1, "results_dir": str(tmp_path / "results"),
+        "artifacts_dir": str(tmp_path / "artifacts")})
+    run(_cfg(tmp_path))  # the same original, but no E5 run yet
+    with pytest.raises(ValueError, match="No E5 curves"):
+        run_live_mrs(load_case(_cfg(tmp_path)), "neggrad_plus", tmp_path / "x", e5)
+    run_e5(e5)  # caches the original and records E5's curves
+    case = load_case(e5, seed=0)
+    live = run_live_mrs(case, "neggrad_plus", tmp_path / "live", e5)
+    assert live.variant == PRIMARY_VARIANT and live.e5_stop is not None
+    assert live.stopped_at == live.e5_stop  # online controller == offline replay
+    assert live.checks[-1].step < 12  # stopped online, before the cap
+    assert [c.step for c in live.checks] == list(range(2, 2 * len(live.checks) + 1, 2))
+    assert "NegGrad+ (MRS live)" in {r["model"] for r in panel(case)}
