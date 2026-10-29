@@ -39,7 +39,6 @@ NEEDS_MODELS = {
     "dev_tuning.csv": "python -m forgetme.tune configs/dev.yaml",
     "indicator_*.csv/md": "python -m forgetme.calibrate.indicator_study configs/dev.yaml",
 }
-NOTES = "\n## Reading"  # hand-written section at the end of a summary, kept on rebuild
 UNSEEN_EXCLUDED = "e2_atypical_01_arms"  # atypical 1% was seen before the freeze (protocol)
 
 
@@ -52,17 +51,6 @@ def kind(row: dict) -> str:
     if "run_id" in row and "config_hash" in row:
         return "runs"
     return "other"
-
-
-def keep_notes(path: Path, md: str) -> str:
-    """The generated summary, followed by the hand-written NOTES section the old file had.
-
-    Readings of a result are written by people, under a `## Reading` heading at the end
-    of its summary; rebuilding the numbers must not delete them.
-    """
-    old = path.read_text(encoding="utf-8") if path.exists() else ""
-    at = old.find(NOTES)
-    return md if at < 0 else md.rstrip("\n") + "\n" + old[at:]
 
 
 def build(results: str | Path) -> list[Path]:
@@ -84,12 +72,12 @@ def build(results: str | Path) -> list[Path]:
                   if s.startswith("e3_") and kinds.get(s) == "runs"}
     if e3_sources:  # 1% (e3_convex) and the 5% / 10% cells of decision 0014
         out = summary / "e3_sizes.md"
-        out.write_text(keep_notes(out, e3.report(e3_sources)), encoding="utf-8")
+        out.write_text(mvp.keep_notes(out, e3.report(e3_sources)), encoding="utf-8")
         written.append(out)
 
     def summarize(name: str, names: list[str]) -> None:
         out = summary / f"{name}.md"
-        out.write_text(keep_notes(out, e5.report([r for s in names for r in rows[s]])),
+        out.write_text(mvp.keep_notes(out, e5.report([r for s in names for r in rows[s]])),
                        encoding="utf-8")
         written.append(out)
 

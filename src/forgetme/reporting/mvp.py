@@ -36,6 +36,20 @@ TABLE_COLUMNS = [  # (row key, header, format)
 ]
 
 
+NOTES = "\n## Reading"  # hand-written section at the end of a summary, kept on rebuild
+
+
+def keep_notes(path: Path, md: str) -> str:
+    """The generated summary, followed by the hand-written NOTES section the old file had.
+
+    Readings of a result are written by people, under a `## Reading` heading at the end
+    of its summary; rebuilding the numbers must not delete them.
+    """
+    old = path.read_text(encoding="utf-8") if path.exists() else ""
+    at = old.find(NOTES)
+    return md if at < 0 else md.rstrip("\n") + "\n" + old[at:]
+
+
 def load(path: Path) -> list[dict]:
     """Result rows, keeping only the LATEST row per (method, params, seed).
 
@@ -228,7 +242,8 @@ def write(root: Path, e1: list[dict], e3: list[dict]) -> str:
                convex_table(e3), ""]
     md += ["Figures: `results/figures/mvp_forgetting.png`, `results/figures/mvp_cost.png` "
            "(regenerate with `python -m forgetme.reporting.build`)."]
-    (root / "summary" / "mvp.md").write_text("\n".join(md) + "\n", encoding="utf-8")
+    out = root / "summary" / "mvp.md"
+    out.write_text(keep_notes(out, "\n".join(md) + "\n"), encoding="utf-8")
     figure_forgetting(e1, root / "figures" / "mvp_forgetting.png")
     figure_cost(e1, root / "figures" / "mvp_cost.png")
     return "\n".join(md)

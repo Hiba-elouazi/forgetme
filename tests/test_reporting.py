@@ -244,3 +244,17 @@ def test_replication_compares_machines_against_their_own_noise_floor(tmp_path):
     main([f"a={path}", f"b={path}", "--results", str(tmp_path)])
     assert "**the same**" in (tmp_path / "summary" / "replication_e1_mvp.md").read_text(
         encoding="utf-8")
+
+
+def test_mvp_rebuild_keeps_the_hand_written_reading(tmp_path):
+    """The timing laptop's reading of E1 sits at the end of mvp.md; a rebuild keeps it."""
+    (tmp_path / "e1_mvp.jsonl").write_text("\n".join(json.dumps(r) for r in _rows()),
+                                           encoding="utf-8")
+    (tmp_path / "summary").mkdir()
+    (tmp_path / "summary" / "mvp.md").write_text(
+        "stale table\n\n## Reading (29 Oct)\n\n- NegGrad+ within the noise floor.\n",
+        encoding="utf-8")
+    main(["--results", str(tmp_path)])
+    md = (tmp_path / "summary" / "mvp.md").read_text(encoding="utf-8")
+    assert "stale table" not in md and "| Fine-tune |" in md
+    assert md.endswith("\n## Reading (29 Oct)\n\n- NegGrad+ within the noise floor.\n")
