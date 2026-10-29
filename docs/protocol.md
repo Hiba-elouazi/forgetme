@@ -1,7 +1,7 @@
 # Experimental protocol: FROZEN (proposal 6.6, gate G2)
 
-Status: **ready to freeze, 28 Oct; frozen once both sign.** Signed off by: Hiba ☐
-Nourhane ☑ (28 Oct). Prepared with Claude Code from decisions 0001-0013. After the freeze, any
+Status: **frozen (29 Oct).** Signed off by: Hiba ☑ (28 Oct, with 0014) Nourhane ☑
+(28 Oct; re-confirmed 29 Oct with 0014). Prepared with Claude Code from decisions 0001-0014. After the freeze, any
 change needs a decision record signed by both, and anything added is labelled
 **exploratory**. Section numbers refer to the proposal.
 
@@ -27,6 +27,7 @@ changed after them:
 | SCRUB v1 in E1 and E5 at 1% (bug in its max pass) | decision 0013 | SCRUB fixed and re-tuned on dev (0013); its E1 and E5 rows recomputed |
 
 **Not seen at the freeze (confirmatory):** E2 at random 5%, 10% and atypical 5%, 10%;
+E3 at random 5% and 10% (0014);
 the E4 campaign (8 vs 8 models; only the 3-vs-3 pilot was seen); every H7a/H7b measurement
 outside the dev condition.
 
@@ -103,7 +104,10 @@ Raw W1 and KS are reported as secondary. The dev-tuned settings and budgets stay
 - **E1**: random 1%, seeds 0-2, noise floor on every seed (`configs/e1_mvp.yaml`).
 - **E2**: random 5%, 10%; atypical 1%, 5%, 10%; seeds 0-2; noise floor on seed 0 per cell
   (`configs/e2/*.yaml`, `docs/runbook-e2.md`).
-- **E3**: logistic regression, random 1%, seeds 0-2 (`configs/e3_convex.yaml`).
+- **E3**: logistic regression, random 1%, 5% and 10%, seeds 0-2 (`configs/e3_convex.yaml`,
+  `configs/e3/random_05.yaml`, `configs/e3/random_10.yaml`; 0014). H3's thresholds apply at
+  1%; 5% and 10% measure how Newton removal's cost and closeness change with |F| (RQ5),
+  against the FLOP predictions written in 0014.
 - **E4**: 16 originals and 2 × 16 retrains on the pool P, random 1% and atypical 1% of P
   (proposal 6.7, N7; `configs/e4_ensembles.yaml`, `python -m forgetme.e4`). Budgets are
   transferred as epochs over the retained set (0011). Every comparison is 8 vs 8 models,
@@ -187,6 +191,7 @@ returns to the pre-registered design), 0008 (arm definitions and calibration, be
 0009 (drift guard and averaging, post hoc after E5 v1), 0010 (primary metric W1 of
 log(1 + loss), proposed before E5), 0011 (E4 budgets; comparison design after the pilot's
 reference comparisons), 0012 (declared sensitivity analyses), 0013 (SCRUB max pass fixed
-and SCRUB re-tuned on dev, after E1 and E5 at 1%, before E2 and E4). Proposal 6.6's "freeze at the end of week 4,
+and SCRUB re-tuned on dev, after E1 and E5 at 1%, before E2 and E4), 0014 (E3 at 5% and 10%,
+before any run of them). Proposal 6.6's "freeze at the end of week 4,
 before the main grid runs" holds for E2 and E4; it does not hold for E1, E3 and the two
 1% E5 conditions, which are labelled above.

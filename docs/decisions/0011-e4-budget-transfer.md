@@ -1,7 +1,7 @@
 # 0011: E4 budgets transfer as epochs over the retained set
 
-Status: **proposed** (27 Oct) by Nourhane, prepared with Claude Code. Needs both:
-Nourhane ☑ Hiba ☐. Decided before any E4 result was seen, so it is not tuned on E4.
+Status: **proposed** (27 Oct) by Nourhane, prepared with Claude Code. Accepted at the freeze (28 Oct).
+Signed: Nourhane ☑ Hiba ☑. Decided before any E4 result was seen, so it is not tuned on E4.
 
 ## Question
 
