@@ -12,6 +12,9 @@ unlearning run.
   vs H_eval), cost against retraining in passes, and seconds.
 * `loss_histograms`: forget-set and never-seen (H_eval) losses, for step 4's histograms.
 * `run_live`: one method at its transferred budget, timed, added to the case.
+* `preflight` (`python -m forgetme.demo configs/e1_mvp.yaml,configs/e5_random.yaml ...`):
+  checks offline that every model, curve and difficulty score the demo needs is cached,
+  since 12.1 passes only if the demo runs twice without network or errors.
 * `run_live_mrs`: step 3, a method stopped online by MRS (primary variant: class x
   difficulty strata, AUC; decision 0007) with the band epsilon and the drift guard delta_M
   that E5 used for the same condition, seed and method, read from E5's curves. Nothing is
@@ -185,6 +188,28 @@ def _difficulty_cached(cfg: ExperimentConfig, splits, seed: int) -> bool:
     return (Path(cfg.artifacts_dir) / "difficulty" / f"{key}.npz").exists()
 
 
+def _curves_row(e5: ExperimentConfig, seed: int, method: str) -> dict[str, Any] | None:
+    return next((r for r in e5_curves(e5) if r["seed"] == seed and r["method"] == method),
+                None)
+
+
+def mrs_problems(case: Case, e5: ExperimentConfig, method: str) -> list[str]:
+    """Why `run_live_mrs` cannot run this case offline ([] if it can); trains nothing."""
+    raw, splits, seed = case.raw, case.splits, case.seed
+    if "original" not in case.models:
+        return ["The original model is not cached: run the runner on this config"]
+    if (_spec(e5, splits, "original", seed) != _spec(case.cfg, splits, "original", seed)
+            or not np.array_equal(make_forget_ids(e5, raw, splits, seed), case.forget_ids)):
+        return [f"{e5.experiment} is not this case's condition (model or forget set)"]
+    out = []
+    if _curves_row(e5, seed, method) is None:
+        out.append(f"No E5 curves for {method}, seed {seed}: "
+                   f"run python -m forgetme.stopping on the {e5.experiment} config")
+    if not _difficulty_cached(e5, splits, seed):
+        out.append(f"Difficulty scores are not cached for seed {seed}: run E5 first")
+    return out
+
+
 def run_live_mrs(case: Case, method: str, checkpoint_dir: str | Path,
                  e5: ExperimentConfig | str | Path,
                  variant: str = PRIMARY_VARIANT) -> LiveMRS:
@@ -195,19 +220,11 @@ def run_live_mrs(case: Case, method: str, checkpoint_dir: str | Path,
     delta_M. Nothing is trained or calibrated here.
     """
     e5 = e5 if isinstance(e5, ExperimentConfig) else load_config(e5)
-    if "original" not in case.models:
-        raise ValueError("The original model is not cached: run the runner on this config")
+    problems = mrs_problems(case, e5, method)
+    if problems:
+        raise ValueError(problems[0])
     raw, splits, seed = case.raw, case.splits, case.seed
-    if (_spec(e5, splits, "original", seed) != _spec(case.cfg, splits, "original", seed)
-            or not np.array_equal(make_forget_ids(e5, raw, splits, seed), case.forget_ids)):
-        raise ValueError(f"{e5.experiment} is not this case's condition (model or forget set)")
-    row = next((r for r in e5_curves(e5) if r["seed"] == seed and r["method"] == method),
-               None)
-    if row is None:
-        raise ValueError(f"No E5 curves for {method}, seed {seed}: "
-                         f"run python -m forgetme.stopping on the {e5.experiment} config")
-    if not _difficulty_cached(e5, splits, seed):
-        raise ValueError("Difficulty scores are not cached for this seed: run E5 first")
+    row = _curves_row(e5, seed, method)
     statistic, by_difficulty = next((s, d) for n, s, d in VARIANTS if n == variant)
     params = next(m.params for m, _ in e5_methods(e5) if m.name == method)
     s_f, s_m = condition_strata(e5, raw, splits, seed, case.forget_ids)[by_difficulty]
@@ -254,3 +271,48 @@ def history(cfg: ExperimentConfig) -> list[dict[str, Any]]:
     keep = ("method", "seed", "config_hash", "git_commit", "code_version", "eval_version")
     return [{k: r.get(k) for k in keep}
             for r in map(json.loads, path.read_text(encoding="utf-8").splitlines()) if r]
+
+
+def preflight(cases: list[tuple[ExperimentConfig | str, ExperimentConfig | str | None]],
+              seeds: list[int], live: str = "scrub") -> list[str]:
+    """Everything the demo needs, checked offline: one line per problem ([] = ready).
+
+    `cases` are (runner config, E5 config of the same condition or None); for each seed,
+    every model of the runner config must be cached, and with an E5 config, the `live`
+    method's MRS run must be able to start (curves, difficulty scores, same condition).
+    """
+    problems = []
+    for config, e5 in cases:
+        e5 = e5 if e5 is None or isinstance(e5, ExperimentConfig) else load_config(e5)
+        for seed in seeds:
+            case = load_case(config, seed)
+            where = f"{case.cfg.experiment} seed {seed}"
+            problems += [f"{where}: {name} not in the model cache" for name in case.missing]
+            if e5 is not None:
+                problems += [f"{where}: {p}" for p in mrs_problems(case, e5, live)]
+    return problems
+
+
+def main(argv: list[str] | None = None) -> None:
+    import argparse
+
+    p = argparse.ArgumentParser(
+        description="Check offline that the demo's cached models and E5 curves are in "
+                    "place (proposal 12.1: it must run twice without network or errors).")
+    p.add_argument("cases", nargs="+", metavar="CONFIG[,E5_CONFIG]",
+                   help="a runner config, and the E5 config of the same condition")
+    p.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
+    p.add_argument("--live", default="scrub", help="method run live with MRS (step 3)")
+    args = p.parse_args(argv)
+    cases = [(c.split(",", 1)[0], c.split(",", 1)[1] if "," in c else None)
+             for c in args.cases]  # a comma, since Windows paths contain colons
+    problems = preflight(cases, args.seeds, args.live)
+    for line in problems:
+        print(f"missing  {line}")
+    if problems:
+        raise SystemExit(f"{len(problems)} problem(s): the demo would not run offline")
+    print("ready: every model, curve and difficulty score the demo needs is cached")
+
+
+if __name__ == "__main__":
+    main()

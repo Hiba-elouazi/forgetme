@@ -10,6 +10,7 @@ from forgetme.demo import (
     load_case,
     loss_histograms,
     panel,
+    preflight,
     run_live,
     run_live_mrs,
 )
@@ -71,7 +72,9 @@ def test_live_mrs_stops_where_e5_replay_stopped(tmp_path):
     run(_cfg(tmp_path))  # the same original, but no E5 run yet
     with pytest.raises(ValueError, match="No E5 curves"):
         run_live_mrs(load_case(_cfg(tmp_path)), "neggrad_plus", tmp_path / "x", e5)
+    assert any("No E5 curves" in p for p in preflight([(_cfg(tmp_path), e5)], [0], "neggrad_plus"))
     run_e5(e5)  # caches the original and records E5's curves
+    assert preflight([(_cfg(tmp_path), e5)], [0], "neggrad_plus") == []  # ready
     case = load_case(e5, seed=0)
     live = run_live_mrs(case, "neggrad_plus", tmp_path / "live", e5)
     assert live.variant == PRIMARY_VARIANT and live.e5_stop is not None
