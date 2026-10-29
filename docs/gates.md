@@ -7,7 +7,7 @@ in short, the evidence, and what is still open. Updated as gates are reached.
 | --- | --- | --- |
 | G0 Compute calibrated | 1 (1 Nov) | **met** |
 | G1 Memorization signal | 2 (8 Nov) | **met as restated (0005); failed as written, disclosed** |
-| G2 MVP | 4 (22 Nov) | **4 of 5 criteria met**; the protocol freeze waits on Nourhane's re-confirmation (#16) |
+| G2 MVP | 4 (22 Nov) | **met** (29 Oct): all 5 criteria, the protocol frozen with #16 |
 | G3 Main grid | 6 (6 Dec) | not yet due; 1 of 3 criteria met |
 | G4 Results frozen | 8 (20 Dec) | not yet due |
 | M5 Delivered | 10 (3 Jan) | not yet due; one item already met |
@@ -30,13 +30,13 @@ in short, the evidence, and what is still open. Updated as gates are reached.
   Hiba's laptop (#9), timing laptop (#18: retrain minus original [+0.056, +0.106],
   [+0.042, +0.094], [+0.046, +0.094]).
 
-## G2: MVP (4 of 5 met)
+## G2: MVP (met)
 
 | Criterion | Status | Evidence |
 | --- | --- | --- |
 | The MVP regenerates from one command | **met** | `python -m forgetme.reporting.build` from the tracked `results/results.parquet` (#13); a fresh clone reproduced every summary and figure byte for byte |
 | Newton check passes | **met** | 93.9-97.9% of the distance closed and a 22-34x gradient drop at random 1%, against 0004's 90% and 10x, on every seed |
-| Protocol frozen | **pending** | #16: Hiba signed; Nourhane re-confirms with decision 0014 |
+| Protocol frozen | **met** | frozen 29 Oct (#16): both signed, Nourhane re-confirmed after decision 0014 |
 | Novelty re-check done | **met** | #8 (Nourhane), merged 29 Oct; repeated 29 Oct (`docs/literature/novelty-check.md`): MRS still novel, claim narrowed (PURGE, MASC and MU-Mis are retrain-free stopping rules tied to their own methods). Open for Hiba before 22 Nov: the Google Scholar "cited by" lists, which could not be fetched automatically |
 | Both of you reviewed the MVP against the protocol | **met** | Nourhane's reading of the timing-laptop E1 (#18) and Hiba's approving review of #18 (29 Oct) |
 

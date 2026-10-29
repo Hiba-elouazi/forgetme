@@ -23,6 +23,10 @@ first (`docs/runbook-week2.md`): its originals are reused here.
 | E5 trajectories to the cap, scored at every check | 45 runs + 3 dev | 1 h 50 min |
 | **Total** | | **about 7.5 h: two nights** |
 
+These times assume 28.3 s per epoch. In E1 the timing laptop sustained 37 to 58 s per
+epoch (`results/summary/mvp.md`, Reading; Nourhane, review of #16), which scales the total
+to about 10 to 15 h: plan three nights.
+
 The two unlearning lines grew by about 20 min each when SCRUB's budget went from 550 to
 774 steps (cap 1,548 in E5; decision 0013).
 
