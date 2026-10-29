@@ -101,3 +101,31 @@ def test_arms_follow_the_primary_metric_and_declare_guard2(tmp_path):
                .read_text(encoding="utf-8").splitlines()]
     assert curve["primary_metric"] == "w1_log1p" and len(curve["w1_log1p"]) == 6
     assert set(curve["stops"]) == set(rows)
+
+
+def test_arms_on_a_diverged_trajectory_finish_and_stop_on_the_utility_guard():
+    """SCRUB at 5%/10% gives NaN weights (issue #24): E5 must not crash overnight, and MRS
+    must stop at the first check on the utility guard (decision 0015)."""
+    import numpy as np
+
+    from forgetme.calibrate.indicator import make_strata
+    from forgetme.stopping import Band, Trajectory, arms
+
+    rng = np.random.default_rng(0)
+    checks, n_f, n_m = 6, 120, 300
+    y_f, y_m = rng.integers(0, 10, n_f), rng.integers(0, 10, n_m)
+    traj = Trajectory(steps=np.arange(1, checks + 1) * 50,
+                      passes=np.arange(1, checks + 1) * 6400.0,
+                      forget_loss=np.full((checks, n_f), np.nan),
+                      forget_correct=np.zeros((checks, n_f), bool),
+                      ref_loss=np.full((checks, n_m), np.nan),
+                      ref_correct=np.zeros((checks, n_m), bool),
+                      probe_acc=np.full(checks, 0.1), orig_ref_loss=rng.random(n_m),
+                      orig_probe_acc=0.997)
+    strata = {b: (make_strata(y_f), make_strata(y_m)) for b in (False, True)}
+    bands = {name: Band(0.03, 0.0445) for name, _, _ in VARIANTS}
+    chosen = arms(traj, rng.random(n_f), y_m, y_f, strata, bands, 150, 2, 1000, {}, "w1_log1p")
+    assert chosen["fixed"]["step"] == 150 and np.isnan(chosen["fixed"]["primary"])
+    for name, _, _ in VARIANTS:
+        assert chosen[name]["reason"] == "guard: utility" and chosen[name]["step"] == 50
+    json.dumps(chosen, default=float)  # rows are still written

@@ -44,8 +44,10 @@ examples (2 max batches; E4's SCRUB models reach test accuracy 0.902-0.903, #25)
      the others for information only. This is the conservative reading of "averaged over
      conditions": a run with no finite distance cannot close the gap.
    - MRS arms on a diverged trajectory are reported where they stopped, with the run
-     counted as diverged; how the controller behaves on NaN checks is checked when the
-     first E2 arms arrive, not assumed.
+     counted as diverged. Checked on a synthetic all-NaN trajectory
+     (`tests/test_stopping.py`): `forgetme.stopping` finishes and writes every arm, the
+     fixed arm ends at its budget with a NaN distance, and every MRS variant stops at the
+     first check on the utility guard.
 3. **Description of our SCRUB** (amends 0013, point 2): "with the tuned single max epoch,
    the max pass is inert at 1% (500 forget examples) and diverges at 5% and 10%". The
    report's methods and limitations sections are corrected accordingly.
