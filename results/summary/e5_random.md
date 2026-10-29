@@ -40,7 +40,7 @@ MRS stop reasons: budget x6, guard: utility x4, in band x2
 
 MRS stop reasons: guard: utility x4, in band x8
 
-## scrub (max_epochs 1: no effective max-step, decision 0013)
+## scrub (max_epochs 1: no effective max-step at 1%, decision 0013; diverges at 5% and 10%, issue #24)
 
 | Arm | w1_log1p to retrain | Raw W1 | Forget acc | Retain probe | Cost / retrain | Stop step | Gap closed |
 | --- | --- | --- | --- | --- | --- | --- | --- |
