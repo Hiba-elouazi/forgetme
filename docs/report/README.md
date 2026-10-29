@@ -7,6 +7,7 @@ first, as the risk table asks.
 
 | File | Section | Owner | State |
 | --- | --- | --- | --- |
+| `introduction.md` | Introduction and contribution framing | both | first draft (Hiba side) |
 | `limitations.md` | Limitations | both | first draft (Hiba side) |
 | `methods.md` | Models, unlearning methods, cost accounting, MRS controller, E5 arms | Hiba | first draft |
 
