@@ -15,7 +15,8 @@ without network access or errors (12.1); the rehearsal log is at the end.
    It prints `ready` or one line per missing piece, and trains nothing. A missing model is
    filled by re-running that runner config (it loads everything already cached).
 2. Measure step 3 on the demo laptop and write the time below. In the cloud (4 threads),
-   SCRUB with MRS on E1 seed 0 stopped at step 50 in 7.6 s (#20).
+   NegGrad+ with MRS on E1 seed 0 stopped in band at step 350 in 62 s; SCRUB stopped at
+   step 50 on the utility guard in 7.6 s (#20).
 3. Switch the network off and start the page: `streamlit run app/streamlit_app.py`.
 
 ## Run of show
@@ -24,7 +25,7 @@ without network access or errors (12.1); the rehearsal log is at the end.
 | --- | --- | --- |
 | 1. A cached original and its retrained reference, random 1% | Sidebar: `configs/e1_mvp.yaml`, seed 0 | The retrained model is the reference: same data minus the 500 examples, a fresh seed. |
 | 2. Predefined deletion sets | Seed 0, 1 or 2 | Each seed is one predefined request with its own cached retrain. A custom set can be unlearned live, but its comparison with retraining needs an overnight retrain. |
-| 3. SCRUB with MRS live; fine-tuning and NegGrad+ from cache | "Unlearn live": SCRUB, MRS, `configs/e5_random.yaml`, Run | Measured time: ___ s on this laptop. The plot shows the gap g per check against the band ±ε. On seed 0 the utility guard stops SCRUB at step 50, where E5's replay of the same rule stopped. |
+| 3. A method stopped live by MRS; the others from cache | "Unlearn live": NegGrad+ (the default), MRS, `configs/e5_random.yaml`, Run | Measured time: ___ s on this laptop. The plot shows the gap g per check falling into the band ±ε (0.027): on seed 0 it stops in band at step 350, where E5's replay of the same rule stopped, at 10.6% of a retrain's passes. Then SCRUB as the second example: the utility guard stops it at step 50. 12.1 names SCRUB here; NegGrad+ leads because our SCRUB takes no effective max-step at 1% (0013) and diverges at 5-10% (0015), so it shows MRS doing less. |
 | 4. Side by side | "Side by side" table and the histograms | Forget and test accuracy, membership AUC (the retrained model's value is the target, not 0.5), cost in passes against retraining, and forgotten vs never-seen loss histograms. Say the noise floor: two retrains differ by W1 0.045 (E1). |
 | 5. An atypical forget set | Sidebar: `configs/e2/atypical_01.yaml`; MRS with `configs/e5_atypical.yaml` | Where the methods fall short of retraining on hard examples (RQ6), from the E2 summary. |
 | 6. History, config, one figure regenerated | "Provenance", then a terminal | Each row's config hash and git commit; then `python -m forgetme.reporting.build` rebuilds every summary and figure from `results/results.parquet`. |

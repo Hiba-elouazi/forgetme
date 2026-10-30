@@ -77,7 +77,10 @@ st.header("Unlearn live")
 methods = [m.name for m in case.cfg.methods if m.name in ITERATIVE]
 if methods and "original" in case.models:
     method = st.selectbox("Method", methods,
-                          index=methods.index("scrub") if "scrub" in methods else 0)
+                          # NegGrad+ first: our SCRUB takes no effective max-step at 1%
+                          # (0013) and diverges at 5-10% (0015), so it shows MRS less well
+                          index=next((methods.index(m) for m in ("neggrad_plus", "scrub")
+                                      if m in methods), 0))
     mrs = st.radio("Stopping", ["MRS, band and drift guard from E5", "Fixed transferred budget"],
                    horizontal=True).startswith("MRS")
     if mrs:
