@@ -41,7 +41,10 @@ cannot show where MRS stops when the cap does not bind. This run asks only that.
 
 Per run and summarized over the 12 runs, every run shown:
 
-1. where MRS stops under the 4x cap, and why (in band, overshoot, guard, or still the cap);
+1. where MRS stops under the 4x cap, and why (in band, overshoot, drift guard, utility guard,
+   or still the cap), with the step at which the **utility guard** fires on each run and the
+   retained-probe accuracy along the extended run: past 600 steps it is the most likely to stop
+   MRS (Nourhane, review of #32);
 2. where the oracle checkpoint lies under the 4x cap, and in how many runs it moved past 600;
 3. the primary distance (W1 of log(1 + loss), 0010) of MRS's model, next to the fixed budget,
    #28's 2x-cap oracle and the 4x-cap oracle, each against the noise floor;
@@ -62,9 +65,10 @@ would change the hash of every existing config. No cached model or result row ch
 
 ## Cost
 
-Twelve NegGrad+ trajectories to 1,200 steps on the timing laptop. Originals, retrained models
-and difficulty scores are reused from E2, and nothing is trained. Expect about half of the
-6 h estimated for NegGrad+ and fine-tuning together; the laptop's seconds are recorded.
+Twelve NegGrad+ trajectories to 1,200 steps, each scored at 24 checks, on the timing laptop:
+about 1.5-2 h at E2's pace (Nourhane's estimate, review of #32). Originals, retrained models
+and difficulty scores are reused from E2, and nothing is trained; the laptop's seconds are
+recorded.
 
 Command per cell:
 
