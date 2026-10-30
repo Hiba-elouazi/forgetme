@@ -71,7 +71,7 @@ to every condition (the RQ7 fixed budget):
 | --- | --- | --- |
 | Fine-tune | lr 0.01 | 450 |
 | NegGrad+ | lr 0.01, beta 0.95 | 300 |
-| SCRUB v2 | lr 0.02, max_epochs 1 (alpha 0.001, gamma 0.99, T 4); takes no effective max-step (0013) | 774 (re-tuned, 0013) |
+| SCRUB v2 | lr 0.02, max_epochs 1 (alpha 0.001, gamma 0.99, T 4); takes no effective max-step at 1% (0013), diverges at 5% and 10% (0015) | 774 (re-tuned, 0013) |
 | Newton removal (convex track) | closed form, precomputed full-data Hessian | - |
 
 ## Primary metric (6.4, 0006, 0010; both changed before any E5 or E2 data)
@@ -192,6 +192,7 @@ returns to the pre-registered design), 0008 (arm definitions and calibration, be
 log(1 + loss), proposed before E5), 0011 (E4 budgets; comparison design after the pilot's
 reference comparisons), 0012 (declared sensitivity analyses), 0013 (SCRUB max pass fixed
 and SCRUB re-tuned on dev, after E1 and E5 at 1%, before E2 and E4), 0014 (E3 at 5% and 10%,
-before any run of them). Proposal 6.6's "freeze at the end of week 4,
+before any run of them), 0015 (SCRUB diverges at 5% and 10%; diverged runs counted, a
+reporting rule set after one E2 row). Proposal 6.6's "freeze at the end of week 4,
 before the main grid runs" holds for E2 and E4; it does not hold for E1, E3 and the two
 1% E5 conditions, which are labelled above.
