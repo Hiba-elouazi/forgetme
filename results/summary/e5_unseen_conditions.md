@@ -119,3 +119,35 @@ Primary MRS variant (0007) under the primary distance (0010).
 - neggrad_plus: w1_log1p fixed 0.215, oracle 0.181, mrs_class_tail_guard2 0.232 -> gap closed -50% (12 runs), compute ABOVE the fixed budget -> does not meet
 - scrub: w1_log1p fixed nan, oracle nan, mrs_class_tail_guard2 nan -> gap closed nan% (12 runs; 12 of 12 runs diverged, means over the others), compute within the fixed budget -> does not meet
 
+## Reading (30 Oct, timing laptop)
+
+Nourhane, prepared with Claude Code. These four conditions were not seen at the freeze; this
+is the confirmatory verdict of 7.5, and it is **NOT MET** for all three methods. The criterion
+is applied as pre-registered; what follows only decomposes why each method fails it.
+
+1. **SCRUB diverged in 12 of 12 runs** (0015) and fails by rule.
+2. **Fine-tuning has almost nothing to close.** Its fixed-budget-to-oracle gap is below the
+   cell's noise floor in 8 of 12 runs (for example random 10%: 0.003-0.005 against a floor of
+   0.005). "Gap closed" then measures noise; MRS runs to the cap in 10 of 12 runs, which costs
+   compute (16.0% against 6.2%) for no measurable gain.
+3. **NegGrad+: MRS recovers 87% of the oracle's improvement, but not within the fixed
+   budget's compute.** The transferred budget (300 steps) is far too short at 5% and 10%: the
+   oracle checkpoint is at the 2x cap (600) in 6 of 12 runs and within 100 steps of it in 11.
+   MRS keeps going in 8 of 12 runs, because the forget set still looks like training data to
+   the indicator, and stops on the utility guard in 4. It ends at 0.186 against an oracle of
+   0.181 and a fixed budget of 0.215, at 18.9% of a retrain against 8.3%. Any arm that improves
+   on a budget that is too short has to spend more, so the compute clause decides this verdict.
+   Because the cap binds, these runs cannot show where MRS would stop if allowed further.
+4. **H7d is confirmed on unseen data.** On random sets, class-only and class x difficulty
+   matching take the same decisions (identical stop steps in all 12 runs). On atypical sets,
+   class-only matching stops at the first check on overshoot in **12 of 12** runs, closing
+   -65% (NegGrad+) and -187% (fine-tuning), while class x difficulty keeps going and closes 89%
+   (NegGrad+). This was predicted in the proposal before any data.
+5. **Sensitivity (0012) does not change the verdict.** With the 2-point utility guard,
+   NegGrad+ closes 94%, still at more compute than the fixed budget; under raw W1, 84%.
+
+What this means for the report: beyond 1%, the result is shaped less by the indicator than
+by how budgets transfer across deletion sizes. A stopping rule cannot meet a "no more compute
+than the fixed budget" clause when that budget is too short. Running with a longer cap at 5%
+and 10% would test where MRS stops when allowed further, but it would be post hoc and
+exploratory, so it needs a decision record.

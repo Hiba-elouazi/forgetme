@@ -12,9 +12,11 @@ Request FLOPs from 500 to 5000 forget examples: x5.11 for x10 examples.
 
 ## Reading
 
-Hiba, prepared with Claude Code, 29 Oct. The 5% and 10% cells ran in the cloud on the commit
-that registered decision 0014 (022eb9c, both signatures), about 2.5 min per cell. Seconds
-here are the cloud's; the report's seconds come from the timing laptop (0002).
+Hiba, prepared with Claude Code, 29 Oct. The 5% and 10% cells first ran in the cloud on the
+commit that registered decision 0014 (022eb9c, both signatures), about 2.5 min per cell.
+**Since #28 the rows, and so the seconds above, are the timing laptop's** (0002; Nourhane,
+30 Oct): the store keeps one machine per source. Every closeness and FLOP number is identical
+on both machines, as it must be for a unique float64 optimum; only the seconds differ.
 
 Against the predictions written in 0014 before the runs:
 
@@ -37,3 +39,8 @@ polish step on the retained set and not the L-BFGS warm start, so it is a lower 
 retrain's FLOPs, and every share above is an upper bound on the request's true share. The
 seconds measure both whole: the request takes 0.08 to 0.66 s and the cloud's retrain
 33 to 47 s.
+
+Timing laptop (Nourhane, 30 Oct): a request takes 0.31, 0.65 and 0.71 s against a retrain's
+51.8, 48.9 and 37.1 s, i.e. **0.6%, 1.3% and 1.9% of a retrain in wall-clock**, well below the
+FLOP shares (2.2%, 6.5%, 12.5%). That gap is what the lower bound above predicts: a retrain's
+seconds include the L-BFGS warm start, which its FLOP count leaves out.

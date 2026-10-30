@@ -77,3 +77,37 @@ Noise floor: W1 log1p 0.018, test agreement 0.9528.
 | Fine-tune | 0.949 [0.943, 0.955] | 0.689 [0.684, 0.693] | +0.005 [+0.003, +0.007] | 0.261 [0.254, 0.265] | 0.201 [0.199, 0.205] | 0.000 [0.000, 0.000] | 0.384 [0.368, 0.398] | 23.1 [16.6, 33.3] | 0.9452 [0.9437, 0.9467] | 6.4% [6.4%, 6.4%] |
 | NegGrad+ | 0.931 [0.925, 0.941] | 0.689 [0.684, 0.693] | +0.002 [+0.001, +0.003] | 0.257 [0.257, 0.258] | 0.201 [0.199, 0.205] | 0.000 [0.000, 0.000] | 0.361 [0.348, 0.373] | 21.8 [15.6, 31.2] | 0.9438 [0.9411, 0.9461] | 8.5% [8.5%, 8.5%] |
 | SCRUB (max_epochs 1) | diverged (3 of 3) | diverged (3 of 3) | diverged (3 of 3) | diverged (3 of 3) | diverged (3 of 3) | diverged (3 of 3) | diverged (3 of 3) | diverged (3 of 3) | diverged (3 of 3) | diverged (3 of 3) |
+
+## Reading (30 Oct, timing laptop)
+
+Nourhane, prepared with Claude Code. All rows are from the timing laptop (decision 0002), on
+main after decisions 0013-0015. The atypical 1% cell was seen before the freeze through E5 at
+1% and is not confirmatory; the other four E2 cells are.
+
+1. **Beyond 1%, no method gets close to retraining at its transferred budget.** At random 5%,
+   NegGrad+ leaves forget accuracy at 0.988 (original 0.997, retrained 0.928) and the primary
+   distance at 0.083 (original 0.095), and random 10% looks the same. The multiples of the
+   floor grow partly because the floor shrinks with |F| (0.015 at 1%, 0.006 and 0.005 at 5% and
+   10%): read the absolute distances next to them. The budgets were tuned at 1% (0006) and are
+   fixed numbers of steps, so NegGrad+ sees each forget example about 75 times at 1% and 15 and
+   7.5 times at 5% and 10%. The E5 arms confirm the budget is too short there
+   (`e5_unseen_conditions.md`: the oracle checkpoint is at or near the 2x cap).
+2. **NegGrad+ is the only method that approaches retraining, and only at 1%:** 1.6x the floor
+   at random 1% (paired excess within the floor on all three seeds, `mvp.md`) and 4.7x at
+   atypical 1%. Fine-tuning stays within 10% of the original everywhere.
+3. **Atypical deletions are harder (RQ6).** The original's distance to retraining is about 5x
+   larger on atypical sets than on random ones of the same size (0.409 against 0.084 at 1%),
+   and NegGrad+ at its 1% budget closes 75% of it (0.409 to 0.101), against 75% of a much smaller
+   distance at random 1% (0.084 to 0.021). Membership AUCs are below 0.5 on atypical sets
+   because their examples have higher losses than typical never-seen ones; the retrained
+   model's AUC is the target, as the table says.
+4. **SCRUB (max_epochs 1) diverged in every run at 5% and 10%** (12 of 12; decision 0015),
+   and is left out of every column there. At 1% it costs 1.1 points of test accuracy, more
+   than any other method (RQ3); fine-tuning and NegGrad+ stay within 0.5 point everywhere.
+5. **Membership (RQ1):** the loss attack barely separates the original from retraining at any
+   size (random: 0.519-0.529 against 0.503-0.512), and TPR at 1% FPR stays at chance. A
+   population attack cannot tell these methods apart here; the per-example ensemble test of
+   E4 can (`e4_ensembles.md`).
+6. **Cost (RQ5)** in passes matches the expectations written before E2 (`docs/report/cost.md`):
+   6.1/8.1% at 5% and 6.4/8.5% at 10% for fine-tuning/NegGrad+. At these budgets, the
+   advantage over retraining is cheap but buys almost no forgetting beyond 1%.
