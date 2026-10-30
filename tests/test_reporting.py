@@ -258,3 +258,75 @@ def test_mvp_rebuild_keeps_the_hand_written_reading(tmp_path):
     md = (tmp_path / "summary" / "mvp.md").read_text(encoding="utf-8")
     assert "stale table" not in md and "| Fine-tune |" in md
     assert md.endswith("\n## Reading (29 Oct)\n\n- NegGrad+ within the noise floor.\n")
+
+
+def _grid_cell(w1log_finetune, floor_seeds=(0,)):
+    """One grid cell: noise floor reported on `floor_seeds` only (E2: seed 0, 6.6)."""
+    rows = []
+    for seed in (0, 1):
+        floor = {"w1log_forget_noise_floor": 0.02, "agree_test_noise_floor": 0.95} \
+            if seed in floor_seeds else {}
+        common = {"seed": seed, "params": {}, "mia_tpr1_forget": 0.01, **floor}
+        rows += [
+            {**common, "method": "retrain", "acc_forget": 0.90, "acc_test": 0.92,
+             "mia_auc_forget": 0.50, "w1log_forget_vs_retrain": 0.0,
+             "agree_test_vs_retrain": 1.0, "cost_passes": 100.0},
+            {**common, "method": "original", "acc_forget": 1.0, "acc_test": 0.92,
+             "mia_auc_forget": 0.53, "w1log_forget_vs_retrain": 0.10,
+             "agree_test_vs_retrain": 0.95, "cost_passes": 100.0},
+            {**common, "method": "finetune", "acc_forget": 0.98, "acc_test": 0.91,
+             "mia_auc_forget": 0.52, "w1log_forget_vs_retrain": w1log_finetune,
+             "agree_test_vs_retrain": 0.94, "cost_passes": 5.0}]
+    return rows
+
+
+def test_e2_grid_cells_ordered_with_each_cells_noise_floor():
+    """RQ1-RQ3, RQ6: cells by type then size; multiples use the cell's own floor."""
+    from forgetme.reporting.e2 import cell_of, report
+
+    assert cell_of("e1_mvp") == ("random", 1) and cell_of("e2_atypical_05") == ("atypical", 5)
+    assert cell_of("e2_atypical_05_arms") is None and cell_of("e3_convex") is None
+    md = report({"e2_atypical_05": _grid_cell(0.08), "e2_random_10": _grid_cell(0.04),
+                 "e1_mvp": _grid_cell(0.06, floor_seeds=(0, 1))})
+    header = next(line for line in md.splitlines() if line.startswith("| Method | random"))
+    assert header == "| Method | random 1% | random 10% | atypical 5% |"
+    fine = next(line for line in md.splitlines() if line.startswith("| Fine-tune | 3.0"))
+    assert fine == "| Fine-tune | 3.0 [3.0, 3.0] | 2.0 [2.0, 2.0] | 4.0 [4.0, 4.0] |"
+    assert "## atypical 5%" in md and "Noise floor: W1 log1p 0.020, test agreement 0.9500" in md
+    # paired by seed: test gap -0.01, cost 5% of the retrain, the original costs nothing
+    assert "| -0.010 [-0.010, -0.010] |" in md and "| 5.0% [5.0%, 5.0%] |" in md
+    assert "| Original | 1.000 [1.000, 1.000] |" in md and md.count("| – |") >= 3
+
+
+def test_build_writes_the_e2_grid_only_once_e2_has_run(tmp_path):
+    from forgetme.reporting import build, store
+
+    results = tmp_path / "results"
+    results.mkdir()
+
+    def add(source):
+        rows = [{**r, "run_id": f"{source}-{i}", "config_hash": "h", "experiment": source}
+                for i, r in enumerate(_grid_cell(0.06))]
+        (results / f"{source}.jsonl").write_text(
+            "\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+        store.collect(results)
+        return build.build(results)
+
+    assert results / "summary" / "e2_grid.md" not in add("smoke")  # not a grid source
+    assert results / "summary" / "e2_grid.md" in add("e2_random_05")
+    md = (results / "summary" / "e2_grid.md").read_text(encoding="utf-8")
+    assert "| Method | random 5% |" in md and "smoke" not in md
+
+
+def test_e2_grid_divides_each_seed_by_its_own_noise_floor():
+    """runner.refs() trains a noise floor per seed (issue #24): seed-specific multiples."""
+    from forgetme.reporting.e2 import per_seed
+
+    rows = _grid_cell(0.06, floor_seeds=(0, 1))
+    for r in rows:
+        if r["seed"] == 1:
+            r["w1log_forget_noise_floor"] = 0.03
+    recs, floors = per_seed(rows)
+    by_seed = {r["seed"]: r["x_floor"] for r in recs["finetune"]}
+    assert by_seed == {0: 0.06 / 0.02, 1: 0.06 / 0.03}
+    assert abs(floors["w1log"] - 0.025) < 1e-12  # the cell's mean floor, shown in the table
