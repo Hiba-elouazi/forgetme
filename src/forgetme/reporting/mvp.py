@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from pathlib import Path
 
 import numpy as np
@@ -89,6 +90,27 @@ def with_cost_fraction(rows: list[dict]) -> list[dict]:
     return rows
 
 
+# A run whose weights went to NaN (SCRUB at 5% and 10%, decision 0015) reports NaN losses
+# and distances, but finite and misleading accuracies and attack scores: chance accuracy,
+# and a loss-attack AUC of exactly 0.5 because every NaN loss ties. Any of these keys being
+# non-finite marks the whole run (runner rows and E5 arm rows) as diverged.
+DIVERGENCE_KEYS = ("loss_forget", "loss_test", "w1_forget_vs_retrain",
+                   "w1log_forget_vs_retrain", "primary", "w1", "w1_log1p")
+
+
+def diverged(row: dict) -> bool:
+    """True if any loss or distance the run reports is not finite (decision 0015)."""
+    return any(isinstance(row.get(k), (int, float)) and not math.isfinite(row[k])
+               for k in DIVERGENCE_KEYS)
+
+
+def value(row: dict, key: str) -> float | None:
+    """row[key], or NaN for a diverged run, so that `summarize` leaves the run out of every
+    column and counts it, rather than averaging its chance-level accuracy or AUC of 0.5."""
+    v = row.get(key)
+    return float("nan") if v is not None and diverged(row) else v
+
+
 def summarize(values: list[float], fmt: str) -> str:
     """mean [min, max] of the finite values, with any non-finite (diverged) runs counted.
 
@@ -112,7 +134,8 @@ def table(rows: list[dict]) -> str:
     lines = [head, "|" + " --- |" * (len(TABLE_COLUMNS) + 2)]
     for m in methods:
         rs = [r for r in rows if r["method"] == m]
-        cells = [summarize([r[k] for r in rs if k in r], fmt) for k, _, fmt in TABLE_COLUMNS]
+        cells = [summarize([value(r, k) for r in rs if k in r], fmt)
+                 for k, _, fmt in TABLE_COLUMNS]
         lines.append(f"| {LABEL[m]} | {len(rs)} | " + " | ".join(cells) + " |")
     return "\n".join(lines)
 

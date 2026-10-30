@@ -26,7 +26,7 @@ from pathlib import Path
 
 import numpy as np
 
-from forgetme.reporting.mvp import summarize
+from forgetme.reporting.mvp import summarize, value
 
 VARIANTS = ["mrs_classdiff_auc", "mrs_classdiff_tail", "mrs_class_auc", "mrs_class_tail"]
 PRIMARY_ARM = VARIANTS[0]  # 0007 final
@@ -114,7 +114,7 @@ def report(rows: list[dict]) -> str:
         for arm in ARMS:
             rs = [r for r in rows if r["method"] == method and r["arm"] == arm]
             if rs:
-                md.append(f"| {arm} | " + " | ".join(_fmt([r.get(k) for r in rs], f)
+                md.append(f"| {arm} | " + " | ".join(_fmt([value(r, k) for r in rs], f)
                                                       for k, _, f in COLUMNS) + " |")
         reasons = [r["reason"] for r in rows if r["method"] == method
                    and r["arm"].startswith("mrs") and not r["arm"].endswith("_guard2")]
