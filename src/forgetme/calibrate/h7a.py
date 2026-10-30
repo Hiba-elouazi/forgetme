@@ -32,6 +32,7 @@ from forgetme.data.difficulty import DifficultyScores
 from forgetme.evaluation.utility import per_example_loss
 from forgetme.models import build_model
 from forgetme.models.cache import ModelCache
+from forgetme.reporting.mvp import keep_notes
 from forgetme.runner import _spec, load_data, make_forget_ids
 from forgetme.seeding import derive_seed
 from forgetme.stopping import VARIANTS
@@ -169,7 +170,7 @@ def main(argv: list[str] | None = None) -> None:
     summary.parent.mkdir(parents=True, exist_ok=True)
     md = report(rows) + ("\nMissing from the cache: " + "; ".join(missing) + "\n" if missing
                          else "")
-    summary.write_text(md, encoding="utf-8")
+    summary.write_text(keep_notes(summary, md), encoding="utf-8")  # Reading kept
     print(f"-> {out}\n-> {summary}")
 
 
