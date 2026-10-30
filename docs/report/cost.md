@@ -13,7 +13,8 @@ only with a precomputed full-data Hessian, and then its cost grows with forget-s
 ## E1, random 1%: CNN, timing laptop
 
 Timing laptop (decision 0002): Intel Core (family 6, model 142), Windows 11, 4 threads,
-PyTorch 2.14.1 CPU; 28.3 s per 50,000-example epoch (E0). Three seeds; unlearning seconds are
+PyTorch 2.14.1 CPU; 28.3 s per 50,000-example epoch in the short E0 calibration, but 37-58 s
+sustained in E1 and 19-20 min per retrain in E2 (issue #24). Three seeds; unlearning seconds are
 the median of three timed runs of the same job.
 
 | Method | Passes / retrain | Seconds / retrain (seeds 0, 1, 2) | Seconds (seeds 0, 1, 2) | Memory added by the job (MB) |
@@ -27,10 +28,11 @@ the median of three timed runs of the same job.
 - **First half of RQ5 at 1%: supported.** Every approximate method needs 6-13% of a
   retraining's example passes, and 6.6-21.9% of its wall-clock on the timing laptop.
 - **Passes are the primary cost; seconds are reported next to them, never alone.** On this
-  laptop, wall-clock runs 1.1-1.7 times the pass ratio. Passes do not count checkpoint
-  writes (every 50 steps) or Python overhead per step, which weigh more on a short
-  unlearning run than on a 20-epoch training; this explanation is a candidate, not
-  measured.
+  laptop, wall-clock runs 1.1-1.7 times the pass ratio. Two candidate reasons, neither
+  measured: the laptop's own speed varies by more than that factor between runs (28.3 to
+  58 s per epoch above), so a ratio of seconds taken at different times inherits it; and
+  passes do not count checkpoint writes (every 50 steps) or Python overhead per step, which
+  weigh more on a short unlearning run than on a 20-epoch training.
 - **Wall-clock is noisy here.** The second retrain is the same job as the retrain and took
   10-24% longer; the three timed runs of one unlearning job spread by up to 40% (SCRUB, seed
   0: 116, 139, 161 s). Some early jobs ran on battery power (Nourhane's reading in
@@ -80,9 +82,12 @@ Computed before E2 ran; the 1% column reproduces the measured E1 ratios exactly:
 | Forget set | Retrain passes | Fine-tune | NegGrad+ | SCRUB (max_epochs 1) |
 | --- | --- | --- | --- | --- |
 | 1% (500) | 990,000 | 5.8% | 7.8% | 13.4% |
-| 5% (2,500) | 950,000 | 6.1% | 8.1% | 14.3% |
-| 10% (5,000) | 900,000 | 6.4% | 8.5% | 15.4% |
+| 5% (2,500) | 950,000 | 6.1% | 8.1% | 14.3%, diverged (0015) |
+| 10% (5,000) | 900,000 | 6.4% | 8.5% | 15.4%, diverged (0015) |
 
+- **SCRUB at 5% and 10% diverged** (issue #24, decision 0015): its max pass drives the
+  weights to NaN. Its passes there are compute spent on a run that failed, so the measured
+  E2 table marks them "diverged" instead of giving them as a cost advantage.
 - With fixed budgets, the advantage over retraining shrinks only slightly as |F| grows
   (SCRUB the most, since its max pass covers F). RQ5's "the advantage shrinks" would show
   more strongly only if a method needs more steps to approach retraining on a larger
