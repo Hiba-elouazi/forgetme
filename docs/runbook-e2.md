@@ -17,11 +17,17 @@ first (`docs/runbook-week2.md`): its originals are reused here.
 
 | Work | Count | About |
 | --- | --- | --- |
-| Retrains (20 epochs on 45-49.5k examples) | 15 + 5 noise floor | 3 h |
+| Retrains (20 epochs on 45-49.5k examples) | 15 + 15 noise floor (one per seed, for the paired-excess intervals) | 4 h 30 min |
 | Difficulty half-models (atypical cells; shared by all cells) | 6 | 30 min |
 | Fixed-budget unlearning, timed 3x | 45 runs | 2 h 05 min |
 | E5 trajectories to the cap, scored at every check | 45 runs + 3 dev | 1 h 50 min |
-| **Total** | | **about 7.5 h: two nights** |
+| **Total** | | **about 9 h at this speed** |
+
+These times assume 28.3 s per epoch. The laptop is slower: 37 to 58 s per epoch in E1
+(the 20-epoch original and retrain seconds in `results/summary/mvp.md`), and 19 to 20 min
+per retrain in E2 (Nourhane, issue #24). **Plan for about 14 to 17 h: three nights.** The
+runner trains a noise-floor retrain for every seed, not only seed 0 (`runner.refs()`), so
+there are 30 retrains; this table first said 15 + 5 (#24).
 
 The two unlearning lines grew by about 20 min each when SCRUB's budget went from 550 to
 774 steps (cap 1,548 in E5; decision 0013).

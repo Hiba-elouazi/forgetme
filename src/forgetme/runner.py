@@ -16,7 +16,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
@@ -46,6 +46,9 @@ from forgetme.unlearning.neggrad import NegGradPlus
 from forgetme.unlearning.newton_lr import NewtonRemoval
 from forgetme.unlearning.retrain import Retrain
 from forgetme.unlearning.scrub import Scrub
+
+if TYPE_CHECKING:
+    from forgetme.calibrate.controller import StopMonitor
 
 CODE_VERSION = "0.2.0"  # bump when a change invalidates cached models (0.2.0: synthetic data, exact logreg)
 
@@ -139,6 +142,14 @@ def _spec(cfg: ExperimentConfig, splits: Splits, role: str, seed: int,
     return spec
 
 
+def unlearn_spec(cfg: ExperimentConfig, splits: Splits, name: str, params: dict[str, Any],
+                 seed: int, forget_ids: np.ndarray) -> dict[str, Any]:
+    """Cache spec of one unlearned model; shared with the demo, which loads these models."""
+    return {**_spec(cfg, splits, f"unlearn-{name}", seed, forget_ids), "params": params,
+            "timing_repeats": cfg.timing_repeats,
+            "threads": cfg.threads}  # cached seconds are only valid at that count
+
+
 def _train_or_load(cache: ModelCache, spec: dict[str, Any], model_cfg: ModelConfig,
                    train_fn) -> tuple[Any, CostRecord]:
     key = cache.key(spec)
@@ -174,13 +185,14 @@ def budget_for(cfg: ExperimentConfig, params: dict[str, Any], n_retain: int) -> 
 
 
 def unlearn(cfg: ExperimentConfig, name: str, params: dict[str, Any], req: UnlearnRequest,
-            checkpoint_dir: Path, newton: NewtonRemoval | None = None) -> UnlearnResult:
+            checkpoint_dir: Path, newton: NewtonRemoval | None = None,
+            monitor: StopMonitor | None = None) -> UnlearnResult:
     if name in ITERATIVE:
         kwargs = {k: v for k, v in params.items()
                   if k not in ("epochs", "steps", "check_every", "seeds")}
         kwargs.setdefault("batch_size", cfg.model.batch_size)
         method = ITERATIVE[name](threads=cfg.threads, checkpoint_dir=checkpoint_dir, **kwargs)
-        return method.unlearn(req)  # MRS monitors arrive in weeks 6-7
+        return method.unlearn(req, monitor)  # monitor: MRS live (demo), else None
     if name == "newton":
         if cfg.model.arch != "logreg" or newton is None:
             raise ValueError("newton needs model.arch: logreg")
@@ -278,9 +290,7 @@ def run(cfg: ExperimentConfig) -> Path:
             else:
                 # unlearned models are cached like trained ones, so adding a metric later
                 # re-evaluates them instead of re-running (and re-timing) the unlearning
-                spec = {**_spec(cfg, splits, f"unlearn-{method.name}", seed, forget_ids),
-                        "params": method.params, "timing_repeats": cfg.timing_repeats,
-                        "threads": cfg.threads}  # cached seconds are only valid at that count
+                spec = unlearn_spec(cfg, splits, method.name, method.params, seed, forget_ids)
                 key = cache.key(spec)
                 if cache.has(key):
                     log(f"load  {method.name:<10} seed={seed} (cached unlearned model)")

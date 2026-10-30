@@ -26,12 +26,15 @@ from pathlib import Path
 
 import numpy as np
 
+from forgetme.reporting.mvp import summarize
+
 VARIANTS = ["mrs_classdiff_auc", "mrs_classdiff_tail", "mrs_class_auc", "mrs_class_tail"]
 PRIMARY_ARM = VARIANTS[0]  # 0007 final
 ARMS = ["fixed", "oracle", "oracle_w1", "scrub_r", *VARIANTS,
         *(v + "_guard2" for v in VARIANTS)]
-# Our tuned SCRUB takes no effective max-step (decision 0013, point 2): say so where it is read
-HEADING = {"scrub": "scrub (max_epochs 1: no effective max-step, decision 0013)"}
+# Our tuned SCRUB's max pass is inert at 1% (0013, point 2) and diverges from 5% on (0015)
+HEADING = {"scrub": "scrub (max_epochs 1: no effective max-step at 1%, decision 0013; "
+                    "diverges at 5% and 10%, issue #24)"}
 COLUMNS = [("primary", "{metric} to retrain", "{:.3f}"), ("w1", "Raw W1", "{:.3f}"),
            ("forget_acc", "Forget acc", "{:.3f}"),
            ("probe_acc", "Retain probe", "{:.3f}"), ("cost_fraction", "Cost / retrain", "{:.1%}"),
@@ -39,12 +42,7 @@ COLUMNS = [("primary", "{metric} to retrain", "{:.3f}"), ("w1", "Raw W1", "{:.3f
 
 
 def _fmt(values: list[float], fmt: str) -> str:
-    v = np.asarray([x for x in values if x is not None], dtype=float)
-    if len(v) == 0:
-        return "–"
-    if len(v) == 1:
-        return fmt.format(v[0])
-    return f"{fmt.format(v.mean())} [{fmt.format(v.min())}, {fmt.format(v.max())}]"
+    return summarize([x for x in values if x is not None], fmt)  # counts diverged runs
 
 
 def criterion(rows: list[dict], arm: str, key: str = "primary") -> tuple[bool, list[str]]:
@@ -62,16 +60,24 @@ def criterion(rows: list[dict], arm: str, key: str = "primary") -> tuple[bool, l
         # raw W1 is compared with its own oracle when the primary metric picked another
         oracle = "oracle_w1" if key == "w1" and all((s, "oracle_w1") in rs for s in seeds) \
             else "oracle"
-        d = {a: float(np.mean([_distance(rs[(s, src)], key) for s in seeds]))
+        # a run whose distances are not finite diverged (NaN weights: issue #24); it is
+        # counted and fails the method (0015), never dropped from the average
+        diverged = [s for s in seeds if not all(np.isfinite(_distance(rs[(s, src)], key))
+                                                 for src in ("fixed", oracle, arm))]
+        finite = [s for s in seeds if s not in diverged]
+        d = {a: (float(np.mean([_distance(rs[(s, src)], key) for s in finite])) if finite
+                 else float("nan"))
              for a, src in (("fixed", "fixed"), ("oracle", oracle), (arm, arm))}
         gap = d["fixed"] - d["oracle"]
         closed = (d["fixed"] - d[arm]) / gap if gap > 1e-12 else float("nan")
         cost_ok = all(rs[(s, arm)]["cost_fraction"] <= rs[(s, "fixed")]["cost_fraction"] + 1e-12
                       for s in seeds)
-        ok = bool(np.isfinite(closed)) and closed >= 0.5 and cost_ok
+        ok = not diverged and bool(np.isfinite(closed)) and closed >= 0.5 and cost_ok
         passed += ok
+        runs = f"{len(seeds)} runs" + (f"; {len(diverged)} of {len(seeds)} runs diverged, "
+                                       "means over the others" if diverged else "")
         lines.append(f"- {method}: {label} fixed {d['fixed']:.3f}, oracle {d['oracle']:.3f}, "
-                     f"{arm} {d[arm]:.3f} -> gap closed {closed:.0%} ({len(seeds)} runs), "
+                     f"{arm} {d[arm]:.3f} -> gap closed {closed:.0%} ({runs}), "
                      f"compute {'within' if cost_ok else 'ABOVE'} the fixed budget "
                      f"-> {'meets' if ok else 'does not meet'}")
     return passed >= 2, lines

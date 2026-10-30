@@ -90,12 +90,20 @@ def with_cost_fraction(rows: list[dict]) -> list[dict]:
 
 
 def summarize(values: list[float], fmt: str) -> str:
+    """mean [min, max] of the finite values, with any non-finite (diverged) runs counted.
+
+    A run whose weights went to NaN (SCRUB at 5% and 10%: issue #24, decision 0015) is
+    reported as diverged, never averaged into the others or silently dropped.
+    """
     if not values:
         return "–"
     v = np.asarray(values, dtype=float)
-    if len(v) == 1:
-        return fmt.format(v[0])
-    return f"{fmt.format(v.mean())} [{fmt.format(v.min())}, {fmt.format(v.max())}]"
+    ok = v[np.isfinite(v)]
+    if len(ok) == 0:
+        return f"diverged ({len(v)} of {len(v)})"
+    out = (fmt.format(ok[0]) if len(ok) == 1 else
+           f"{fmt.format(ok.mean())} [{fmt.format(ok.min())}, {fmt.format(ok.max())}]")
+    return out + (f" ({len(v) - len(ok)} of {len(v)} diverged)" if len(ok) < len(v) else "")
 
 
 def table(rows: list[dict]) -> str:
