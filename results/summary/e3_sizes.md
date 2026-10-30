@@ -16,7 +16,9 @@ Hiba, prepared with Claude Code, 29 Oct. The 5% and 10% cells first ran in the c
 commit that registered decision 0014 (022eb9c, both signatures), about 2.5 min per cell.
 **Since #28 the rows, and so the seconds above, are the timing laptop's** (0002; Nourhane,
 30 Oct): the store keeps one machine per source. Every closeness and FLOP number is identical
-on both machines, as it must be for a unique float64 optimum; only the seconds differ.
+on both machines, as it must be for a unique float64 optimum; only the seconds differ. The
+cloud rows behind 0014's pre-registration remain in git: `results/results.parquet` at main
+5e3971f (merge of #21), sources `e3_random_05` and `e3_random_10`.
 
 Against the predictions written in 0014 before the runs:
 

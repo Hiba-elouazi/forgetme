@@ -127,9 +127,11 @@ is applied as pre-registered; what follows only decomposes why each method fails
 
 1. **SCRUB diverged in 12 of 12 runs** (0015) and fails by rule.
 2. **Fine-tuning has almost nothing to close.** Its fixed-budget-to-oracle gap is below the
-   cell's noise floor in 8 of 12 runs (for example random 10%: 0.003-0.005 against a floor of
-   0.005). "Gap closed" then measures noise; MRS runs to the cap in 10 of 12 runs, which costs
-   compute (16.0% against 6.2%) for no measurable gain.
+   seed's own noise floor in 7 of 12 runs, as `e2_grid.md` compares since #23 (8 of 12 against
+   the cell's mean floor; the difference is atypical 5% seed 1, a gap of 0.0132 against 0.0123
+   own and 0.0144 mean). At random 10% all three are below: 0.003-0.005 against floors of
+   0.004-0.007. "Gap closed" then measures noise; MRS runs to the cap in 10 of 12 runs, which
+   costs compute (16.0% against 6.2%) for no measurable gain.
 3. **NegGrad+: MRS recovers 87% of the oracle's improvement, but not within the fixed
    budget's compute.** The transferred budget (300 steps) is far too short at 5% and 10%: the
    oracle checkpoint is at the 2x cap (600) in 7 of 12 runs and within 100 steps of it in 11.
