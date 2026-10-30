@@ -1,7 +1,7 @@
 # Introduction and contribution (first draft, Hiba side; both own it, proposal 9.5)
 
-Numbers come from `results/summary/` (E3 at 5% and 10% from #21); items marked [E2] or
-[E4] are filled in when those confirmatory runs are in. The contribution claim follows the novelty check
+Numbers come from `results/summary/` (E3 at 5% and 10% from #21, E4 from #25); items
+marked [E2] are filled in when E2 is in. The contribution claim follows the novelty check
 (`docs/literature/novelty-check.md`, repeated at G2) and is meant to stay this narrow.
 
 ## The problem
@@ -69,7 +69,7 @@ retrained model at deployment.
    combination is the claim.
 2. **An oracle-audited comparison at small scale.** Fine-tuning, NegGrad+ and SCRUB
    against retraining on random and atypical forget sets of 1-10% [E2], with population
-   and per-example ensemble membership tests on the same models [E4], costs counted in
+   and per-example ensemble membership tests on the same models (E4), costs counted in
    example passes and seconds, and the result replicated on three machines.
 3. **A positive control.** For the L2 logistic regression, one Newton step from the
    original optimum is compared with the exact retrained optimum, so the pipeline is
@@ -80,18 +80,27 @@ compliance is made (`limitations.md`).
 
 ## What we find so far
 
-- **Methods vs retraining at random 1%** (E1, timing laptop, 3 seeds; W1 of forget-set
-  losses to the retrained model, noise floor 0.045; multiples are each seed's W1 over its
-  own floor, averaged): NegGrad+ comes near the noise level (0.052, 1.2x the floor) at
-  7.8% of a retrain's passes; SCRUB as tuned (0.146, 3.4x) and fine-tuning (0.186, 4.3x)
-  stay close to the original model (0.201).
-  The ranking NegGrad+ < SCRUB < fine-tuning is the same on three machines, each
-  against its own noise floor.
+- **Methods vs retraining at random 1%** (E1, timing laptop, 3 seeds; the primary metric,
+  W1 of log(1 + loss) on the forget set, as the excess over a second retrain with a paired
+  bootstrap interval): NegGrad+ is not measurably further from retraining than a second
+  retrain on any of the three seeds (excess +0.009, -0.004, +0.014, every interval
+  containing 0), at 7.8% of a retrain's passes. This depends on the weights: on the cloud
+  machine, NegGrad+'s raw-W1 interval contained 0 on one seed of three. Fine-tuning stays
+  measurably far on every seed, and SCRUB as tuned reaches the noise level on one seed,
+  where it loses the most retained accuracy (2.65 points). The ranking NegGrad+ < SCRUB <
+  fine-tuning is the same on three machines, each against its own noise floor.
 - **The membership signal at 1% is small.** The original model's loss AUC on the forget
   set is 0.517-0.545 against 0.501-0.530 for the retrained model, so gate G1 as written
   failed on every machine; the restated tail-share statistic (decision 0005, post hoc)
   separates them on every seed. Small deletion requests are hard to audit with
-  population attacks, the regime RQ4 asks about [E4].
+  population attacks, the regime RQ4 asks about.
+- **Close on average is not the same as forgotten** (E4, 16 models per side, 8 vs 8,
+  cloud; #25). A per-example likelihood-ratio test still detects NegGrad+ on the forget
+  set: accuracy 0.556 at random 1% and 0.636 at atypical 1%, against 0.510 and 0.503 for
+  retrained models compared with each other, although NegGrad+ is within the
+  single-model noise floor above. Population-level closeness to retraining is necessary,
+  not sufficient, which is the reason for auditing against retraining oracles. Paired
+  intervals for these differences are pending (`e4.py`).
 - **The positive control works, and its cost grows with the request.** Newton removal
   closes 96.4% of the distance to the exact optimum at 1%, 93.0% at 5% and 88.6% at 10%;
   a request costs 2.2%, 6.5% and 12.5% of a retrain in FLOPs, and more than a retrain
