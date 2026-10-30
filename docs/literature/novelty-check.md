@@ -97,3 +97,53 @@ is the combination: **method-agnostic** (one rule for fine-tuning, NegGrad+ and 
 **matched never-seen references** (class, and class x difficulty), **a test tolerance**,
 and **validation against retraining oracles**. Position against MU-Mis, PURGE and MASC
 together.
+
+## Citation screen and full-text reading (29 Oct 2026, Hiba, read with Claude Code)
+
+**What was done.** Hiba screened the Google Scholar "cited by" lists of SCRUB, Hayes et
+al. 2024 and Zhao et al. 2024 and selected 11 candidates. All 11 were read in full,
+including five earlier read from abstracts only (PURGE, SCRUB itself, Ye, Yang & Yeung,
+Reference-Guided MU). Each was checked against the four properties of the claim: (1) one
+rule for several unlearning methods, (2) an online decision during the run without a
+retrained model, (3) never-seen references matched on class or difficulty, (4) the rule's
+stops validated against retraining oracles. Quotes below were checked against the texts.
+
+| Paper | (1) | (2) | (3) | (4) | Verdict |
+| --- | --- | --- | --- | --- | --- |
+| Kurmanji et al., *Towards Unbounded Machine Unlearning* (SCRUB+R), NeurIPS 2023 | no: SCRUB only | partly: picks a checkpoint without retraining, but only after the full run | partly: class-matched held-out set ("if the forget set has only examples of class 0, we keep only examples of class 0", Sec. 3.2), no difficulty | partly | **Closest prior art; credit it.** Rewinds to "the checkpoint where the forget error is closest to that reference point", one aggregate error, no test or tolerance |
+| Jawandhia et al., *PURGE*, arXiv 2606.03808 | no | yes: "self-regulating stopping criteria" (retain-loss budget, forget accuracy at chance) | no (held-out data only in the evaluation MIA) | partly (single seed, Retrain row copied from SalUn) | Own-method stopping for class forgetting; overlaps on (2) only |
+| Muizz et al., *UnAct*, arXiv 2610.04426 | partly: one selection rule over SSD, LFSSD and UnAct grids | partly: offline grid selection ("selects the same operating point in 8 of 9"), class removal only | no | yes | Works because a retrained model's forget accuracy is 0 for a removed class; does not carry over to sample-level forgetting. Distinguish explicitly |
+| Yang & Yeung, *Unlearning as Distribution Restoration*, arXiv 2607.19442 | partly | no: offline screen of finished candidates | yes, matched by fact type (never-learned probes), not class or difficulty | yes | LMs; post-hoc screen. Proposition 1: "the smallest attainable p-value is 1/C(m+n, m)" |
+| Cosma & Finke, *RULER*, arXiv 2605.27569 (WIPE-OUT 2026) | partly (audit metric across methods) | no: fixed budgets; M4 is a pre- and post-unlearning check | partly: reference is the retain set (members), unmatched | partly | Retrain-free verification, not stopping; mostly tabular |
+| Mirlach, Laguna & Vogt, *Reference-Guided MU*, arXiv 2603.11210 | no | no: fixed 10/20 epochs, hyperparameters on a validation split | partly: class-matched held-out batch used as the training target | yes (for the method) | Reference as objective; no difficulty. MRS could stop it |
+| Mavrothalassitis et al., *Ascent Fails to Forget*, NeurIPS 2025 | no | no: names the gap, "nor clear mechanisms defining a stopping criterion" | no | partly (KLoM vs 100 oracles) | Motivation; Fashion-MNIST caveat below |
+| Ye, *Can You Delete a Year of Market Data?*, arXiv 2609.26242 | no | no | not found | yes | Oracle-as-target framing; finance |
+| D'Angelo et al., *On the Evaluation of Machine Unlearning Methods*, Machine Learning 115:161 (2026) | partly (one score across methods, for evaluation) | no: needs the retrained "Gold" model | partly (UMIA, evaluation only) | yes | Benchmark; "no clear strategy for hyperparameter selection" |
+| Ravikumar et al., *Memorization Through the Lens of Sample Gradients*, ICLR 2026 | no | no (stops training, not unlearning) | no | no | Background for difficulty matching |
+| Wang et al., *CheckMIABench*, ACL 2026 (short) | no | no | in principle (member and non-member distributions must match) | no | Background: why references must match |
+
+**Verdict: the claim stands, credited to SCRUB+R.** No paper has all four properties.
+SCRUB+R already used a class-matched held-out reference without retraining to choose a
+checkpoint; MRS extends that idea: online rather than after a full run, per-example loss
+distributions (stratified AUC) rather than one aggregate error, matching on difficulty as
+well as class, a tolerance from a permutation test held for two checks, one rule for three
+methods, and every stop evaluated against retraining oracles. Retrain-free stopping or
+selection also exists for PURGE (its own method) and UnAct (class removal, offline).
+
+**Consequences for the report.**
+1. Credit SCRUB+R's class-matched reference explicitly and position MRS as its extension;
+   name UnAct and PURGE with MU-Mis and MASC as retrain-free rules tied to their setting.
+2. **Fashion-MNIST caveat** (Mavrothalassitis et al. 2025, App. FAQ and Table 1): "MNIST
+   and FashionMNIST are highly correlated and therefore degenerate for sound machine
+   unlearning evaluation with pretrained and oracle models remaining too similar on forget
+   points, which can inflate apparent success"; Fashion-MNIST "exhibits a modest increase
+   in forget-set KLoM" over MNIST. Our gate G1 failing as written (loss AUC 0.517-0.545 for
+   the original) is the same observation; it goes into the limitations.
+3. Yang & Yeung's Proposition 1 bounds what a rank test can reject with few examples per
+   stratum; cite it with our power-vs-size analysis (H7a, decision 0007).
+4. Ye (2026, Sec. 6.2) argues that "a model owner cannot locate the exact target without
+   retraining": the counter-position MRS is tested against, and the reason its stops are
+   validated against oracles.
+5. Difficulty proxy: a single model's final loss correlates weakly with memorization
+   scores (Ravikumar et al., Table 1); ours is cross-fitted (each example scored by a model
+   that did not see it), which the report should say and not over-claim.
