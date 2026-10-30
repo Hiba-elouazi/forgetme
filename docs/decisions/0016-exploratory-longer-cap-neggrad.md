@@ -1,7 +1,7 @@
 # 0016: Exploratory, post hoc: NegGrad+ at 5% and 10% with a 4x cap
 
 Status: **proposed** (30 Oct) by Hiba, prepared with Claude Code, after Nourhane's question
-on #28. Signed: Hiba ☐ Nourhane ☑ (31 Oct, review of #32). Written **after** the confirmatory E2 and E5 results had
+on #28. Signed: Hiba ☑ (30 Oct) Nourhane ☑ (31 Oct, review of #32). Written **after** the confirmatory E2 and E5 results had
 been seen (#28): everything here is exploratory and labelled post hoc. **The pre-registered
 verdict of 7.5 on the unseen conditions (NOT MET) does not change**, and nothing here enters
 it, H7a-H7d or any confirmatory table.
