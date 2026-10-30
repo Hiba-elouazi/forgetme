@@ -134,59 +134,126 @@ def summarize(df: pd.DataFrame) -> pd.DataFrame:
 REFERENCE = "retrain_split"  # retrained vs retrained: chance level and the KLoM noise floor
 
 
+PAIRED_COLUMNS = ["forget_set", "ensemble", "reference", "points", "n", "lrt_acc", "lrt_ref",
+                  "lrt_diff", "lrt_lo", "lrt_hi", "klom_median", "klom_ref", "klom_diff",
+                  "klom_lo", "klom_hi", "klom_mdiff", "klom_mdiff_lo", "klom_mdiff_hi"]
+
+
 def paired_vs_reference(df: pd.DataFrame, reference: str = REFERENCE, n_boot: int = 2000,
                         seed: int | None = None) -> pd.DataFrame:
     """Every ensemble minus the reference on the SAME examples, with a paired bootstrap.
 
     One row per (forget set, ensemble, point set): the mean LRT accuracy and the median
     KLoM-lite of the ensemble and of the reference, their difference, and a 95% interval
-    from resampling examples (the same draw for both sides). An interval that contains 0
-    means the ensemble is not measurably farther from retraining than a second retrained
-    ensemble is. Only the examples present on both sides are compared.
+    from resampling examples (the same draw for both sides). For KLoM, both the difference
+    of the two medians (`klom_diff`) and the median of the per-example differences
+    (`klom_mdiff`) are given: KLoM is heavy-tailed and the two can disagree. An interval
+    that contains 0 means the ensemble is not measurably farther from the reference. Any
+    reference works: `retrain_split` (chance), `original`, or another method. Both sides
+    must hold the same points; anything else raises.
     """
     seed = derive_seed("e4", "paired-bootstrap") if seed is None else seed
     out = []
     for (fs, pts), g in df.groupby(["forget_set", "points"], sort=False):
         ref = g[g.ensemble == reference].set_index("id")
+        if ref.empty:
+            continue
         for name, m in g[g.ensemble != reference].groupby("ensemble", sort=False):
             m = m.set_index("id")
-            ids = np.sort(m.index.intersection(ref.index).to_numpy())
+            if set(m.index) != set(ref.index):
+                raise ValueError(f"{name} and {reference} are not scored on the same points "
+                                 f"({fs}, {pts}): {len(m)} against {len(ref)}")
+            ids = np.sort(ref.index.to_numpy())
             lm, lr = m.loc[ids, "lrt_acc"].to_numpy(float), ref.loc[ids, "lrt_acc"].to_numpy(float)
             km, kr = m.loc[ids, "klom"].to_numpy(float), ref.loc[ids, "klom"].to_numpy(float)
             idx = np.random.default_rng(seed).integers(0, len(ids), (n_boot, len(ids)))
             d_lrt = lm[idx].mean(1) - lr[idx].mean(1)
             d_klom = np.median(km[idx], 1) - np.median(kr[idx], 1)
-            out.append({"forget_set": fs, "ensemble": name, "points": pts, "n": len(ids),
+            md_klom = np.median((km - kr)[idx], 1)
+            out.append({"forget_set": fs, "ensemble": name, "reference": reference,
+                        "points": pts, "n": len(ids),
                         "lrt_acc": lm.mean(), "lrt_ref": lr.mean(),
                         "lrt_diff": lm.mean() - lr.mean(),
                         "lrt_lo": np.percentile(d_lrt, 2.5), "lrt_hi": np.percentile(d_lrt, 97.5),
                         "klom_median": np.median(km), "klom_ref": np.median(kr),
                         "klom_diff": np.median(km) - np.median(kr),
                         "klom_lo": np.percentile(d_klom, 2.5),
-                        "klom_hi": np.percentile(d_klom, 97.5)})
-    return pd.DataFrame(out)
+                        "klom_hi": np.percentile(d_klom, 97.5),
+                        "klom_mdiff": np.median(km - kr),
+                        "klom_mdiff_lo": np.percentile(md_klom, 2.5),
+                        "klom_mdiff_hi": np.percentile(md_klom, 97.5)})
+    return pd.DataFrame(out, columns=PAIRED_COLUMNS)
+
+
+ORIGINAL = "original"  # no unlearning: what a method has to move away from
+
+
+_CI = {"lrt_diff": ("lrt_lo", "lrt_hi"), "klom_diff": ("klom_lo", "klom_hi"),
+       "klom_mdiff": ("klom_mdiff_lo", "klom_mdiff_hi")}
+
+
+def _ci(r, key: str) -> str:
+    lo, hi = (getattr(r, k) for k in _CI[key])
+    return f"{getattr(r, key):+.3f} [{lo:+.3f}, {hi:+.3f}]"
+
+
+def _ci_in(table: pd.DataFrame, r, key: str) -> str:
+    """The interval of (r.ensemble, r.points) in `table`, indexed by both; – if absent."""
+    k = (r.ensemble, r.points)
+    return "–" if k not in table.index else _ci(table.loc[[k]].iloc[0], key)
 
 
 def intervals_report(df: pd.DataFrame, reference: str = REFERENCE) -> str:
-    """Markdown: every ensemble next to the reference, with paired 95% intervals (E4)."""
+    """Markdown: every ensemble against the reference, the original and each other (E4).
+
+    Three paired comparisons on the same points, each with a 95% bootstrap over examples:
+    ensemble minus `reference` (did it reach retraining?), method minus the original (did
+    it remove anything measurable?), and method minus method on the forget set (which
+    removes more?). The number of intervals is stated with the count expected to exclude
+    0 by chance, since no correction for multiple comparisons is applied.
+    """
     t = paired_vs_reference(df, reference)
-    n_side = ""
+    vs_orig = paired_vs_reference(df[df.ensemble != reference], ORIGINAL)
+    methods = [e for e in dict.fromkeys(df.ensemble) if e not in (reference, ORIGINAL)]
+    between = [paired_vs_reference(df[(df.ensemble.isin([a, b])) & (df.points == "forget")], b)
+               for i, a in enumerate(methods) for b in methods[i + 1:]]
+    n_int = 2 * len(t)
     md = ["# E4: every ensemble against the retrain-vs-retrain reference", "",
           f"Each ensemble is compared with `{reference}` (two halves of the retrained ensemble, "
           "i.e. chance level for the LRT and the noise floor for KLoM) on the same examples. "
-          "Differences are ensemble minus reference, with a paired 95% bootstrap interval over "
-          f"examples; an interval containing 0 means the ensemble is not measurably farther "
-          f"from retraining than a second retrained ensemble.{n_side} KLoM is heavy-tailed, so "
-          "its median is compared.", ""]
+          "Differences are paired: the same points on both sides, with a 95% bootstrap "
+          "interval over examples. An interval containing 0 means no measurable difference. "
+          "Each method is also compared with the original (did it remove anything "
+          "measurable?), and the methods with each other on the forget set.", "",
+          "KLoM is heavy-tailed. Its main column is the **difference of medians** (median "
+          "over the ensemble's points minus the reference's); the median of the per-example "
+          "differences is given next to it, and the two can disagree.", "",
+          f"No correction for multiple comparisons: the LRT and KLoM (difference of medians) "
+          f"minus-reference columns hold {n_int} intervals, so about {0.05 * n_int:.1f} would exclude 0 by chance with no "
+          "real effect. Read the borderline ones with that in mind.", ""]
     for fs, g in t.groupby("forget_set", sort=False):
-        md += [f"## {fs} forget set", "",
-               "| Ensemble | Points | n | LRT acc (reference) | LRT acc minus reference | "
-               "KLoM median (reference) | KLoM median minus reference |",
-               "| --- | --- | --- | --- | --- | --- | --- |"]
-        for r in g.itertuples():
-            md.append(f"| {r.ensemble} | {r.points} | {r.n} | {r.lrt_acc:.3f} ({r.lrt_ref:.3f}) | "
-                      f"{r.lrt_diff:+.3f} [{r.lrt_lo:+.3f}, {r.lrt_hi:+.3f}] | "
-                      f"{r.klom_median:.3f} ({r.klom_ref:.3f}) | "
-                      f"{r.klom_diff:+.3f} [{r.klom_lo:+.3f}, {r.klom_hi:+.3f}] |")
+        o = vs_orig[vs_orig.forget_set == fs].set_index(["ensemble", "points"])
+        md += [f"## {fs} forget set", "", "LRT accuracy (0.5 = cannot be told from retraining):",
+               "", "| Ensemble | Points | n | LRT acc (reference) | minus reference | "
+               "minus original |", "| --- | --- | --- | --- | --- | --- |"]
+        md += [f"| {r.ensemble} | {r.points} | {r.n} | {r.lrt_acc:.3f} ({r.lrt_ref:.3f}) | "
+               f"{_ci(r, 'lrt_diff')} | {_ci_in(o, r, 'lrt_diff')} |" for r in g.itertuples()]
+        md += ["", "KLoM-lite (0 = same margins as retraining):", "",
+               "| Ensemble | Points | KLoM median (reference) | minus reference, difference of "
+               "medians | minus reference, median of differences | minus original, "
+               "difference of medians |", "| --- | --- | --- | --- | --- | --- |"]
+        md += [f"| {r.ensemble} | {r.points} | {r.klom_median:.3f} ({r.klom_ref:.3f}) | "
+               f"{_ci(r, 'klom_diff')} | {_ci(r, 'klom_mdiff')} | {_ci_in(o, r, 'klom_diff')} |"
+               for r in g.itertuples()]
+        md.append("")
+    if between:
+        b = pd.concat(between)
+        md += ["## Between methods, forget set", "",
+               "Method minus method on the same forget points; negative LRT means the first "
+               "removes more.", "",
+               "| Forget set | Comparison | LRT acc | KLoM, difference of medians |",
+               "| --- | --- | --- | --- |"]
+        md += [f"| {r.forget_set} | {r.ensemble} minus {r.reference} | {_ci(r, 'lrt_diff')} | "
+               f"{_ci(r, 'klom_diff')} |" for r in b.itertuples()]
         md.append("")
     return "\n".join(md)

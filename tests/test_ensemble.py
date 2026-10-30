@@ -176,6 +176,46 @@ def test_paired_intervals_pair_by_example_and_are_deterministic():
     pd.testing.assert_frame_equal(a.reset_index(drop=True), b.reset_index(drop=True))
 
 
+def test_paired_intervals_refuse_unequal_point_sets():
+    from forgetme.evaluation.ensemble import paired_vs_reference
+
+    rows = pd.DataFrame(_e4_rows(0.1, 0.5))
+    rows = rows[~((rows.ensemble == "neggrad_plus") & (rows.id == 0))]  # one point missing
+    with pytest.raises(ValueError, match="same points"):
+        paired_vs_reference(rows, n_boot=10)
+
+
+def test_klom_reports_the_difference_of_medians_and_the_median_of_differences():
+    from forgetme.evaluation.ensemble import paired_vs_reference
+
+    rows = []
+    for pid, (ref, m) in enumerate([(0.0, 1.0), (1.0, 1.0), (2.0, 2.5), (3.0, 3.0), (4.0, 0.0)]):
+        rows += [{"forget_set": "random", "ensemble": "retrain_split", "points": "forget",
+                  "id": pid, "lrt_acc": 0.5, "klom": ref},
+                 {"forget_set": "random", "ensemble": "m", "points": "forget",
+                  "id": pid, "lrt_acc": 0.5, "klom": m}]
+    r = paired_vs_reference(pd.DataFrame(rows), n_boot=50).iloc[0]
+    assert r.klom_diff == 1.0 - 2.0  # medians: 1.0 (method) and 2.0 (reference)
+    assert r.klom_mdiff == 0.0  # per-example differences 1, 0, 0.5, 0, -4: median 0
+
+
+def test_intervals_report_compares_methods_with_the_original_and_each_other():
+    from forgetme.evaluation.ensemble import intervals_report
+
+    rows = []
+    rng = np.random.default_rng(0)
+    for pid in range(200):
+        for name, shift in (("retrain_split", 0.0), ("original", 0.2), ("a", 0.1), ("b", 0.1)):
+            rows.append({"forget_set": "random", "ensemble": name, "points": "forget",
+                         "id": pid, "lrt_acc": 0.5 + shift + rng.normal(0, 0.01),
+                         "klom": 0.3 + shift})
+    text = intervals_report(pd.DataFrame(rows))
+    assert "minus original" in text and "difference of medians" in text
+    assert "| a minus b |" in text  # between methods, paired on the same points
+    assert "| original minus original" not in text and "retrain_split minus" not in text
+    assert "intervals" in text and "by chance" in text  # multiplicity is stated
+
+
 def test_intervals_report_is_written_from_the_store(tmp_path):
     import json
 
