@@ -2,6 +2,7 @@
 
     python -m forgetme.e4 configs/e4_ensembles.yaml                    # full campaign
     python -m forgetme.e4 configs/e4_ensembles.yaml --n-models 6       # pilot
+    python -m forgetme.e4 configs/e4_ensembles.yaml --population       # RQ4, same models
 
 For each forget-set type (random 1% and atypical 1% of P; atypical from seed 0's
 difficulty scores, never from the dev set):
@@ -44,7 +45,10 @@ from forgetme.data.datasets import ArrayDataset, normalization_stats, to_dataset
 from forgetme.data.difficulty import atypical_forget
 from forgetme.data.forget_sets import dev_forget, random_forget
 from forgetme.evaluation.ensemble import evaluate_ensembles, summarize
+from forgetme.evaluation.mia import ATTACKS, attack_scores
+from forgetme.evaluation.mia import auc as mia_auc
 from forgetme.evaluation.utility import accuracy
+from forgetme.evaluation.utility import logits as model_logits
 from forgetme.models import build_model
 from forgetme.models.cache import ModelCache
 from forgetme.models.train import init_and_train
@@ -116,6 +120,18 @@ def forget_set(kind: str, cfg: ExperimentConfig, raw, splits, fraction: float) -
     raise ValueError(f"Unknown E4 forget-set type: {kind}")
 
 
+def _trained_spec(cfg: ExperimentConfig, splits, role: str, seed: int,
+                  forget_ids=None) -> dict[str, Any]:
+    return {**_spec(cfg, splits, role, seed, forget_ids), "train_set": "pool"}
+
+
+def _unlearned_spec(cfg: ExperimentConfig, splits, method, seed: int, forget_ids,
+                    original: int) -> dict[str, Any]:
+    return {**_spec(cfg, splits, f"e4-unlearn-{method.name}", seed, forget_ids),
+            "params": method.params, "original": original, "train_set": "pool",
+            **method_version(method.name)}  # a fixed method is re-run (0013)
+
+
 def run(cfg: ExperimentConfig, e4: dict[str, Any]) -> Path:
     raw, splits = load_data(cfg)
     mean, std = normalization_stats(raw.x_train[splits.h_cal])  # H_cal only
@@ -128,7 +144,7 @@ def run(cfg: ExperimentConfig, e4: dict[str, Any]) -> Path:
         return to_dataset(raw.x_train, raw.y_train, ids, mean, std)
 
     def trained(role: str, data: ArrayDataset, seed: int, forget_ids=None):
-        spec = {**_spec(cfg, splits, role, seed, forget_ids), "train_set": "pool"}
+        spec = _trained_spec(cfg, splits, role, seed, forget_ids)
 
         def fn():
             log(f"train {role} seed={seed} ({cfg.model.epochs} epochs, {len(data)} examples)")
@@ -159,9 +175,7 @@ def run(cfg: ExperimentConfig, e4: dict[str, Any]) -> Path:
             models = []
             for i, original in enumerate(originals):
                 seed = derive_seed("e4", "unlearn", kind, i)
-                spec = {**_spec(cfg, splits, f"e4-unlearn-{method.name}", seed, forget_ids),
-                        "params": method.params, "original": i, "train_set": "pool",
-                        **method_version(method.name)}  # a fixed method is re-run (0013)
+                spec = _unlearned_spec(cfg, splits, method, seed, forget_ids, i)
                 key = cache.key(spec)
                 if cache.has(key):
                     models.append(cache.load(key, build_model(cfg.model.arch))[0])
@@ -216,11 +230,103 @@ def run(cfg: ExperimentConfig, e4: dict[str, Any]) -> Path:
     return out / f"{cfg.experiment}.md"
 
 
+def population(cfg: ExperimentConfig, e4: dict[str, Any], n_boot: int = 2000) -> Path:
+    """RQ4 on the SAME models: population membership attacks on every cached E4 model.
+
+    For each model, the loss, confidence and entropy attacks score the forget set against
+    the never-seen H_eval sample the per-example test uses (the same points). Per
+    ensemble: the mean AUC over its models, and its difference from the retrained
+    ensemble's, with a 95% bootstrap over models. Nothing is trained: a model missing
+    from the cache stops the run with the list. Writes results/<experiment>_population.jsonl
+    (one row per model) and results/summary/<experiment>_population.md.
+    """
+    raw, splits = load_data(cfg)
+    mean, std = normalization_stats(raw.x_train[splits.h_cal])
+    cache = ModelCache(Path(cfg.artifacts_dir) / "models")
+    n = int(e4["n_models"])
+    missing: list[str] = []
+
+    def ds(ids) -> ArrayDataset:
+        return to_dataset(raw.x_train, raw.y_train, ids, mean, std)
+
+    def cached(spec: dict[str, Any], label: str):
+        key = cache.key(spec)
+        if not cache.has(key):
+            missing.append(label)
+            return None
+        return cache.load(key, build_model(cfg.model.arch))[0]
+
+    originals = [cached(_trained_spec(cfg, splits, "e4-original",
+                                      derive_seed("e4", "original", i)), f"original {i}")
+                 for i in range(n)]
+    plan = {}
+    for kind in e4["forget_sets"]:
+        forget_ids = forget_set(kind, cfg, raw, splits, float(e4["fraction"]))
+        ens = {"original": originals,
+               "retrained": [cached(_trained_spec(cfg, splits, f"e4-retrain-{kind}",
+                                                  derive_seed("e4", "retrain", kind, i),
+                                                  forget_ids), f"{kind} retrain {i}")
+                             for i in range(n)]}
+        for method in cfg.methods:
+            ens[method.name] = [cached(_unlearned_spec(
+                cfg, splits, method, derive_seed("e4", "unlearn", kind, i), forget_ids, i),
+                f"{kind} {method.name} {i}") for i in range(n)]
+        plan[kind] = (forget_ids, ens)
+    if missing:
+        raise SystemExit(f"{len(missing)} E4 models are not cached (e.g. {missing[0]}): "
+                         "run `python -m forgetme.e4` on this config first")
+
+    rows = []
+    for kind, (forget_ids, ens) in plan.items():
+        forget = ds(forget_ids)
+        never = ds(_sample(splits.h_eval, e4["points"]["h_eval"], kind, "h_eval"))
+        for name, models in ens.items():
+            for i, model in enumerate(models):
+                s_f = attack_scores(model_logits(model, forget), forget.y)
+                s_n = attack_scores(model_logits(model, never), never.y)
+                rows.append({"forget_set": kind, "ensemble": name, "model": i,
+                             **{f"auc_{a}": mia_auc(s_f[a], s_n[a]) for a in ATTACKS}})
+    out = Path(cfg.results_dir) / f"{cfg.experiment}_population.jsonl"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+
+    rng = np.random.default_rng(derive_seed("e4", "population-bootstrap"))
+    md = [f"# E4: population attacks on the same models ({n} per ensemble)", "",
+          "RQ4 on the same models as the per-example test (`e4_intervals.md`): for every model, "
+          "the loss-attack AUC of the forget set against the same never-seen H_eval sample. "
+          "Mean [min, max] over the ensemble's models, and the difference from the retrained "
+          "ensemble's mean with a 95% bootstrap over models. Confidence and entropy attacks "
+          "are in the rows.", ""]
+    for kind in plan:
+        r_auc = np.array([r["auc_loss"] for r in rows
+                          if r["forget_set"] == kind and r["ensemble"] == "retrained"])
+        md += [f"## {kind} forget set", "",
+               "| Ensemble | Loss-attack AUC, mean [min, max] | Mean minus retrained [95%] |",
+               "| --- | --- | --- |"]
+        for name in plan[kind][1]:
+            a = np.array([r["auc_loss"] for r in rows
+                          if r["forget_set"] == kind and r["ensemble"] == name])
+            boot = [rng.choice(a, len(a)).mean() - rng.choice(r_auc, len(r_auc)).mean()
+                    for _ in range(n_boot)]
+            lo, hi = np.percentile(boot, [2.5, 97.5])
+            diff = (f"{a.mean() - r_auc.mean():+.3f} [{lo:+.3f}, {hi:+.3f}]"
+                    if name != "retrained" else "–")
+            md.append(f"| {name} | {a.mean():.3f} [{a.min():.3f}, {a.max():.3f}] | {diff} |")
+        md.append("")
+    path = Path(cfg.results_dir) / "summary" / f"{cfg.experiment}_population.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(md), encoding="utf-8")
+    log(f"population -> {path}")
+    return path
+
+
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(description="E4 ensemble oracle tests")
     p.add_argument("config", nargs="?", default="configs/e4_ensembles.yaml")
     p.add_argument("--n-models", type=int, default=None, help="models per side (pilot)")
     p.add_argument("--forget-sets", nargs="+", default=None)
+    p.add_argument("--population", action="store_true",
+                   help="RQ4 on the same models: population attacks on the cached models only")
     args = p.parse_args(argv)
     sys.stdout.reconfigure(line_buffering=True)
     cfg, e4 = load_e4(args.config)
@@ -229,6 +335,9 @@ def main(argv: list[str] | None = None) -> None:
         cfg = replace(cfg, experiment=f"{cfg.experiment}_n{args.n_models}")
     if args.forget_sets:
         e4["forget_sets"] = args.forget_sets
+    if args.population:
+        population(cfg, e4)
+        return
     start = time.time()
     run(cfg, e4)
     log(f"E4 finished in {(time.time() - start) / 3600:.2f} h")

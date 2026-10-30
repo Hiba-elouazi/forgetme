@@ -135,3 +135,50 @@ def test_e4_campaign_end_to_end_on_synthetic_data(tmp_path):
     n_models = len(list((tmp_path / "artifacts" / "models").rglob("*.pt")))
     run(cfg, e4)  # resumes from the cache: no new model
     assert len(list((tmp_path / "artifacts" / "models").rglob("*.pt"))) == n_models
+
+
+def _small_e4(tmp_path, experiment="e4_pop"):
+    import yaml
+
+    from forgetme.e4 import load_e4
+
+    raw = {"experiment": experiment, "dataset": "synthetic",
+           "synthetic": {"n_train": 1500, "n_test": 300, "seed": 3}, "splits": None,
+           "model": {"epochs": 2, "batch_size": 64},
+           "methods": [{"name": "finetune", "lr": 0.01, "epochs": 0.5, "check_every": 5}],
+           "seeds": [0], "threads": 1, "results_dir": str(tmp_path / "results"),
+           "artifacts_dir": str(tmp_path / "artifacts"),
+           "e4": {"n_models": 6, "forget_sets": ["random"], "fraction": 0.05,
+                  "points": {"retain": 30, "h_eval": 30}, "test_points": 100}}
+    path = tmp_path / f"{experiment}.yaml"
+    path.write_text(yaml.safe_dump(raw), encoding="utf-8")
+    return load_e4(path)
+
+
+def test_population_attacks_on_the_same_e4_models(tmp_path):
+    """RQ4 on the same models: one population AUC per cached model, nothing trained."""
+    import json
+
+    from forgetme.e4 import population, run
+
+    cfg, e4 = _small_e4(tmp_path)
+    run(cfg, e4)
+    n_models = len(list((tmp_path / "artifacts" / "models").rglob("*.pt")))
+    md = population(cfg, e4, n_boot=200)
+    assert len(list((tmp_path / "artifacts" / "models").rglob("*.pt"))) == n_models
+    rows = [json.loads(x) for x in (tmp_path / "results" / "e4_pop_population.jsonl")
+            .read_text(encoding="utf-8").splitlines()]
+    assert len(rows) == 3 * 6  # original, retrained, finetune x 6 models
+    assert {r["ensemble"] for r in rows} == {"original", "retrained", "finetune"}
+    assert all(0.0 <= r["auc_loss"] <= 1.0 for r in rows)
+    text = md.read_text(encoding="utf-8")
+    assert "finetune" in text and "minus retrained" in text
+
+
+def test_population_refuses_to_train(tmp_path):
+    from forgetme.e4 import population
+
+    cfg, e4 = _small_e4(tmp_path, "never_run")
+    with pytest.raises(SystemExit, match="not cached"):
+        population(cfg, e4, n_boot=10)
+    assert not (tmp_path / "artifacts" / "models").exists()
