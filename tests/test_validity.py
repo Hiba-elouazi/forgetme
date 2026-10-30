@@ -8,7 +8,8 @@ from forgetme.evaluation.validity import h7b_table, report, spearman
 
 
 def _curve(exp, method, seed, g, dist, variant="mrs_classdiff_auc"):
-    return {"experiment": exp, "method": method, "seed": seed, "steps": list(range(len(g))),
+    return {"experiment": exp, "method": method, "seed": seed,
+            "steps": [50 * (i + 1) for i in range(len(g))],
             "w1_log1p": list(dist), variant: {"g": list(g), "tau": [0.01] * len(g),
                                               "epsilon": 0.02, "delta_m": 0.05}}
 
@@ -29,7 +30,8 @@ def test_h7b_table_uses_absolute_gap_and_counts_undefined_curves():
     ng = t[(t.method == "neggrad_plus") & (t.variant == "mrs_classdiff_auc")]
     assert sorted(ng.rho.round(3)) == [0.8, 1.0]  # |-0.1| ranks above 0.05, as it should
     sc = t[t.method == "scrub"]
-    assert len(sc) == 1 and sc.rho.isna().all()
+    assert len(sc) == 2 and sc.rho.isna().all()  # the variant and the clock
+    assert set(sc.status) == {"diverged"}
 
 
 def test_report_summarizes_per_condition_and_variant():
@@ -61,3 +63,32 @@ def test_build_writes_h7b_from_the_stored_curves(tmp_path, monkeypatch):
     written = build.build(results)
     out = results / "summary" / "h7b_validity.md"
     assert out in written and "e2_random_05" in out.read_text(encoding="utf-8")
+
+
+def test_a_curve_without_the_metric_is_counted_not_mixed_or_dropped():
+    old = _curve("e5_random", "finetune", 0, [0.3, 0.2, 0.1], [3, 2, 1])
+    del old["w1_log1p"]
+    old["w1"] = [3, 2, 1]  # recorded before 0010: raw W1 only
+    t = h7b_table([old])
+    assert len(t) == 2 and t.rho.isna().all()  # the variant and the clock, both undefined
+    assert set(t.status) == {"no w1_log1p"}
+    assert "no w1_log1p" in report([old])
+
+
+def test_the_clock_baseline_and_the_statuses():
+    rows = [_curve("e2_random_05", "neggrad_plus", 0, [0.3, 0.2, 0.05, 0.1], [4, 3, 1, 2]),
+            _curve("e2_random_05", "scrub", 0, [0.0] * 4, [np.nan] * 4)]
+    t = h7b_table(rows)
+    clock = t[(t.variant == "clock") & (t.method == "neggrad_plus")].iloc[0]
+    assert abs(clock.rho - 0.8) < 1e-12  # -step against a distance that overshoots at the end
+    assert t[t.method == "neggrad_plus"].status.eq("ok").all()
+    assert set(t[t.method == "scrub"].status) == {"diverged"}
+
+
+def test_report_separates_unseen_conditions_and_compares_with_the_clock():
+    rows = [_curve(e, "finetune", s, [0.3, 0.2, 0.1, 0.15], [4, 3, 1, 2])
+            for e in ("e5_random", "e2_random_05") for s in (0, 1)]
+    md = report(rows)
+    assert "clock" in md and "beats the clock" in md
+    assert "Unseen conditions" in md
+    assert "4 trajectories: 4 with a coefficient" in md
