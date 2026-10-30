@@ -37,7 +37,7 @@ in short, the evidence, and what is still open. Updated as gates are reached.
 | The MVP regenerates from one command | **met** | `python -m forgetme.reporting.build` from the tracked `results/results.parquet` (#13); a fresh clone reproduced every summary and figure byte for byte |
 | Newton check passes | **met** | 93.9-97.9% of the distance closed and a 22-34x gradient drop at random 1%, against 0004's 90% and 10x, on every seed |
 | Protocol frozen | **met** | frozen 29 Oct (#16): both signed, Nourhane re-confirmed after decision 0014 |
-| Novelty re-check done | **met** | #8 (Nourhane), merged 29 Oct; repeated 29 Oct (`docs/literature/novelty-check.md`): MRS still novel, claim narrowed (PURGE, MASC and MU-Mis are retrain-free stopping rules tied to their own methods). Open for Hiba before 22 Nov: the Google Scholar "cited by" lists, which could not be fetched automatically |
+| Novelty re-check done | **met** | #8's text (Nourhane), merged via #16; repeated 29 Oct (`docs/literature/novelty-check.md`): MRS still novel, claim narrowed (PURGE, MASC and MU-Mis are retrain-free stopping rules tied to their own methods). Open for Hiba before 22 Nov: the Google Scholar "cited by" lists, which could not be fetched automatically |
 | Both of you reviewed the MVP against the protocol | **met** | Nourhane's reading of the timing-laptop E1 (#18) and Hiba's approving review of #18 (29 Oct) |
 
 If G2 failed: cut all stretch goals and keep the core. Nothing points that way: the MVP
