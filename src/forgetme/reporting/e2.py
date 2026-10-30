@@ -25,7 +25,7 @@ import re
 
 import numpy as np
 
-from forgetme.reporting.mvp import LABEL, summarize
+from forgetme.reporting.mvp import LABEL, diverged, summarize
 
 METHODS = ["original", "finetune", "neggrad_plus", "scrub"]
 CELL = re.compile(r"e2_(random|atypical)_(\d+)$")
@@ -65,7 +65,7 @@ def per_seed(rows: list[dict]) -> tuple[dict[str, list[dict]], dict[str, float |
             continue
         w1log = r.get("w1log_forget_vs_retrain")
         floor = r.get("w1log_forget_noise_floor") or floors["w1log"]  # own seed's floor
-        out.setdefault(r["method"], []).append({
+        rec = {
             "seed": r["seed"],
             "forget_acc": r["acc_forget"], "retrain_forget_acc": rt["acc_forget"],
             "test_gap": r["acc_test"] - rt["acc_test"],
@@ -75,7 +75,10 @@ def per_seed(rows: list[dict]) -> tuple[dict[str, list[dict]], dict[str, float |
             "x_floor": w1log / floor if w1log is not None and floor else None,
             "agree_test": r.get("agree_test_vs_retrain"),
             "cost": (None if r["method"] == "original"
-                     else r["cost_passes"] / rt["cost_passes"])})
+                     else r["cost_passes"] / rt["cost_passes"])}
+        if diverged(r):  # decision 0015: out of every column, counted by `summarize`
+            rec = {k: (v if k == "seed" else float("nan")) for k, v in rec.items()}
+        out.setdefault(r["method"], []).append(rec)
     return out, floors
 
 

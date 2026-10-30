@@ -33,3 +33,61 @@ def test_e5_criterion_names_diverged_runs_and_fails_the_method():
     assert "1 of 2 runs diverged" in lines[0] and "does not meet" in lines[0]
     assert _fmt([0.2, nan], "{:.1f}") == "0.2 (1 of 2 diverged)"
     assert "diverged" in report(rows)
+
+
+def _diverged_and_finite_runner_rows():
+    """Seed 2's SCRUB run diverged: NaN losses and distances, but finite and misleading
+    accuracies and attack scores (chance accuracy, AUC exactly 0.5 from all-tied NaN losses)."""
+    nan = float("nan")
+    rows = []
+    for seed in (0, 1, 2):
+        bad = seed == 2
+        rows.append({"method": "retrain", "seed": seed, "acc_forget": 0.93, "acc_test": 0.92,
+                     "mia_auc_forget": 0.51, "mia_tpr1_forget": 0.01, "loss_forget": 0.2,
+                     "w1log_forget_vs_retrain": 0.0, "w1log_forget_noise_floor": 0.02,
+                     "cost_passes": 900000.0})
+        rows.append({"method": "scrub", "seed": seed,
+                     "acc_forget": 0.101 if bad else 0.97, "acc_test": 0.100 if bad else 0.91,
+                     "mia_auc_forget": 0.5 if bad else 0.52,
+                     "mia_tpr1_forget": 0.0 if bad else 0.01,
+                     "loss_forget": nan if bad else 0.05,
+                     "w1log_forget_vs_retrain": nan if bad else 0.06,
+                     "w1log_forget_noise_floor": 0.02, "cost_passes": 130000.0})
+    return rows
+
+
+def test_a_diverged_run_is_left_out_of_every_column_not_only_the_distances():
+    """Decision 0015: a diverged run's chance-level accuracy and AUC of 0.5 must not be
+    averaged in (an AUC of 0.5 would read as better privacy than retraining)."""
+    from forgetme.reporting.mvp import diverged
+
+    rows = _diverged_and_finite_runner_rows()
+    scrub = [r for r in rows if r["method"] == "scrub"]
+    assert [diverged(r) for r in scrub] == [False, False, True]
+    line = next(x for x in table(rows).splitlines() if x.startswith("| SCRUB"))
+    assert "0.520 [0.520, 0.520] (1 of 3 diverged)" in line  # loss AUC: finite runs only
+    assert "0.970 [0.970, 0.970] (1 of 3 diverged)" in line  # forget accuracy, likewise
+    assert "0.500" not in line and "0.101" not in line
+
+
+def test_e2_grid_leaves_a_diverged_run_out_of_every_column():
+    from forgetme.reporting.e2 import per_seed
+
+    recs, _ = per_seed(_diverged_and_finite_runner_rows())
+    bad = next(r for r in recs["scrub"] if r["seed"] == 2)
+    assert all(v != v for k, v in bad.items() if k != "seed")  # every value NaN
+    ok = next(r for r in recs["scrub"] if r["seed"] == 0)
+    assert ok["auc"] == 0.52 and abs(ok["x_floor"] - 3.0) < 1e-9
+
+
+def test_e5_tables_leave_a_diverged_arm_out_of_every_column():
+    from forgetme.reporting.e5 import report
+
+    nan = float("nan")
+    rows = [{"experiment": "e2_random_05", "n_forget": 2500, "seed": s, "method": "scrub",
+             "arm": "fixed", "step": 750, "primary": nan if s else 0.06,
+             "w1": nan if s else 0.15, "forget_acc": 0.1 if s else 0.97,
+             "probe_acc": 0.1 if s else 0.98, "cost_fraction": 0.14, "gap_closed": None,
+             "reason": "budget", "primary_metric": "w1_log1p"} for s in (0, 1)]
+    fixed = next(x for x in report(rows).splitlines() if x.startswith("| fixed"))
+    assert "0.970 (1 of 2 diverged)" in fixed and "0.100" not in fixed
