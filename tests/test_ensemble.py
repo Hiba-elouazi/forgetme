@@ -1,6 +1,7 @@
 """N7 ensemble oracle tests: KLoM-lite and the leave-one-out likelihood-ratio test."""
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from forgetme.config import ModelConfig
@@ -135,3 +136,58 @@ def test_e4_campaign_end_to_end_on_synthetic_data(tmp_path):
     n_models = len(list((tmp_path / "artifacts" / "models").rglob("*.pt")))
     run(cfg, e4)  # resumes from the cache: no new model
     assert len(list((tmp_path / "artifacts" / "models").rglob("*.pt"))) == n_models
+
+
+def _e4_rows(shift_lrt: float, shift_klom: float, n: int = 300, seed: int = 1,
+             noise: float = 0.02):
+    """E4 example rows: a reference ensemble at chance and a method shifted on the forget set."""
+    rng = np.random.default_rng(seed)
+    rows = []
+    for pid in range(n):
+        ref_lrt, ref_klom = 0.5 + rng.normal(0, 0.05), abs(rng.normal(0.3, 0.1))
+        rows.append({"forget_set": "random", "ensemble": "retrain_split", "points": "forget",
+                     "id": pid, "lrt_acc": ref_lrt, "klom": ref_klom})
+        rows.append({"forget_set": "random", "ensemble": "neggrad_plus", "points": "forget",
+                     "id": pid, "lrt_acc": ref_lrt + shift_lrt + rng.normal(0, noise),
+                     "klom": ref_klom + shift_klom})
+    return rows
+
+
+def test_paired_intervals_against_the_reference_on_the_same_points():
+    from forgetme.evaluation.ensemble import paired_vs_reference
+
+    out = paired_vs_reference(pd.DataFrame(_e4_rows(0.1, 0.5)), n_boot=500)
+    row = out[out.ensemble == "neggrad_plus"].iloc[0]
+    assert abs(row.lrt_diff - 0.1) < 0.01 and 0.0 < row.lrt_lo < row.lrt_diff < row.lrt_hi
+    assert abs(row.klom_diff - 0.5) < 1e-9 and row.klom_lo > 0
+    assert "retrain_split" not in set(out.ensemble)  # the reference is not compared with itself
+    same = paired_vs_reference(pd.DataFrame(_e4_rows(0.0, 0.0, noise=0.0)), n_boot=500)
+    r0 = same.iloc[0]  # an ensemble identical to the reference: every difference is 0
+    assert r0.lrt_lo == r0.lrt_diff == r0.lrt_hi == 0.0
+    assert r0.klom_lo == r0.klom_diff == r0.klom_hi == 0.0
+
+
+def test_paired_intervals_pair_by_example_and_are_deterministic():
+    from forgetme.evaluation.ensemble import paired_vs_reference
+
+    rows = pd.DataFrame(_e4_rows(0.1, 0.5))
+    a = paired_vs_reference(rows, n_boot=300)
+    b = paired_vs_reference(rows.sample(frac=1.0, random_state=3), n_boot=300)  # row order
+    pd.testing.assert_frame_equal(a.reset_index(drop=True), b.reset_index(drop=True))
+
+
+def test_intervals_report_is_written_from_the_store(tmp_path):
+    import json
+
+    from forgetme.reporting import build, store
+
+    results = tmp_path / "results"
+    results.mkdir()
+    lines = [json.dumps(r) for r in _e4_rows(0.1, 0.5, n=50)]
+    pd.DataFrame({"source": "e4_ensembles_examples", "line": range(len(lines)),
+                   "row": lines}).to_parquet(results / store.STORE, index=False)
+    written = build.build(results)
+    out = results / "summary" / "e4_intervals.md"
+    assert out in written
+    text = out.read_text(encoding="utf-8")
+    assert "neggrad_plus" in text and "retrain_split" in text and "[+0." in text

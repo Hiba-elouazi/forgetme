@@ -36,6 +36,7 @@ from torch import nn
 
 from forgetme.data.datasets import ArrayDataset
 from forgetme.evaluation.utility import logits as model_logits
+from forgetme.seeding import derive_seed
 
 VAR_FLOOR = 1e-3  # margins are O(1-10); a floor keeps fits with near-equal margins finite
 LOG_2PI = float(np.log(2 * np.pi))
@@ -129,3 +130,63 @@ def summarize(df: pd.DataFrame) -> pd.DataFrame:
         "share_lrt_above_0.75": g["lrt_acc"].apply(lambda s: float((s > 0.75).mean())),
     })
 
+
+REFERENCE = "retrain_split"  # retrained vs retrained: chance level and the KLoM noise floor
+
+
+def paired_vs_reference(df: pd.DataFrame, reference: str = REFERENCE, n_boot: int = 2000,
+                        seed: int | None = None) -> pd.DataFrame:
+    """Every ensemble minus the reference on the SAME examples, with a paired bootstrap.
+
+    One row per (forget set, ensemble, point set): the mean LRT accuracy and the median
+    KLoM-lite of the ensemble and of the reference, their difference, and a 95% interval
+    from resampling examples (the same draw for both sides). An interval that contains 0
+    means the ensemble is not measurably farther from retraining than a second retrained
+    ensemble is. Only the examples present on both sides are compared.
+    """
+    seed = derive_seed("e4", "paired-bootstrap") if seed is None else seed
+    out = []
+    for (fs, pts), g in df.groupby(["forget_set", "points"], sort=False):
+        ref = g[g.ensemble == reference].set_index("id")
+        for name, m in g[g.ensemble != reference].groupby("ensemble", sort=False):
+            m = m.set_index("id")
+            ids = np.sort(m.index.intersection(ref.index).to_numpy())
+            lm, lr = m.loc[ids, "lrt_acc"].to_numpy(float), ref.loc[ids, "lrt_acc"].to_numpy(float)
+            km, kr = m.loc[ids, "klom"].to_numpy(float), ref.loc[ids, "klom"].to_numpy(float)
+            idx = np.random.default_rng(seed).integers(0, len(ids), (n_boot, len(ids)))
+            d_lrt = lm[idx].mean(1) - lr[idx].mean(1)
+            d_klom = np.median(km[idx], 1) - np.median(kr[idx], 1)
+            out.append({"forget_set": fs, "ensemble": name, "points": pts, "n": len(ids),
+                        "lrt_acc": lm.mean(), "lrt_ref": lr.mean(),
+                        "lrt_diff": lm.mean() - lr.mean(),
+                        "lrt_lo": np.percentile(d_lrt, 2.5), "lrt_hi": np.percentile(d_lrt, 97.5),
+                        "klom_median": np.median(km), "klom_ref": np.median(kr),
+                        "klom_diff": np.median(km) - np.median(kr),
+                        "klom_lo": np.percentile(d_klom, 2.5),
+                        "klom_hi": np.percentile(d_klom, 97.5)})
+    return pd.DataFrame(out)
+
+
+def intervals_report(df: pd.DataFrame, reference: str = REFERENCE) -> str:
+    """Markdown: every ensemble next to the reference, with paired 95% intervals (E4)."""
+    t = paired_vs_reference(df, reference)
+    n_side = ""
+    md = ["# E4: every ensemble against the retrain-vs-retrain reference", "",
+          f"Each ensemble is compared with `{reference}` (two halves of the retrained ensemble, "
+          "i.e. chance level for the LRT and the noise floor for KLoM) on the same examples. "
+          "Differences are ensemble minus reference, with a paired 95% bootstrap interval over "
+          f"examples; an interval containing 0 means the ensemble is not measurably farther "
+          f"from retraining than a second retrained ensemble.{n_side} KLoM is heavy-tailed, so "
+          "its median is compared.", ""]
+    for fs, g in t.groupby("forget_set", sort=False):
+        md += [f"## {fs} forget set", "",
+               "| Ensemble | Points | n | LRT acc (reference) | LRT acc minus reference | "
+               "KLoM median (reference) | KLoM median minus reference |",
+               "| --- | --- | --- | --- | --- | --- | --- |"]
+        for r in g.itertuples():
+            md.append(f"| {r.ensemble} | {r.points} | {r.n} | {r.lrt_acc:.3f} ({r.lrt_ref:.3f}) | "
+                      f"{r.lrt_diff:+.3f} [{r.lrt_lo:+.3f}, {r.lrt_hi:+.3f}] | "
+                      f"{r.klom_median:.3f} ({r.klom_ref:.3f}) | "
+                      f"{r.klom_diff:+.3f} [{r.klom_lo:+.3f}, {r.klom_hi:+.3f}] |")
+        md.append("")
+    return "\n".join(md)
