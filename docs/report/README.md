@@ -11,6 +11,7 @@ first, as the risk table asks.
 | `limitations.md` | Limitations | both | first draft (Hiba side) |
 | `methods.md` | Models, unlearning methods, cost accounting, MRS controller, E5 arms | Hiba | first draft |
 | `cost.md` | Cost results (RQ5): E1 and E3 at 1%; E2 expectations from the frozen budgets | Hiba | first draft, before E2 |
+| `mrs_validation.md` | MRS validation: H7a-H7d and the pre-registered criterion (7.5) | Nourhane | first draft, after E2 (#28, #30, #31) |
 
 ## Claims checklist (proposal 12.2): check before any section is final
 
