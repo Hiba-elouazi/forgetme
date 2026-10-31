@@ -54,5 +54,5 @@ unlearning checkpoint (`artifacts/checkpoints/e4`).
 ## Consequences
 
 - `docs/protocol.md`, H7b: a pointer to this record.
-- `results/summary/h7b_validity.md` (E2/E5) and `results/summary/e4_h7b.md` (E4).
+- `results/summary/h7b_validity.md` (E2/E5) and `results/summary/e4_ensembles_h7b.md` (E4, #35).
 - H7a, H7c, H7d and criterion 7.5 are unchanged.

@@ -94,4 +94,4 @@ reading "positive" and the clock comparison were fixed after the curves were ava
    frozen rule, not a change to it.
 
 The E4 half (KLoM-lite per checkpoint) is specified in 0017 before any E4 checkpoint was
-scored, and is measured from the cached E4 checkpoints (`e4_h7b.md`).
+scored, and is measured from the cached E4 checkpoints (`e4_ensembles_h7b.md`, #35).
