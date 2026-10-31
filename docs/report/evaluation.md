@@ -74,7 +74,17 @@ proposal.
     instead of 0.5 in the pilot (0011).
   - Every comparison is 8 vs 8 models, cross-fitted. The reference compares two halves of the
     retrained ensemble, and every ensemble is reported against it with a paired interval
-    over examples (#29).
+    over examples (#29). Each method is also compared with the original and with the other
+    methods on the same points, and KLoM is given both as a difference of medians and as
+    the median of per-example differences.
+  - The population attacks are also run on the same cached E4 models (#35), so the two
+    audits of RQ4 can be compared model for model.
+- **Indicator validity and calibration (H7a, H7b):** H7a scores cached originals and
+  retrains against the band of the frozen rule, read from the E5 curves, with a signed
+  verdict, and measures power on subsets of each forget set. H7b correlates |g| with the
+  distance to retraining across checks, next to a step-counter baseline. It is descriptive
+  (0017) and has an E4 half (|g| against KLoM-lite per checkpoint) specified before
+  measurement.
 - **Cost:** example passes (a forward-only pass counts 1/3); FLOPs for logistic
   regression; wall-clock and peak memory per job on one designated timing laptop (0002).
 
