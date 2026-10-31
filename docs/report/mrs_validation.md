@@ -11,7 +11,7 @@ the four E2 conditions at 5% and 10% were not, and decide the verdict (protocol,
 
 | Hypothesis | Verdict | Evidence |
 | --- | --- | --- |
-| H7a, calibration | **pending the re-run under the frozen band** (#31). First run: primary variant 34 of 36 retrains accepted, 18 of 18 originals rejected | `h7a_calibration.md` |
+| H7a, calibration | **met as a point estimate, not with confidence**, for the primary variant: 34 of 36 retrains accepted (94%; 95% CI 81-99%), 18 of 18 originals rejected. **Not met** for class-only matching on atypical sets | `h7a_calibration.md` |
 | H7b, validity | **descriptive** (0017): the primary |g| is positive in 49 of 51 trajectories, but a step counter is positive in 45; |g| adds ordering information mainly where NegGrad+ overshoots. E4 half specified, measured in #35 | `h7b_validity.md`, `e4_ensembles_h7b.md` |
 | H7c, usefulness (criterion 7.5) | **not supported**: NOT MET on all conditions and on the unseen ones | `e5_unseen_conditions.md`, `e5_all_conditions.md` |
 | H7d, why difficulty matters | **supported**, from three independent angles | `e5_unseen_conditions.md`, `h7a_calibration.md`, `h7b_validity.md` |
@@ -25,21 +25,30 @@ the band is the frozen rule's, read from the condition's E5 curves (0008). The v
 signed, as MRS reads it: g above the band means "still looks like training data"
 (rejected), g below minus the band means overshoot (MRS would rewind, not reject).
 
-**Numbers pending.** The first run (30 Oct) used float32 losses, each scored model's own tau,
-and |g| for rejection. Hiba's review of #31 found that this was not exactly the frozen rule.
-The re-run on the laptop fills this section. Two findings of the first run do not depend on
-those details:
+| Variant | Retrained draws accepted | Originals rejected (g > epsilon) | Originals read as overshoot |
+| --- | --- | --- | --- |
+| class x difficulty, AUC (primary) | **34 of 36** (94%; 95% CI 81-99%) | **18 of 18** | 0 |
+| class x difficulty, tail | 35 of 36 | 17 of 18 | 0 |
+| class only, AUC | 18 of 36: **0 of 18 on atypical sets** | 8 of 18 | **9 of 18: every atypical original** |
+| class only, tail | 17 of 36: 0 of 18 on atypical sets | 9 of 18 | 9 of 18 |
 
-- The primary variant put every original on the "still a member" side (g > epsilon in 18 of
-  18) and accepted 34 of 36 retrains. That is 94% as a point estimate, but the 95%
-  Clopper-Pearson interval, 81-99%, includes values below the 90% of H7a, and the two draws
-  of a seed share its forget set.
-- Class-only matching read the untouched original as **already forgotten** on atypical sets
-  (g of about -0.27; it rejects with g > epsilon only 8 of 18 originals with the AUC, 9 of 18
-  with the tail), and accepted none of the 18 atypical retrains.
-
-Power as a function of forget-set size is now measured on subsets of 50, 100 and 250
-examples of each forget set, scored on the same models (`h7a_calibration.md`, pending).
+- **The primary variant meets H7a's 90% as a point estimate, not with confidence.** The
+  95% interval includes values below 90%, and the two draws of a seed share its forget set.
+  The two draws not accepted sit just outside the band, one on each side (-1.04 and +1.10
+  band widths).
+- **Class-only matching fails in a specific direction on atypical sets.** Retrained models
+  sit at about -25 band widths, and the untouched original is read as already forgotten.
+  Never-seen references matched on class alone are far easier than atypical forget
+  examples.
+- **Power falls with the request's size, on random sets.** Primary-variant rejection of
+  originals on random subsets: 17-30% at 50 examples, 37-57% at 100, 73-93% at 250, and
+  100% at full size (500 to 5,000). On atypical sets it is 97-100% at every size, and
+  retrained draws stay accepted at 90-98%. Small random deletion requests cannot be told
+  apart from retraining at a useful rate without an oracle, in line with Yang & Yeung's
+  bound on rank tests. The subset band uses the scored model's own tau (approximation).
+- **Disclosed fix.** A first table of this re-run also used the bands of the 12 diverged
+  SCRUB runs, whose tau comes from NaN weights; that gave the primary variant 28 of 36.
+  Those bands are now left out (`h7a_calibration.md`, reading).
 
 ## H7b: |g| tracks the distance to retraining, and so does the clock
 
@@ -100,9 +109,9 @@ Three measurements agree, all taken on the unseen conditions:
    identical steps in all 12 runs. On atypical sets, class-only matching stops at the first
    check on overshoot in **12 of 12** runs and closes -65% (NegGrad+) and -187% (fine-tuning).
    Class x difficulty matching keeps going and closes 89% for NegGrad+.
-2. **Calibration (H7a, first run).** On atypical sets, class-only matching accepts none of the
-   retrained models and reads the untouched original as already forgotten (g of about
-   -0.27).
+2. **Calibration (H7a).** On atypical sets, class-only matching accepts none of the 18
+   retrained models (about -25 band widths) and reads all 9 originals as overshoot,
+   i.e. as already forgotten.
 3. **Validity (H7b).** On atypical sets at 5% and 10%, class-only |g| is anti-correlated with
    the distance to retraining for every method and seed (medians -0.52 to -0.96): it grows
    as the model gets closer to retraining.
@@ -115,8 +124,8 @@ removes that confound.
 ## What this supports, and what it does not
 
 - **Supported:** without using a retrained model, the matched-reference indicator with
-  difficulty matching puts originals on the "member" side and most independent retrains
-  inside its band (first run; the re-run under the frozen band is pending). Its |g| shrinks
+  difficulty matching puts all 18 originals on the "member" side and 34 of 36 independent
+  retrains inside its band (H7a met as a point estimate). Its |g| shrinks
   as checkpoints approach retraining on 49 of 51 trajectories. Matching on difficulty is
   necessary for atypical deletions: without it, the indicator reads the untouched model as
   already forgotten.
