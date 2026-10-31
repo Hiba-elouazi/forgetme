@@ -1,7 +1,6 @@
 # Conclusion (first draft, Nourhane; both own it, proposal 9.5)
 
 Draft of 31 Oct. Items marked [pending] wait for runs that need no training:
-- H7a re-run under the frozen band (#31, timing laptop);
 - population attacks and H7b's E4 half on the cached E4 models (#35, cloud);
 - the exploratory 4x cap of decision 0016 (#32, timing laptop).
 
@@ -32,16 +31,19 @@ confirmatory runs.
    Where MRS would stop if allowed to run further is the exploratory question of 0016
    [pending].
 2. **The indicator behind MRS does part of its job.**
-   - It puts the untouched original on the "still a member" side and most independent
-     retrains inside its band [H7a: final numbers pending].
+   - It puts all 18 untouched originals on the "still a member" side and 34 of 36
+     independent retrains inside its band. That meets H7a's 90% as a point estimate, not
+     with confidence (95% CI 81-99%).
+   - Its power falls with the size of a random request: about a quarter of originals are
+     caught at 50 examples, against all of them at 500 or more.
    - Its gap shrinks as checkpoints approach retraining on 49 of 51 trajectories.
    - But a step counter orders most trajectories as well. The indicator adds ordering
      information mainly where a method overshoots (H7b, descriptive, decision 0017).
    - It reads a diverged model as matched; only the utility guard stops MRS there.
 3. **Matching on difficulty is necessary for atypical deletions.** Without it, the
    indicator compares hard forget examples with typical never-seen ones. It then reads
-   the untouched model as already forgotten and accepts no retrained model (first H7a
-   run), and it stops every atypical run at its first check. With it, MRS keeps going and closes 89% of NegGrad+'s
+   the untouched model as already forgotten and accepts no retrained model (H7a), and it
+   stops every atypical run at its first check. With it, MRS keeps going and closes 89% of NegGrad+'s
    gap. This was predicted before any data (H7d), and three measurements agree.
 4. **Close on average is not forgotten.** At random 1%, NegGrad+ is within the
    retrain-vs-retrain noise floor on the population-level loss distribution on all three
