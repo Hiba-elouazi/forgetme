@@ -4,17 +4,21 @@ Random forget sets, L2 = 1.0, mean [min, max] over seeds (decision 0014). Distan
 
 | Forget set | Seeds | Distance closed | Gradient drop | Request GFLOP | Hessian GFLOP | Retrain GFLOP | Request / retrain | Request + Hessian / retrain | Request s | Retrain s |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| random 1% (500) | 3 | 96.4% [93.9%, 97.9%] | 28.3x [22.5x, 34.0x] | 4.7 [4.7, 4.7] | 213 [213, 213] | 211 [211, 211] | 2.2% [2.2%, 2.2%] | 103% [103%, 103%] | 0.08 [0.06, 0.11] | 47.4 [18.5, 105.1] |
-| random 5% (2500) | 3 | 93.0% [91.3%, 94.7%] | 10.4x [9.6x, 11.5x] | 13.2 [13.2, 13.2] | 213 [213, 213] | 203 [203, 203] | 6.5% [6.5%, 6.5%] | 112% [112%, 112%] | 0.31 [0.23, 0.35] | 34.7 [33.9, 36.1] |
-| random 10% (5000) | 3 | 88.6% [83.5%, 91.6%] | 6.7x [5.0x, 7.7x] | 23.9 [23.9, 23.9] | 213 [213, 213] | 192 [192, 192] | 12.5% [12.5%, 12.5%] | 124% [124%, 124%] | 0.66 [0.62, 0.70] | 33.0 [32.4, 33.5] |
+| random 1% (500) | 3 | 96.4% [93.9%, 97.9%] | 28.3x [22.5x, 34.0x] | 4.7 [4.7, 4.7] | 213 [213, 213] | 211 [211, 211] | 2.2% [2.2%, 2.2%] | 103% [103%, 103%] | 0.31 [0.24, 0.37] | 51.8 [40.2, 69.4] |
+| random 5% (2500) | 3 | 93.0% [91.3%, 94.7%] | 10.4x [9.6x, 11.5x] | 13.2 [13.2, 13.2] | 213 [213, 213] | 203 [203, 203] | 6.5% [6.5%, 6.5%] | 112% [112%, 112%] | 0.65 [0.59, 0.74] | 48.9 [47.1, 52.1] |
+| random 10% (5000) | 3 | 88.6% [83.5%, 91.6%] | 6.7x [5.0x, 7.7x] | 23.9 [23.9, 23.9] | 213 [213, 213] | 192 [192, 192] | 12.5% [12.5%, 12.5%] | 124% [124%, 124%] | 0.71 [0.66, 0.79] | 37.1 [34.8, 38.3] |
 
 Request FLOPs from 500 to 5000 forget examples: x5.11 for x10 examples.
 
 ## Reading
 
-Hiba, prepared with Claude Code, 29 Oct. The 5% and 10% cells ran in the cloud on the commit
-that registered decision 0014 (022eb9c, both signatures), about 2.5 min per cell. Seconds
-here are the cloud's; the report's seconds come from the timing laptop (0002).
+Hiba, prepared with Claude Code, 29 Oct. The 5% and 10% cells first ran in the cloud on the
+commit that registered decision 0014 (022eb9c, both signatures), about 2.5 min per cell.
+**Since #28 the rows, and so the seconds above, are the timing laptop's** (0002; Nourhane,
+30 Oct): the store keeps one machine per source. Every closeness and FLOP number is identical
+on both machines, as it must be for a unique float64 optimum; only the seconds differ. The
+cloud rows behind 0014's pre-registration remain in git: `results/results.parquet` at main
+5e3971f (merge of #21), sources `e3_random_05` and `e3_random_10`.
 
 Against the predictions written in 0014 before the runs:
 
@@ -37,3 +41,8 @@ polish step on the retained set and not the L-BFGS warm start, so it is a lower 
 retrain's FLOPs, and every share above is an upper bound on the request's true share. The
 seconds measure both whole: the request takes 0.08 to 0.66 s and the cloud's retrain
 33 to 47 s.
+
+Timing laptop (Nourhane, 30 Oct): a request takes 0.31, 0.65 and 0.71 s against a retrain's
+51.8, 48.9 and 37.1 s, i.e. **0.6%, 1.3% and 1.9% of a retrain in wall-clock**, well below the
+FLOP shares (2.2%, 6.5%, 12.5%). That gap is what the lower bound above predicts: a retrain's
+seconds include the L-BFGS warm start, which its FLOP count leaves out.
