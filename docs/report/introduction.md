@@ -1,7 +1,7 @@
 # Introduction and contribution (first draft, Hiba side; both own it, proposal 9.5)
 
-Numbers come from `results/summary/` (E2 from #28, E3 at 5% and 10% from #21, E4 from
-#25). The contribution claim follows the novelty check
+Numbers come from `results/summary/` (E3 at 5% and 10% from #21, E4 from #25); items
+marked [E2] are filled in when E2 is in. The contribution claim follows the novelty check
 (`docs/literature/novelty-check.md`, repeated at G2) and is meant to stay this narrow.
 
 ## The problem
@@ -68,7 +68,7 @@ retrained model at deployment.
    against retraining oracles. A retrain-free stopping rule is not new by itself; this
    combination is the claim.
 2. **An oracle-audited comparison at small scale.** Fine-tuning, NegGrad+ and SCRUB
-   against retraining on random and atypical forget sets of 1-10% (E2), with population
+   against retraining on random and atypical forget sets of 1-10% [E2], with population
    and per-example ensemble membership tests on the same models (E4), costs counted in
    example passes and seconds, and the result replicated on three machines.
 3. **A positive control.** For the L2 logistic regression, one Newton step from the
@@ -106,32 +106,14 @@ compliance is made (`limitations.md`).
   a request costs 2.2%, 6.5% and 12.5% of a retrain in FLOPs, and more than a retrain
   once the full-data Hessian it needs is counted (103-124%), as RQ5 predicted (E3,
   decision 0014).
-- **Beyond 1%, the transferred budgets buy almost no forgetting** (E2, timing laptop, 3
-  seeds per cell). At random 5%, NegGrad+ leaves forget accuracy at 0.988 (original 0.997,
-  retrained 0.928). Atypical forget sets are 4-5x farther from retraining than random ones
-  of the same size. Our SCRUB diverges to NaN weights at 5% and 10% in all 12 runs: its
-  dev-tuned max pass does not transfer (decision 0015).
-- **MRS does not meet its pre-registered criterion** (section 7.5), neither at 1% nor on
-  the four conditions not seen at the freeze, which decide the verdict:
-  - At 1% (E5, random and atypical, 6 runs per method), the primary variant closes 59% of
-    the fixed-to-oracle gap for fine-tuning but at more compute than the fixed budget. It
-    ends farther from retraining than the fixed budget for NegGrad+ (-370%) and SCRUB
-    (-179%). The utility guard ends all 6 SCRUB runs and 4 of 6 NegGrad+ runs, before they
-    have moved far from the original.
-  - On the unseen conditions (random and atypical 5% and 10%, 12 runs per method;
-    `e5_unseen_conditions.md`), MRS recovers 87% of the oracle's improvement for NegGrad+,
-    but at 18.9% of a retrain against the fixed budget's 8.3%. The transferred budget is
-    too short there: the oracle checkpoint is at the 2x cap in 7 of 12 runs. Fine-tuning has
-    almost nothing to close, since its gap is below the noise floor in 7 of 12 runs. SCRUB
-    fails by divergence.
-  - What the result shows is less about the indicator than about how fixed budgets transfer
-    across deletion sizes. A longer cap is studied as an exploratory, post-hoc analysis
-    (decision 0016) and does not change the verdict.
-- **Difficulty matching is what makes the rule work on atypical deletions** (H7d, unseen
-  conditions). On random sets, class-only and class x difficulty matching take the same
-  decisions in all 12 runs. On atypical sets, class-only matching stops at the first check
-  on overshoot in all 12 runs, while class x difficulty keeps going and closes 89% of the
-  gap for NegGrad+.
+- **MRS does not meet its pre-registered criterion at 1%** (E5, random and atypical 1%,
+  6 runs per method): with the primary variant it closes 59% of the fixed-to-oracle gap
+  for fine-tuning but at more compute than the fixed budget, and ends farther from
+  retraining than the fixed budget for NegGrad+ (-370%) and SCRUB (-179%). The utility
+  guard ends all 6 SCRUB runs and 4 of 6 NegGrad+ runs, before they have moved far from
+  the original; fine-tuning runs to the cap in 5 of 6. The four conditions not seen at the
+  freeze decide the verdict [E2]; if it stays negative, it is reported as a negative
+  result, with the indicator's calibration and validity (H7a, H7b) measured.
 
 ## Outline
 
