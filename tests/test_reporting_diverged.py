@@ -91,3 +91,18 @@ def test_e5_tables_leave_a_diverged_arm_out_of_every_column():
              "reason": "budget", "primary_metric": "w1_log1p"} for s in (0, 1)]
     fixed = next(x for x in report(rows).splitlines() if x.startswith("| fixed"))
     assert "0.970 (1 of 2 diverged)" in fixed and "0.100" not in fixed
+
+
+def test_e5_criterion_says_so_when_every_run_diverged():
+    """SCRUB at 5% and 10% diverged in 12 of 12 runs (#28): no 'nan' means in the verdict."""
+    from forgetme.reporting.e5 import criterion
+
+    nan = float("nan")
+    rows = [{"experiment": "e2_random_05", "n_forget": 2500, "seed": seed, "method": "scrub",
+             "step": 50, "forget_acc": 0.1, "probe_acc": 0.1, "reason": "guard: utility",
+             "primary_metric": "w1", "arm": arm, "w1": nan, "cost_fraction": 0.05,
+             "gap_closed": nan}
+            for seed in (0, 1) for arm in ("fixed", "oracle", "mrs_classdiff_auc")]
+    ok, lines = criterion(rows, "mrs_classdiff_auc")
+    assert ok is False
+    assert lines[0] == "- scrub: all 2 runs diverged (decision 0015) -> does not meet"
