@@ -1,6 +1,6 @@
 # Gates (proposal 10.2): status and evidence
 
-Status on 29 Oct (week 1 started Monday 26 Oct). Each gate lists its criteria verbatim
+Status on 31 Oct (week 1 started Monday 26 Oct). Each gate lists its criteria verbatim
 in short, the evidence, and what is still open. Updated as gates are reached.
 
 | Gate | Due (end of week) | Status |
@@ -8,8 +8,8 @@ in short, the evidence, and what is still open. Updated as gates are reached.
 | G0 Compute calibrated | 1 (1 Nov) | **met** |
 | G1 Memorization signal | 2 (8 Nov) | **met as restated (0005); failed as written, disclosed** |
 | G2 MVP | 4 (22 Nov) | **met** (29 Oct): all 5 criteria, the protocol frozen with #16 |
-| G3 Main grid | 6 (6 Dec) | not yet due; 1 of 3 criteria met |
-| G4 Results frozen | 8 (20 Dec) | not yet due |
+| G3 Main grid | 6 (6 Dec) | **met** (31 Oct): all 3 criteria, E2 merged with #28 |
+| G4 Results frozen | 8 (20 Dec) | not yet due; E5 complete, H7a and H7b in review (#30, #31, #35) |
 | M5 Delivered | 10 (3 Jan) | not yet due; one item already met |
 
 ## G0: compute calibrated (met)
@@ -48,11 +48,12 @@ replicates on three machines with the same ranking of methods
 
 | Criterion | Status |
 | --- | --- |
-| E2 complete for fine-tuning, NegGrad+ and SCRUB | not started: after the freeze; about 7.5 h on the timing laptop over two nights (`docs/runbook-e2.md`) |
-| E4 ensembles trained | not started: 16 originals and 2 x 16 retrains on the pool, about 3-4 h (`configs/e4_ensembles.yaml`) |
+| E2 complete for fine-tuning, NegGrad+ and SCRUB | **met** (30 Oct, #28): the five E2 cells x 3 seeds on the timing laptop, with their E5 arms; SCRUB diverged in 12 of 12 runs at 5% and 10%, counted, not dropped (0015) |
+| E4 ensembles trained | **met** (#25): 16 originals and 2 x 16 retrains on the pool, every method on every original, in the cloud; paired intervals in #29 |
 | Indicator implemented and tested against a mock | **met**: `calibrate/indicator.py` with `tests/test_indicator.py`; the controller driven by a scripted mock monitor, rewinds bit-identical (`tests/test_unlearning.py`, `tests/test_calibrate.py`) |
 
-If it fails: drop the 10% atypical cell; cut E4 to 8 models per side.
+If it fails: drop the 10% atypical cell; cut E4 to 8 models per side. Not needed: every cell
+and the full E4 ran.
 
 ## G4: results frozen (week 8)
 
@@ -60,6 +61,16 @@ E5 complete (two 1% conditions done; the five E2 cells follow E2); H7a and H7b m
 (Nourhane, from the `*_curves.jsonl` files and the indicator study); final figures; every
 failed run documented. If it fails: report MRS as a negative result (the pre-registered
 criterion is not met at 1% so far), or switch to fallback (e).
+
+| Criterion | Status (31 Oct) |
+| --- | --- |
+| E5 complete | **met** (#28): E5 at 1% and the arms of the five E2 cells. Criterion 7.5 is **NOT MET** on all six conditions and on the four unseen ones, reported as the pre-registered negative result |
+| H7a measured | in review (#31): re-run on the timing laptop under the frozen band (signed verdicts, power on subsets) |
+| H7b measured | in review: E2/E5 half descriptive, next to a step-counter baseline (#30, decision 0017, Hiba to sign); E4 half specified in 0017, to run on the cached E4 checkpoints (#35) |
+| Final figures | open |
+| Every failed run documented | **met** so far: SCRUB's divergence at 5% and 10% (#24, 0015), the stopped E1 run resumed from cache (#18) |
+
+Exploratory, outside the verdict: NegGrad+ with a 4x cap at 5% and 10% (0016, #32).
 
 ## M5: delivered (week 10)
 
