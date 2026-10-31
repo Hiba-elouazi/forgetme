@@ -16,6 +16,7 @@ with one command. Rebuilt from the store, with no model and no training:
   conditions: random 1% from E1 plus the five E2 cells) and e5_unseen_conditions.md (the
   four conditions not seen at the freeze), as the protocol reports both;
 * E5 curves: e5_curves_1pct.png, and e2_curves.png once E2 has run.
+* H7a (N8), once its rows are collected: results/summary/h7a_calibration.md.
 
 A summary's hand-written `## Reading` section is kept across rebuilds. Kept as written
 (HISTORICAL): summaries that record a run under the rules of its time.
@@ -112,6 +113,13 @@ def build(results: str | Path) -> list[Path]:
             out = summary / f"{name}.png"
             e5_figure.figure([r for s in names for r in rows[s]], out)
             written.append(out)
+    if rows.get("h7a"):  # H7a (N8): rows written by `python -m forgetme.calibrate.h7a`
+        from forgetme.calibrate.h7a import report as h7a_report
+
+        out = summary / "h7a_calibration.md"
+        out.write_text(mvp.keep_notes(out, h7a_report(rows["h7a"], rows.get("h7a_power", []))),
+                       encoding="utf-8")
+        written.append(out)
     return written
 
 

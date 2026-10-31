@@ -54,30 +54,21 @@ All conditions: retrained accepted 34 of 36, original rejected 18 of 18.
 
 All conditions: retrained accepted 33 of 36, original rejected 18 of 18.
 
-## Reading (30 Oct, timing laptop)
+## Reading (31 Oct): superseded, re-run pending
 
-Nourhane, prepared with Claude Code. Six conditions (E1 and the five E2 cells) x three seeds:
-36 independently retrained draws (the oracle and the noise-floor retrain of every seed)
-and 18 originals per variant, from the timing laptop's cached models; nothing was trained.
+Nourhane, prepared with Claude Code. The tables above come from the first run (30 Oct), which
+Hiba's review of #31 showed was not exactly the frozen rule:
 
-1. **H7a holds for the primary variant (class x difficulty, AUC).** It accepts **34 of 36**
-   retrained draws (94%; 95% Clopper-Pearson interval 81-99%) and rejects **18 of 18**
-   originals, at every size from 500 to 5,000 forget examples. The two rejected retrains are
-   one at atypical 1% and one at random 10%. The tail statistic with difficulty matching
-   is close behind (33 of 36, 18 of 18).
-2. **Class-only matching is miscalibrated on atypical sets.** It rejects **every** retrained
-   draw at atypical 1%, 5% and 10% (0 of 18 accepted, both statistics): a model that never
-   saw the forget set still looks "too unfamiliar" next to typical examples of the same
-   class. A rule built on it can never accept a correct model there, which is why it stops
-   at the first check on overshoot (E5, `e5_unseen_conditions.md`). On random sets it is
-   calibrated (18 of 18 with the AUC, 17 of 18 with the tail). This is H7d's mechanism from the calibration side,
-   after H7b's from the validity side (`h7b_validity.md`).
-3. **Power.** Every variant with difficulty matching rejects every original at every size.
-   Class-only AUC misses one E1 original (2 of 3). Power on smaller subsets of a forget set
-   was measured on the dev condition (0007, `indicator_power.csv`): it falls below 50% under
-   about 100 examples.
+- it counted |g| > epsilon as rejection, so an original that MRS would read as overshoot
+  (g < -epsilon) was counted as rejected;
+- it used float32 losses, and tau from each scored model's own permutation null, where E5
+  uses float64 and the band of the run's first check.
 
-So the indicator behind the primary rule is calibrated and valid on these conditions (H7a,
-H7b), and still the 7.5 criterion is not met: the verdict is decided by how budgets transfer
-across deletion sizes, not by the indicator (`e5_unseen_conditions.md`). That is the useful
-negative result the protocol anticipated.
+`forgetme.calibrate.h7a` now reads every band from the condition's E5 curves and reports
+signed verdicts, the retrained draws not accepted with g / epsilon, and power on subsets of
+50, 100 and 250 examples. Hiba's recount of this first run with the sign: the primary variant
+still rejects 18 of 18 originals with g > epsilon, while class-only matching rejects 8 of 18
+(AUC) and 9 of 18 (tail); the other originals sit at g of about -0.27 on atypical sets,
+i.e. class-only matching reads the untouched original as *already forgotten*. The tables and
+this reading are rewritten after the re-run on the timing laptop, where the models are
+cached. Nothing is trained.
