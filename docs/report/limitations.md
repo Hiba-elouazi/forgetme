@@ -1,4 +1,4 @@
-# Limitations (first draft, Hiba side; Nourhane adds the evaluation limits)
+# Limitations (first draft: Hiba's side, then Nourhane's evaluation limits)
 
 **Scale.** One dataset (Fashion-MNIST), one small CNN (421,642 parameters) and an L2
 logistic regression, trained on laptop CPUs. Nothing here is extrapolated to large
@@ -62,3 +62,41 @@ are therefore about SCRUB as tuned at this scale under a 1-point utility limit, 
 about its maximization step. Its tuned budget (774 steps) is a near-tie with 550 steps
 on a noisy curve, and its max pass was fixed after E1 and E5 at 1% had first been run
 (0013, disclosed).
+
+## Limits of the evaluation (Nourhane)
+
+**Few draws of everything.** Three seeds per condition, so seeds are shown individually
+and never tested for significance. Each seed has two retrained draws (the oracle and the
+noise-floor retrain), and they share its forget set. E4 has 16 models per side, one
+forget set per kind, and 200 points per set. Its intervals cover example sampling; model
+sampling is averaged by cross-fitting but has no interval of its own.
+
+**Many intervals, no correction.** E4 reports 48 minus-reference intervals, and several
+dozen more against the original and between methods, without a correction for multiple
+comparisons. About 5% of intervals with no real effect would exclude 0 by chance. The
+borderline cases are named where they appear (`e4_intervals.md`).
+
+**Two per-example statistics that sometimes disagree.** KLoM-lite flags cases the LRT
+does not (NegGrad+ on atypical never-seen points), and its difference of medians can
+exclude 0 where the median of per-example differences does not. Both are reported. LRT
+accuracy is also fooled by a broken model, so it is always read next to utility.
+
+**Population attacks are weak here.** At 1% the loss attack separates the original from
+retraining by about 0.02 AUC, so a null population result says little (RQ1 is
+inconclusive). TPR at 1% FPR stays at chance throughout.
+
+**The indicator's validity is descriptive.** H7b's reading ("positive") was fixed after
+the curves were seen (0017). A step counter is as good on most trajectories. H7a's band
+for E1 comes from E5 at random 1%, which ran in the cloud: the band is set by the
+permutation tolerance, which for the AUC depends on stratum sizes rather than on the
+model. Power at 50-250 examples uses the scored model's own tolerance, since E5 has no
+run at those sizes.
+
+**The indicator reads a broken model as matched.** On the 12 diverged SCRUB runs, its
+gap is 0 to float precision, inside the band; only the utility guard stops MRS. This is
+a limitation of the frozen rule, reported rather than changed.
+
+**Machines.** E1, E2 and E3 ran on the timing laptop, and E4 and E5 at 1% in the cloud.
+Per-seed verdicts at 1% differ between machines (NegGrad+'s raw-W1 interval excludes 0 on
+two cloud seeds and on none of the laptop's), so per-seed results are reported with their
+machine. Figures are byte-identical only on the same machine.
