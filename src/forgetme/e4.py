@@ -303,7 +303,7 @@ def population(cfg: ExperimentConfig, e4: dict[str, Any], n_boot: int = 2000) ->
     (one row per model) and results/summary/<experiment>_population.md.
     """
     c = _Cached(cfg, e4)
-    splits, n, ds = c.splits, c.n, c.ds
+    splits, ds = c.splits, c.ds
     originals = c.originals()
     plan = {}
     for kind in e4["forget_sets"]:
@@ -330,22 +330,33 @@ def population(cfg: ExperimentConfig, e4: dict[str, Any], n_boot: int = 2000) ->
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
 
+    path = Path(cfg.results_dir) / "summary" / f"{cfg.experiment}_population.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(population_report(rows, n_boot), encoding="utf-8")
+    log(f"population -> {path}")
+    return path
+
+
+def population_report(rows: list[dict], n_boot: int = 2000) -> str:
+    """Markdown from the population rows: per ensemble, mean [min, max] loss-attack AUC and
+    the difference from the retrained ensemble, with a 95% bootstrap over models."""
+    t = pd.DataFrame(rows)
     rng = np.random.default_rng(derive_seed("e4", "population-bootstrap"))
+    n = int(t.groupby(["forget_set", "ensemble"]).size().max())
     md = [f"# E4: population attacks on the same models ({n} per ensemble)", "",
           "RQ4 on the same models as the per-example test (`e4_intervals.md`): for every model, "
           "the loss-attack AUC of the forget set against the same never-seen H_eval sample. "
           "Mean [min, max] over the ensemble's models, and the difference from the retrained "
-          "ensemble's mean with a 95% bootstrap over models. Confidence and entropy attacks "
-          "are in the rows.", ""]
-    for kind in plan:
-        r_auc = np.array([r["auc_loss"] for r in rows
-                          if r["forget_set"] == kind and r["ensemble"] == "retrained"])
+          "ensemble's mean with a 95% bootstrap over models (resampled independently: the "
+          "ensembles are trained from different seeds). The retrained ensemble's AUC, not "
+          "0.5, is the target. Confidence and entropy attacks are in the rows.", ""]
+    for kind, tk in t.groupby("forget_set", sort=False):
+        r_auc = tk[tk.ensemble == "retrained"].auc_loss.to_numpy()
         md += [f"## {kind} forget set", "",
                "| Ensemble | Loss-attack AUC, mean [min, max] | Mean minus retrained [95%] |",
                "| --- | --- | --- |"]
-        for name in plan[kind][1]:
-            a = np.array([r["auc_loss"] for r in rows
-                          if r["forget_set"] == kind and r["ensemble"] == name])
+        for name, te in tk.groupby("ensemble", sort=False):
+            a = te.auc_loss.to_numpy()
             boot = [rng.choice(a, len(a)).mean() - rng.choice(r_auc, len(r_auc)).mean()
                     for _ in range(n_boot)]
             lo, hi = np.percentile(boot, [2.5, 97.5])
@@ -353,11 +364,7 @@ def population(cfg: ExperimentConfig, e4: dict[str, Any], n_boot: int = 2000) ->
                     if name != "retrained" else "–")
             md.append(f"| {name} | {a.mean():.3f} [{a.min():.3f}, {a.max():.3f}] | {diff} |")
         md.append("")
-    path = Path(cfg.results_dir) / "summary" / f"{cfg.experiment}_population.md"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("\n".join(md), encoding="utf-8")
-    log(f"population -> {path}")
-    return path
+    return "\n".join(md)
 
 
 def _check_steps(budget) -> list[int]:

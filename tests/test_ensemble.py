@@ -227,3 +227,50 @@ def test_population_never_trains_difficulty_scores_for_atypical_sets(tmp_path):
     with pytest.raises(SystemExit, match="not cached"):
         population(cfg, e4, n_boot=10)
     assert not (tmp_path / "artifacts").exists()
+
+
+def test_build_rebuilds_the_e4_population_and_h7b_summaries_from_the_store(tmp_path):
+    import json
+
+    import pandas as pd
+
+    from forgetme.reporting import build, store
+
+    results = tmp_path / "results"
+    results.mkdir()
+    pop = [{"forget_set": "random", "ensemble": e, "model": i, "auc_loss": 0.5 + 0.01 * i,
+            "auc_conf": 0.5, "auc_entropy": 0.5}
+           for e in ("original", "retrained", "neggrad_plus") for i in range(4)]
+    h7 = [{"forget_set": "random", "method": m, "step": s, "G": g, "klom": k, "n_models": 4}
+          for m, s, g, k in (("original", 0, 0.1, 1.0), ("neggrad_plus", 50, 0.05, 0.5),
+                             ("neggrad_plus", 100, 0.02, 0.3))]
+    frames = [pd.DataFrame({"source": src, "line": range(len(r)),
+                            "row": [json.dumps(x) for x in r]})
+              for src, r in (("e4_ensembles_population", pop), ("e4_ensembles_h7b", h7))]
+    pd.concat(frames).to_parquet(results / store.STORE, index=False)
+    written = build.build(results)
+    pop_md = results / "summary" / "e4_ensembles_population.md"
+    h7_md = results / "summary" / "e4_ensembles_h7b.md"
+    assert pop_md in written and h7_md in written
+    assert "minus retrained" in pop_md.read_text(encoding="utf-8")
+    assert "| random | neggrad_plus | 3 | +1.00 | +1.00 |" in h7_md.read_text(encoding="utf-8")
+
+
+def test_store_collects_only_the_named_sources(tmp_path):
+    import json
+
+    import pandas as pd
+
+    from forgetme.reporting import store
+
+    results = tmp_path / "results"
+    results.mkdir()
+    pd.DataFrame({"source": ["e1_mvp"], "line": [0], "row": [json.dumps({"a": "laptop"})]}
+                 ).to_parquet(results / store.STORE, index=False)
+    (results / "e1_mvp.jsonl").write_text(json.dumps({"a": "cloud"}) + "\n", encoding="utf-8")
+    (results / "e4_x_h7b.jsonl").write_text(json.dumps({"b": 1}) + "\n", encoding="utf-8")
+    store.collect(results, only=["e4_x_h7b"])
+    assert store.read(results, "e1_mvp") == [{"a": "laptop"}]  # untouched
+    assert store.read(results, "e4_x_h7b") == [{"b": 1}]
+    with pytest.raises(FileNotFoundError, match="missing_source"):
+        store.collect(results, only=["missing_source"])

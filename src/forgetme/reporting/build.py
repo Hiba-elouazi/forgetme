@@ -16,6 +16,8 @@ with one command. Rebuilt from the store, with no model and no training:
   conditions: random 1% from E1 plus the five E2 cells) and e5_unseen_conditions.md (the
   four conditions not seen at the freeze), as the protocol reports both;
 * E5 curves: e5_curves_1pct.png, and e2_curves.png once E2 has run.
+* E4 on the cached models (#35): e4_ensembles_population.md (RQ4, same models) and
+  e4_ensembles_h7b.md (H7b's E4 half, decision 0017).
 
 A summary's hand-written `## Reading` section is kept across rebuilds. Kept as written
 (HISTORICAL): summaries that record a run under the rules of its time.
@@ -111,6 +113,15 @@ def build(results: str | Path) -> list[Path]:
         if names:
             out = summary / f"{name}.png"
             e5_figure.figure([r for s in names for r in rows[s]], out)
+            written.append(out)
+    for source in sorted(rows):  # E4 on the cached models (#35): population attacks, H7b
+        if source.startswith("e4_") and source.endswith(("_population", "_h7b")):
+            from forgetme.e4 import h7b_report, population_report
+
+            out = summary / f"{source}.md"
+            text = (population_report(rows[source]) if source.endswith("_population")
+                    else h7b_report(rows[source]))
+            out.write_text(mvp.keep_notes(out, text), encoding="utf-8")
             written.append(out)
     return written
 
