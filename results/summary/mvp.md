@@ -16,9 +16,9 @@ Tail share: forget losses above H_eval's 90th loss percentile (0.10 = looks neve
 
 | Seed | Distance closed | Retained gradient drop | Newton request | Retrain |
 | --- | --- | --- | --- | --- |
-| 0 | 97.2% | 22.5x | 0.11 s | 105.1 s |
-| 1 | 97.9% | 28.3x | 0.07 s | 18.5 s |
-| 2 | 93.9% | 34.0x | 0.06 s | 18.7 s |
+| 0 | 97.2% | 22.5x | 0.24 s | 45.7 s |
+| 1 | 97.9% | 28.3x | 0.32 s | 40.2 s |
+| 2 | 93.9% | 34.0x | 0.37 s | 69.4 s |
 
 Figures: `results/figures/mvp_forgetting.png`, `results/figures/mvp_cost.png` (regenerate with `python -m forgetme.reporting.build`).
 
