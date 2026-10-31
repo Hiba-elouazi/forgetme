@@ -1,6 +1,6 @@
 # H7a: does the indicator accept retrained models and reject the original?
 
-Each condition's cached models, scored as E5 scores a checkpoint (float64 losses on the forget set and H_cal, the condition's strata). The band is the frozen rule's, read from the condition's E5 curves: epsilon = max(tau at the run's first check, |g of the retrained dev model|), one per method run (0008). **Accepted:** |g| <= every run's band. **Rejected:** g above every band (the forget set still looks like training data). **Overshoot:** g below minus every band (MRS would rewind, not reject). Retrained draws: the oracle and the noise-floor retrain of every seed. The two draws of a seed share its forget set and strata, so draws are not independent.
+Each condition's cached models, scored as E5 scores a checkpoint (float64 losses on the forget set and H_cal, the condition's strata). The band is the frozen rule's, read from the condition's E5 curves: epsilon = max(tau at the run's first check, |g of the retrained dev model|), one per method run (0008). **Accepted:** |g| <= every run's band. **Rejected:** g above every band (the forget set still looks like training data). **Overshoot:** g below minus every band (MRS would rewind, not reject). A diverged run has no band (its tau comes from a model with NaN weights), so the 12 diverged SCRUB runs (0015) are left out of the bands. Retrained draws: the oracle and the noise-floor retrain of every seed. The two draws of a seed share its forget set and strata, so draws are not independent.
 
 ## mrs_class_auc
 
@@ -13,9 +13,9 @@ Each condition's cached models, scored as E5 scores a checkpoint (float64 losses
 | e2_random_05 | 2500 | 6 of 6 (100%) | 3 of 3 (100%) | 0 of 3 |
 | e2_random_10 | 5000 | 6 of 6 (100%) | 3 of 3 (100%) | 0 of 3 |
 
-All conditions: retrained accepted 18 of 36 (50.0%; 95% Clopper-Pearson 33%-100%); original rejected 8 of 18, overshoot 9 of 18.
+All conditions: retrained accepted 18 of 36 (50.0%; 95% Clopper-Pearson 33%-67%); original rejected 8 of 18, overshoot 9 of 18.
 
-18 retrained draws not accepted; g / epsilon median -25.35, range -26.73 to -12.97.
+18 retrained draws not accepted; g / epsilon median -24.92, range -26.73 to -12.97.
 
 ## mrs_class_tail
 
@@ -25,12 +25,12 @@ All conditions: retrained accepted 18 of 36 (50.0%; 95% Clopper-Pearson 33%-100%
 | e2_atypical_01 | 500 | 0 of 6 (0%) | 0 of 3 (0%) | 3 of 3 |
 | e2_atypical_05 | 2500 | 0 of 6 (0%) | 0 of 3 (0%) | 3 of 3 |
 | e2_atypical_10 | 5000 | 0 of 6 (0%) | 0 of 3 (0%) | 3 of 3 |
-| e2_random_05 | 2500 | 5 of 6 (83%) | 0 of 3 (0%) | 0 of 3 |
-| e2_random_10 | 5000 | 6 of 6 (100%) | 0 of 3 (0%) | 0 of 3 |
+| e2_random_05 | 2500 | 5 of 6 (83%) | 3 of 3 (100%) | 0 of 3 |
+| e2_random_10 | 5000 | 6 of 6 (100%) | 3 of 3 (100%) | 0 of 3 |
 
-All conditions: retrained accepted 17 of 36 (47.2%; 95% Clopper-Pearson 30%-100%); original rejected 3 of 18, overshoot 9 of 18.
+All conditions: retrained accepted 17 of 36 (47.2%; 95% Clopper-Pearson 30%-65%); original rejected 9 of 18, overshoot 9 of 18.
 
-19 retrained draws not accepted; g / epsilon median -8.00, range -13.14 to -0.42.
+19 retrained draws not accepted; g / epsilon median -22.54, range -29.80 to -1.29.
 
 ## mrs_classdiff_auc
 
@@ -38,25 +38,19 @@ All conditions: retrained accepted 17 of 36 (47.2%; 95% Clopper-Pearson 30%-100%
 | --- | --- | --- | --- | --- |
 | e1_mvp | 500 | 6 of 6 (100%) | 3 of 3 (100%) | 0 of 3 |
 | e2_atypical_01 | 500 | 5 of 6 (83%) | 3 of 3 (100%) | 0 of 3 |
-| e2_atypical_05 | 2500 | 4 of 6 (67%) | 3 of 3 (100%) | 0 of 3 |
-| e2_atypical_10 | 5000 | 4 of 6 (67%) | 3 of 3 (100%) | 0 of 3 |
-| e2_random_05 | 2500 | 4 of 6 (67%) | 3 of 3 (100%) | 0 of 3 |
+| e2_atypical_05 | 2500 | 6 of 6 (100%) | 3 of 3 (100%) | 0 of 3 |
+| e2_atypical_10 | 5000 | 6 of 6 (100%) | 3 of 3 (100%) | 0 of 3 |
+| e2_random_05 | 2500 | 6 of 6 (100%) | 3 of 3 (100%) | 0 of 3 |
 | e2_random_10 | 5000 | 5 of 6 (83%) | 3 of 3 (100%) | 0 of 3 |
 
-All conditions: retrained accepted 28 of 36 (77.8%; 95% Clopper-Pearson 61%-0%); original rejected 18 of 18, overshoot 0 of 18.
+All conditions: retrained accepted 34 of 36 (94.4%; 95% Clopper-Pearson 81%-99%); original rejected 18 of 18, overshoot 0 of 18.
 
 Retrained draws not accepted:
 
 | Condition | Seed | Role | g | epsilon (method runs) | g / epsilon |
 | --- | --- | --- | --- | --- | --- |
 | e2_atypical_01 | 0 | retrain-noise-floor | -0.0334 | 0.0316-0.0327 | -1.04 |
-| e2_random_05 | 0 | retrain-noise-floor | -0.0114 | 0.0109-0.0142 | -0.87 |
-| e2_random_05 | 1 | retrain-noise-floor | +0.0117 | 0.0109-0.0142 | +0.90 |
-| e2_random_10 | 0 | retrain-oracle | +0.0123 | 0.0109-0.0112 | +1.11 |
-| e2_atypical_05 | 0 | retrain-noise-floor | -0.0123 | 0.0109-0.0221 | -0.67 |
-| e2_atypical_05 | 2 | retrain-oracle | +0.0132 | 0.0109-0.0215 | +0.73 |
-| e2_atypical_10 | 1 | retrain-oracle | +0.0171 | 0.0109-0.0197 | +1.03 |
-| e2_atypical_10 | 2 | retrain-noise-floor | +0.0156 | 0.0109-0.0202 | +0.92 |
+| e2_random_10 | 0 | retrain-oracle | +0.0123 | 0.0112-0.0112 | +1.10 |
 
 ## mrs_classdiff_tail
 
@@ -64,12 +58,12 @@ Retrained draws not accepted:
 | --- | --- | --- | --- | --- |
 | e1_mvp | 500 | 6 of 6 (100%) | 2 of 3 (67%) | 0 of 3 |
 | e2_atypical_01 | 500 | 5 of 6 (83%) | 3 of 3 (100%) | 0 of 3 |
-| e2_atypical_05 | 2500 | 6 of 6 (100%) | 0 of 3 (0%) | 0 of 3 |
-| e2_atypical_10 | 5000 | 6 of 6 (100%) | 0 of 3 (0%) | 0 of 3 |
-| e2_random_05 | 2500 | 6 of 6 (100%) | 0 of 3 (0%) | 0 of 3 |
-| e2_random_10 | 5000 | 6 of 6 (100%) | 0 of 3 (0%) | 0 of 3 |
+| e2_atypical_05 | 2500 | 6 of 6 (100%) | 3 of 3 (100%) | 0 of 3 |
+| e2_atypical_10 | 5000 | 6 of 6 (100%) | 3 of 3 (100%) | 0 of 3 |
+| e2_random_05 | 2500 | 6 of 6 (100%) | 3 of 3 (100%) | 0 of 3 |
+| e2_random_10 | 5000 | 6 of 6 (100%) | 3 of 3 (100%) | 0 of 3 |
 
-All conditions: retrained accepted 35 of 36 (97.2%; 95% Clopper-Pearson 85%-0%); original rejected 5 of 18, overshoot 0 of 18.
+All conditions: retrained accepted 35 of 36 (97.2%; 95% Clopper-Pearson 85%-100%); original rejected 17 of 18, overshoot 0 of 18.
 
 Retrained draws not accepted:
 
@@ -114,21 +108,51 @@ Random subsets of each forget set (10 per size, seed and model), scored on the s
 | mrs_classdiff_auc | all conditions | 250 | 164 of 180 (91%) | 346 of 360 (96%) | +3.08 |
 | mrs_classdiff_tail | all conditions | 250 | 114 of 180 (63%) | 344 of 360 (96%) | +1.74 |
 
-## Reading (31 Oct): superseded, re-run pending
+## Reading (31 Oct, timing laptop)
 
-Nourhane, prepared with Claude Code. The tables above come from the first run (30 Oct), which
-Hiba's review of #31 showed was not exactly the frozen rule:
+Nourhane, prepared with Claude Code. Six conditions (E1 and the five E2 cells) x three seeds
+of the timing laptop's cached models: 36 retrained draws and 18 originals per variant.
+Nothing was trained. The rule is the frozen one: float64 losses, and the band of each
+method run read from the condition's E5 curves (0008). This replaces the 30 Oct run,
+which used float32 losses, each scored model's own tau, and |g| for rejection (Hiba,
+review of #31).
 
-- it counted |g| > epsilon as rejection, so an original that MRS would read as overshoot
-  (g < -epsilon) was counted as rejected;
-- it used float32 losses, and tau from each scored model's own permutation null, where E5
-  uses float64 and the band of the run's first check.
+**A fix made after seeing a table, disclosed.** The first table of this re-run (commit
+8416354) also used the bands of the 12 diverged SCRUB runs at 5% and 10%. Their tau
+comes from a model with NaN weights (about 1e-16), so their epsilon was the dev term
+alone, 0.0109. Because a draw counted as accepted only inside every run's band, that
+table gave the primary variant 28 of 36. A band computed on a broken model is not a band,
+so they are now left out (`h7a.bands`, tested); the stored rows are unchanged and the
+report reads the bands again from the curves. With them left out, no verdict depends on
+which method's band is used (no "mixed" case).
 
-`forgetme.calibrate.h7a` now reads every band from the condition's E5 curves and reports
-signed verdicts, the retrained draws not accepted with g / epsilon, and power on subsets of
-50, 100 and 250 examples. Hiba's recount of this first run with the sign: the primary variant
-still rejects 18 of 18 originals with g > epsilon, while class-only matching rejects 8 of 18
-(AUC) and 9 of 18 (tail); the other originals sit at g of about -0.27 on atypical sets,
-i.e. class-only matching reads the untouched original as *already forgotten*. The tables and
-this reading are rewritten after the re-run on the timing laptop, where the models are
-cached. Nothing is trained.
+1. **The primary variant (class x difficulty, AUC) accepts 34 of 36 retrained draws and
+   puts 18 of 18 originals on the member side** (g > epsilon). 94% meets H7a's 90% as a
+   point estimate, but its 95% Clopper-Pearson interval (81-99%) includes values below
+   90%, and the two draws of a seed share its forget set. **H7a is met as a point
+   estimate, not with confidence.** The two draws not accepted sit just outside the band,
+   on opposite sides: atypical 1% seed 0's noise-floor retrain at -1.04 band widths, and
+   random 10% seed 0's oracle at +1.10.
+2. **Class-only matching is miscalibrated on atypical sets, in a specific direction.** It
+   accepts none of the 18 atypical retrains, which sit at about -25 band widths, and it
+   reads every atypical original as overshoot (9 of 9), never as a member. Never-seen
+   references matched on class only are much easier than atypical forget examples, so
+   even a model that never saw them looks "too unfamiliar". On random sets class-only
+   matching is calibrated (18 of 18 with the AUC, 17 of 18 with the tail) and rejects 8 of
+   9 originals with the AUC. This is H7d from the calibration side.
+3. **Power falls with the size of the request, on random sets only.** At full size (500 to
+   5,000 examples) the primary variant rejects every original. On random subsets of the
+   same forget sets it rejects 17-30% of originals at 50 examples, 37-57% at 100 and
+   73-93% at 250, depending on the condition; on atypical sets, 97-100% at every size.
+   Retrained draws stay accepted at 90-98%. This agrees with the dev study (0007: below 50%
+   under about 100 examples) and with Yang & Yeung's bound on rank tests: a small random
+   deletion request cannot be told apart from retraining at a useful rate without an
+   oracle. The subset band uses the scored model's own tau, since E5 has no run at those
+   sizes (a declared approximation).
+4. **The tail statistic with difficulty matching** accepts 35 of 36 retrains and rejects
+   17 of 18 originals (one E1 original inside the band). At subset sizes it has less power
+   than the AUC (pooled 27%, 53% and 63% at 50, 100 and 250, against 60%, 74% and 91%).
+
+The band for E1 comes from E5 at random 1%, which ran in the cloud: the same forget sets
+and strata, and a band set by tau, which for the AUC depends on stratum sizes, not on the
+model. H7b (validity) is in `h7b_validity.md`; it is descriptive (0017).

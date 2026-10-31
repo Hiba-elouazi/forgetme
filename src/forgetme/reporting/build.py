@@ -117,8 +117,9 @@ def build(results: str | Path) -> list[Path]:
         from forgetme.calibrate.h7a import report as h7a_report
 
         out = summary / "h7a_calibration.md"
-        out.write_text(mvp.keep_notes(out, h7a_report(rows["h7a"], rows.get("h7a_power", []))),
-                       encoding="utf-8")
+        bands_from = [r for s in curves for r in rows[s]]  # the E5 bands (0008)
+        out.write_text(mvp.keep_notes(out, h7a_report(rows["h7a"], rows.get("h7a_power", []),
+                                                      bands_from or None)), encoding="utf-8")
         written.append(out)
     return written
 

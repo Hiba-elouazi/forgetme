@@ -143,3 +143,35 @@ def test_build_rebuilds_h7a_from_the_store(tmp_path):
     out = results / "summary" / "h7a_calibration.md"
     assert out in build.build(results)
     assert "| e2_random_05 | 2500 | 5 of 6 (83%) |" in out.read_text(encoding="utf-8")
+
+
+def test_clopper_pearson_matches_the_exact_interval():
+    from forgetme.calibrate.h7a import clopper_pearson
+
+    lo, hi = clopper_pearson(34, 36)
+    assert lo == pytest.approx(0.8134, abs=1e-3) and hi == pytest.approx(0.9932, abs=1e-3)
+    assert clopper_pearson(36, 36)[1] == 1.0 and clopper_pearson(0, 36)[0] == 0.0
+
+
+def test_a_diverged_run_has_no_band():
+    """Its tau comes from a NaN model (about 1e-16): epsilon would be the dev term only."""
+    from forgetme.calibrate.h7a import bands
+
+    curves = _curves("e2_random_05", eps=(0.014, 0.014, 0.0109))
+    for c in curves:
+        c["w1_log1p"] = [float("nan")] * 3 if c["method"] == "scrub" else [0.1, 0.09, 0.08]
+    _, band = bands("e2_random_05", curves)
+    assert band[(0, "mrs_classdiff_auc")] == {"finetune": 0.014, "neggrad_plus": 0.014}
+
+
+def test_report_reads_the_bands_again_from_the_curves():
+    from forgetme.calibrate.h7a import report
+
+    rows = [{"experiment": "e2_random_05", "n_forget": 2500, "seed": 0, "role": "retrain-oracle",
+             "variant": "mrs_classdiff_auc", "g": 0.012,
+             "epsilon": {"finetune": 0.014, "neggrad_plus": 0.014, "scrub": 0.0109}}]
+    curves = _curves("e2_random_05", eps=(0.014, 0.014, 0.0109), seeds=(0,))
+    for c in curves:
+        c["w1_log1p"] = [float("nan")] if c["method"] == "scrub" else [0.1]
+    assert "| e2_random_05 | 2500 | 0 of 1 (0%) |" in report(rows, [])  # the stored band
+    assert "| e2_random_05 | 2500 | 1 of 1 (100%) |" in report(rows, [], curves)

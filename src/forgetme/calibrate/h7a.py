@@ -94,7 +94,7 @@ def clopper_pearson(k: int, n: int, level: float = 0.95) -> tuple[float, float]:
 
     alpha = (1 - level) / 2
     lo = 0.0 if k == 0 else solve(lambda p: tail(p, k), alpha)
-    hi = 1.0 if k == n else solve(lambda p: 1 - tail(p, k + 1), 1 - alpha)
+    hi = 1.0 if k == n else solve(lambda p: tail(p, k + 1), 1 - alpha)
     return lo, hi
 
 
@@ -123,12 +123,23 @@ def _load(cache: ModelCache, cfg, spec) -> Any | None:
     return cache.load(key, build_model(cfg.model.arch))[0] if cache.has(key) else None
 
 
+def diverged(curve: dict) -> bool:
+    """A run whose distances are not finite diverged (decision 0015)."""
+    series = curve.get("w1_log1p", curve.get("w1", []))
+    return not np.all(np.isfinite(np.asarray(series, dtype=float)))
+
+
 def bands(experiment: str, curves: list[dict]) -> tuple[str, dict[tuple[int, str], dict]]:
-    """(source, {(seed, variant): {method: epsilon}}) from a condition's E5 curve rows."""
+    """(source, {(seed, variant): {method: epsilon}}) from a condition's E5 curve rows.
+
+    A diverged run (decision 0015) has no band: its tau comes from the permutation null of
+    a model with NaN weights (about 1e-16), so its epsilon is only the dev term. Such runs
+    (SCRUB at 5% and 10%) are left out, never averaged in.
+    """
     source = BANDS_FROM.get(experiment, experiment)
     out: dict[tuple[int, str], dict[str, float]] = {}
     for c in curves:
-        if c.get("experiment") != source:
+        if c.get("experiment") != source or diverged(c):
             continue
         for name, _, _ in VARIANTS:
             if name in c:
@@ -240,9 +251,17 @@ def _count(sel: pd.DataFrame, what: str) -> str:
     return f"{k} of {len(sel)} ({k / len(sel):.0%})" if len(sel) else "–"
 
 
-def report(rows: list[dict], power: list[dict]) -> str:
+def report(rows: list[dict], power: list[dict], curves: list[dict] | None = None) -> str:
     """Markdown: acceptance of retrained models, signed rejection of the original, the
-    retrained draws not accepted, and power by forget-set size."""
+    retrained draws not accepted, and power by forget-set size.
+
+    With `curves`, every row's band is read again from them (`bands`), so a row stored
+    before a fix to the band (diverged runs left out) is scored by the current rule.
+    """
+    if curves is not None:
+        cache = {e: bands(e, curves)[1] for e in {r["experiment"] for r in rows}}
+        rows = [{**r, "epsilon": cache[r["experiment"]][(r["seed"], r["variant"])]}
+                for r in rows if (r["seed"], r["variant"]) in cache[r["experiment"]]]
     t = pd.DataFrame(rows)
     t["verdict"] = [verdict(g, e) for g, e in zip(t.g, t.epsilon, strict=True)]  # recomputed
     md = ["# H7a: does the indicator accept retrained models and reject the original?", "",
@@ -252,7 +271,9 @@ def report(rows: list[dict], power: list[dict]) -> str:
           "first check, |g of the retrained dev model|), one per method run (0008). "
           "**Accepted:** |g| <= every run's band. **Rejected:** g above every band (the "
           "forget set still looks like training data). **Overshoot:** g below minus every "
-          "band (MRS would rewind, not reject). Retrained draws: the oracle and the "
+          "band (MRS would rewind, not reject). A diverged run has no band (its tau comes "
+          "from a model with NaN weights), so the 12 diverged SCRUB runs (0015) are left out "
+          "of the bands. Retrained draws: the oracle and the "
           "noise-floor retrain of every seed. The two draws of a seed share its forget set "
           "and strata, so draws are not independent.", ""]
     variants = [v for v, _, _ in VARIANTS if v in set(t.variant)]
@@ -354,7 +375,7 @@ def main(argv: list[str] | None = None) -> None:
                 f.write(json.dumps(r, default=float) + "\n")
     summary = results / "summary" / "h7a_calibration.md"
     summary.parent.mkdir(parents=True, exist_ok=True)
-    md = report(rows, power) + ("\nMissing from the cache: " + "; ".join(missing) + "\n"
+    md = report(rows, power, curves) + ("\nMissing from the cache: " + "; ".join(missing) + "\n"
                                 if missing else "")
     summary.write_text(keep_notes(summary, md), encoding="utf-8")  # Reading kept
     print(f"-> {results / 'h7a.jsonl'}\n-> {results / 'h7a_power.jsonl'}\n-> {summary}")
