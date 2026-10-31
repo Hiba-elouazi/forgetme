@@ -1,8 +1,8 @@
 # Cost (RQ5): first draft (Hiba)
 
-Draft of 29 Oct, before E2: the E1 and E3 numbers are results (E3 at 5% and 10% from
-#21, decision 0014); the E2 rows below are expectations computed from the frozen budgets,
-written before E2 ran, and will be replaced by measurements. Method of accounting:
+Draft of 29 Oct, updated 31 Oct with E2 (#28, timing laptop): the E1, E2 and E3 numbers are
+results (E3 at 5% and 10% from #21, decision 0014). The E2 pass ratios were computed from the
+frozen budgets before E2 ran and are shown next to the measured ones. Method of accounting:
 `methods.md`, "Cost accounting".
 
 RQ5 (protocol): *approximate methods need a small fraction of retraining's gradient
@@ -73,26 +73,43 @@ the L-BFGS warm start, so they are a lower bound and every share is an upper bou
   larger request costs more and is also less exact. Seconds: 0.08 to 0.66 s per request in the
   cloud; the report's seconds come from the timing laptop (0002).
 
-## E2: expected pass ratios, from the frozen budgets (to be replaced by measurements)
+## E2: pass ratios, predicted before E2 and measured (#28)
 
 The transferred budgets are fixed numbers of steps, so a method's passes barely depend on
 |F|, while a retrain gets cheaper as the retained set shrinks (20 epochs over |D| - |F|).
-Computed before E2 ran; the 1% column reproduces the measured E1 ratios exactly:
+The predictions were written before E2 ran, from the budgets alone. The measured ratios
+(three seeds, random and atypical cells alike) are identical on every run, since passes do
+not depend on the data:
 
 | Forget set | Retrain passes | Fine-tune | NegGrad+ | SCRUB (max_epochs 1) |
 | --- | --- | --- | --- | --- |
-| 1% (500) | 990,000 | 5.8% | 7.8% | 13.4% |
-| 5% (2,500) | 950,000 | 6.1% | 8.1% | 14.3%, diverged (0015) |
-| 10% (5,000) | 900,000 | 6.4% | 8.5% | 15.4%, diverged (0015) |
+| 1% (500) | 990,000 | 5.8% (5.8%) | 7.8% (7.8%) | 13.4% (13.4%) |
+| 5% (2,500) | 950,000 | 6.1% (6.1%) | 8.1% (8.1%) | 14.3% (14.3%), **diverged in 6 of 6 runs** |
+| 10% (5,000) | 900,000 | 6.4% (6.4%) | 8.5% (8.5%) | 15.4% (15.4%), **diverged in 6 of 6 runs** |
 
-- **SCRUB at 5% and 10% diverged** (issue #24, decision 0015): its max pass drives the
-  weights to NaN. Its passes there are compute spent on a run that failed, so the measured
-  E2 table marks them "diverged" instead of giving them as a cost advantage.
-- With fixed budgets, the advantage over retraining shrinks only slightly as |F| grows
-  (SCRUB the most, since its max pass covers F). RQ5's "the advantage shrinks" would show
-  more strongly only if a method needs more steps to approach retraining on a larger
-  forget set; E5's oracle and MRS arms measure where each method gets closest, at what
-  cost, and this section will report that next to the fixed budget.
+Measured (predicted). The 1% row is E1 and atypical 1%.
+
+- **SCRUB at 5% and 10% diverged in all 12 runs** (issue #24, decision 0015): its max pass
+  drives the weights to NaN. Its passes there are compute spent on a run that failed, so
+  they are marked diverged, not counted as a cost advantage.
+- **Wall-clock on the timing laptop** is 3.6-15.5% of a retrain for fine-tuning and NegGrad+
+  across the E2 cells, i.e. 0.6-1.9 times their pass ratio, a wider spread than in E1
+  (1.1-1.7x). The laptop's speed varies between runs (above), so seconds stay next to passes,
+  never alone.
+- **With fixed budgets, the advantage over retraining shrinks only slightly** as |F| grows
+  (fine-tuning 5.8% to 6.4%, NegGrad+ 7.8% to 8.5%). But at those budgets, almost no
+  forgetting happens beyond 1% (`e2_grid.md`).
+- **The cost of getting close to retraining grows with |F|.** On the four conditions not
+  seen at the freeze (12 runs per method, `e5_unseen_conditions.md`):
+  - NegGrad+: the oracle checkpoint costs 15.8% of a retrain [12.8%, 17.1%], against 8.3%
+    for the fixed budget. MRS stops at 18.9% [3.7%, 22.0%].
+  - Fine-tuning: 9.4% [5.0%, 12.1%] for the oracle checkpoint, against 6.2%; MRS 16.0%.
+  - The budget that comes closest to retraining at 5-10% thus costs about twice the
+    transferred one. RQ5's "the advantage shrinks" shows in that cost, not in the fixed
+    budget's.
+  - Because the 2x cap binds for NegGrad+ (the oracle is at the cap in 7 of 12 runs), 15.8%
+    is a lower bound on what reaching its best point costs; the exploratory run of 0016
+    measures it with a 4x cap.
 - The atypical cells have the same |F| as the random ones, so the same pass ratios; any
   difference in cost-effectiveness between random and atypical sets shows in closeness to
   retraining, not in passes.
