@@ -1,57 +1,76 @@
 # MRS validation (H7a-H7d) and the pre-registered criterion (first draft, Nourhane)
 
-Draft of 31 Oct. Every number comes from a generated summary, cited next to it. Sources
-are on main or in an open PR: E2 and E5 on the four unseen conditions in #28, H7b in #30,
-H7a in #31. "Seen" conditions were looked at before the protocol freeze (E5 at random and
-atypical 1%); the four E2 conditions at 5% and 10% were not, and decide the verdict
-(protocol, "Pre-registered success criterion").
+Draft of 31 Oct, revised after Hiba's reviews of #29-#31. Every number comes from a generated
+summary, cited next to it. Sources are on main or in an open PR: E2 and E5 on the four unseen
+conditions (#28, merged), H7b in #30 (decision 0017), H7a in #31, E4's H7b half in #35.
+"Seen" conditions were looked at before the protocol freeze (E5 at random and atypical 1%);
+the four E2 conditions at 5% and 10% were not, and decide the verdict (protocol,
+"Pre-registered success criterion").
 
 ## Status of the hypotheses
 
 | Hypothesis | Verdict | Evidence |
 | --- | --- | --- |
-| H7a, calibration | **supported** for the primary variant; **not supported** for class-only matching on atypical sets | `h7a_calibration.md` |
-| H7b, validity | **supported** for the primary variant (loss-distribution half); E4 half not measured | `h7b_validity.md` |
+| H7a, calibration | **pending the re-run under the frozen band** (#31). First run: primary variant 34 of 36 retrains accepted, 18 of 18 originals rejected | `h7a_calibration.md` |
+| H7b, validity | **descriptive** (0017): the primary |g| is positive in 49 of 51 trajectories, but a step counter is positive in 45; |g| adds ordering information mainly where NegGrad+ overshoots. E4 half specified, measured in #35 | `h7b_validity.md`, `e4_ensembles_h7b.md` |
 | H7c, usefulness (criterion 7.5) | **not supported**: NOT MET on all conditions and on the unseen ones | `e5_unseen_conditions.md`, `e5_all_conditions.md` |
 | H7d, why difficulty matters | **supported**, from three independent angles | `e5_unseen_conditions.md`, `h7a_calibration.md`, `h7b_validity.md` |
 
-## H7a: the indicator accepts retrained models and rejects the original
+## H7a: does the indicator accept retrained models and reject the original?
 
 Six conditions (E1 and the five E2 cells) x three seeds give 36 independently retrained
-draws (the oracle and the noise-floor retrain of every seed) and 18 originals. The models
-are the timing laptop's cached ones; nothing was trained. A model is accepted when |g| <= epsilon,
-the band of section 7.3.
+draws (the oracle and the noise-floor retrain of every seed) and 18 originals, all cached on
+the timing laptop; nothing is trained. Each model is scored as E5 scores a checkpoint, and
+the band is the frozen rule's, read from the condition's E5 curves (0008). The verdict is
+signed, as MRS reads it: g above the band means "still looks like training data"
+(rejected), g below minus the band means overshoot (MRS would rewind, not reject).
 
-| Variant | Retrained draws accepted | Originals rejected |
-| --- | --- | --- |
-| class x difficulty, AUC (primary) | **34 of 36** (94%; 95% CI 81-99%) | **18 of 18** |
-| class x difficulty, tail | 33 of 36 | 18 of 18 |
-| class only, AUC | 18 of 36: **0 of 18 on atypical sets** | 17 of 18 |
-| class only, tail | 17 of 36: 0 of 18 on atypical sets | 18 of 18 |
+**Numbers pending.** The first run (30 Oct) used float32 losses, each scored model's own tau,
+and |g| for rejection. Hiba's review of #31 found that this was not exactly the frozen rule.
+The re-run on the laptop fills this section. Two findings of the first run do not depend on
+those details:
 
-- The primary variant meets H7a's 90% at every size from 500 to 5,000 forget examples.
-- Power on subsets of one forget set was measured on the dev condition (0007): it falls below
-  50% under about 100 examples. Small deletion requests remain hard to audit without an oracle,
-  as Yang & Yeung's resolution bound predicts.
+- The primary variant put every original on the "still a member" side (g > epsilon in 18 of
+  18) and accepted 34 of 36 retrains. That is 94% as a point estimate, but the 95%
+  Clopper-Pearson interval, 81-99%, includes values below the 90% of H7a, and the two draws
+  of a seed share its forget set.
+- Class-only matching read the untouched original as **already forgotten** on atypical sets
+  (g of about -0.27; it rejects with g > epsilon only 8 of 18 originals with the AUC, 9 of 18
+  with the tail), and accepted none of the 18 atypical retrains.
 
-## H7b: |g| tracks the distance to retraining, check by check
+Power as a function of forget-set size is now measured on subsets of 50, 100 and 250
+examples of each forget set, scored on the same models (`h7a_calibration.md`, pending).
+
+## H7b: |g| tracks the distance to retraining, and so does the clock
 
 This is the Spearman correlation, across the checks of each stored trajectory, between
-|g_t| and the primary distance (W1 of log(1 + loss) to the retrained model).
+|g_t| and the primary distance (W1 of log(1 + loss) to the retrained model). The reading
+"positive" was fixed after the curves were available, so the result is **descriptive**
+(0017). Next to it is the same coefficient for a step counter (-step, "later checkpoints
+are closer").
 
-| Variant | Median over trajectories | Positive |
-| --- | --- | --- |
-| class x difficulty, AUC (primary) | +0.79 | **49 of 51** |
-| class x difficulty, tail | +0.66 | 48 of 51 |
-| class only, AUC | -0.01 | 25 of 51 |
-| class only, tail | +0.01 | 26 of 51 |
+| Series | Positive (51 trajectories with a coefficient) | Median | Unseen conditions (24) |
+| --- | --- | --- | --- |
+| class x difficulty, AUC (primary) | **49 of 51** | +0.79 | 24 of 24, median +0.82 |
+| class x difficulty, tail | 48 of 51 | +0.66 | 22 of 24 |
+| class only, AUC | 25 of 51 | -0.01 | 12 of 24 |
+| class only, tail | 26 of 51 | +0.01 | 12 of 24 |
+| clock (-step) | 45 of 51 | +0.83 | 24 of 24, median +0.91 |
 
-- On the unseen conditions, the primary variant's correlation is +0.80 to +0.98 for NegGrad+ and
-  +0.64 to +0.87 for fine-tuning.
-- Its weak spot is NegGrad+ at 1% (+0.08 to +0.52). There, the method reaches its best checkpoint
-  early and then overshoots.
-- The 12 diverged SCRUB runs (decision 0015) have no coefficient.
-- H7b's E4 half (KLoM-lite per checkpoint) is not measured, because E4 scores final models only.
+- Most trajectories approach retraining steadily, so time alone orders them. The primary
+  |g| beats the clock in 21 of 51 trajectories (5 of 24 unseen).
+- Where time orders the distance poorly (clock below 0.5, a cut chosen after seeing the
+  curves; 11 trajectories, mostly NegGrad+ at 1%, which overshoots), |g| beats it in 8 of 11.
+  That is where the indicator adds ordering information. A clock cannot stop a run, though:
+  it has no level, which is what H7a tests.
+- The exceptions are e5_atypical NegGrad+ seed 2 (-0.07) and e5_random fine-tune seed 1
+  (-0.11).
+- **On the 12 diverged SCRUB runs (0015), |g| is about 1e-16, inside the band, on models at
+  chance accuracy.** The indicator reads "matched"; only the utility guard stops MRS (96 of 96
+  arms). A non-finite-loss check belongs before the indicator: a limitation of the frozen
+  rule, reported, not changed.
+- The E4 half (|g| against KLoM-lite per checkpoint) is specified in 0017 before any E4
+  checkpoint was scored, and runs on the cached E4 checkpoints (#35).
 
 ## H7c and the pre-registered criterion: NOT MET
 
@@ -63,13 +82,12 @@ four unseen ones. Decomposed per method, without changing the criterion:
 
 | Method | 1% (seen, 6 runs) | 5% and 10% (unseen, 12 runs) | What decides it |
 | --- | --- | --- | --- |
-| Fine-tuning | closes 59%, more compute | closes 42%, more compute | Little to close: the fixed-to-oracle gap is below the noise floor in 8 of 12 unseen runs |
+| Fine-tuning | closes 59%, more compute | closes 42%, more compute | Little to close: the fixed-to-oracle gap is below the seed's own noise floor in 7 of 12 unseen runs |
 | NegGrad+ | -370%, more compute | **closes 87%**, more compute (18.9% vs 8.3% of a retrain) | 1%: the utility guard stops MRS before NegGrad+ reaches the oracle. 5-10%: the transferred budget is too short (oracle at the 2x cap in 7 of 12 runs), so improving on it costs compute |
 | SCRUB (max_epochs 1) | -179%, within compute | diverged in 12 of 12 runs | Its max pass diverges beyond 1% (0015) |
 
-At 5% and 10%, the indicator does what H7a and H7b say: it keeps reporting the forget set
-as member-like while the model is still far from retraining, and MRS continues in 8 of
-12 NegGrad+ runs. What fails is the compute clause. A budget tuned at 1% is far too short
+At 5% and 10%, the indicator keeps reporting the forget set as member-like while the model is
+still far from retraining, and MRS continues in 8 of 12 NegGrad+ runs. What fails is the compute clause. A budget tuned at 1% is far too short
 for 5,000 forget examples, and any rule that improves on it must spend more. With the
 cap binding, these runs cannot show where MRS would stop on its own. The exploratory run
 of decision 0016 (4x cap, NegGrad+, post hoc) measures that, outside the verdict.
@@ -82,9 +100,12 @@ Three measurements agree, all taken on the unseen conditions:
    identical steps in all 12 runs. On atypical sets, class-only matching stops at the first
    check on overshoot in **12 of 12** runs and closes -65% (NegGrad+) and -187% (fine-tuning).
    Class x difficulty matching keeps going and closes 89% for NegGrad+.
-2. **Calibration (H7a).** Class-only matching rejects every retrained model on atypical sets.
-3. **Validity (H7b).** On atypical sets, class-only |g| is anti-correlated with the distance
-   to retraining (-0.52 to -0.96): it grows as the model gets closer to retraining.
+2. **Calibration (H7a, first run).** On atypical sets, class-only matching accepts none of the
+   retrained models and reads the untouched original as already forgotten (g of about
+   -0.27).
+3. **Validity (H7b).** On atypical sets at 5% and 10%, class-only |g| is anti-correlated with
+   the distance to retraining for every method and seed (medians -0.52 to -0.96): it grows
+   as the model gets closer to retraining.
 
 The mechanism is the one the proposal wrote down before any data. Typical never-seen
 examples of the same class have lower losses than a retrained model gives atypical ones.
@@ -93,13 +114,18 @@ removes that confound.
 
 ## What this supports, and what it does not
 
-- **Supported:** the matched-reference indicator, with difficulty matching, is calibrated
-  against independent retrains and valid as a checkpoint-by-checkpoint signal of distance
-  to retraining, on every condition tested, without using a retrained model. Matching on
-  difficulty is necessary for atypical deletions.
+- **Supported:** without using a retrained model, the matched-reference indicator with
+  difficulty matching puts originals on the "member" side and most independent retrains
+  inside its band (first run; the re-run under the frozen band is pending). Its |g| shrinks
+  as checkpoints approach retraining on 49 of 51 trajectories. Matching on difficulty is
+  necessary for atypical deletions: without it, the indicator reads the untouched model as
+  already forgotten.
+- **Weaker than it looks:** most of H7b's ordering is also given by the step count. The
+  indicator adds information mainly where a method overshoots, and it reads a diverged
+  model as matched; only the utility guard catches that.
 - **Not supported:** MRS as a stopping rule that beats a transferred fixed budget at no
-  more compute. At 1% the utility guard ends most NegGrad+ and SCRUB runs (10 of 12); beyond 1% the budget
-  transfer does.
+  more compute. At 1% the utility guard ends most NegGrad+ and SCRUB runs (10 of 12);
+  beyond 1% the budget transfer does.
 - **Not claimed:** anything beyond Fashion-MNIST, this CNN and these three methods. No
   result is a formal guarantee of forgetting for a neural network.
 
