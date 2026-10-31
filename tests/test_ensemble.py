@@ -182,3 +182,48 @@ def test_population_refuses_to_train(tmp_path):
     with pytest.raises(SystemExit, match="not cached"):
         population(cfg, e4, n_boot=10)
     assert not (tmp_path / "artifacts" / "models").exists()
+
+
+def test_h7b_e4_half_scores_every_cached_checkpoint(tmp_path):
+    """Decision 0017: G_t (mean |g|) and the KLoM-lite median at step 0 and every check."""
+    import json
+
+    from forgetme.e4 import h7b, run
+
+    cfg, e4 = _small_e4(tmp_path, "e4_h7b")
+    run(cfg, e4)
+    n_models = len(list((tmp_path / "artifacts" / "models").rglob("*.pt")))
+    md = h7b(cfg, e4)
+    assert len(list((tmp_path / "artifacts" / "models").rglob("*.pt"))) == n_models
+    rows = [json.loads(x) for x in (tmp_path / "results" / "e4_h7b_h7b.jsonl")
+            .read_text(encoding="utf-8").splitlines()]
+    steps = [r["step"] for r in rows if r["method"] == "finetune"]
+    assert steps == sorted(steps) and steps[0] > 0
+    assert [r["method"] for r in rows if r["step"] == 0] == ["original"]
+    assert all(r["G"] >= 0 and r["klom"] == r["klom"] and r["n_models"] == 6 for r in rows)
+    text = md.read_text(encoding="utf-8")
+    assert "Spearman" in text and "clock" in text and "Pooled" in text
+
+
+def test_h7b_e4_half_refuses_missing_checkpoints(tmp_path):
+    import shutil
+
+    from forgetme.e4 import h7b, run
+
+    cfg, e4 = _small_e4(tmp_path, "e4_h7b_missing")
+    run(cfg, e4)
+    shutil.rmtree(tmp_path / "artifacts" / "checkpoints")
+    with pytest.raises(SystemExit, match="not cached"):
+        h7b(cfg, e4)
+    assert not (tmp_path / "results" / "e4_h7b_missing_h7b.jsonl").exists()
+
+
+def test_population_never_trains_difficulty_scores_for_atypical_sets(tmp_path):
+    """forget_set('atypical') would train the two difficulty half-models (Hiba, #31)."""
+    from forgetme.e4 import population
+
+    cfg, e4 = _small_e4(tmp_path, "atypical_never_run")
+    e4["forget_sets"] = ["atypical"]
+    with pytest.raises(SystemExit, match="not cached"):
+        population(cfg, e4, n_boot=10)
+    assert not (tmp_path / "artifacts").exists()

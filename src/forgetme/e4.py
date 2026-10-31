@@ -3,6 +3,7 @@
     python -m forgetme.e4 configs/e4_ensembles.yaml                    # full campaign
     python -m forgetme.e4 configs/e4_ensembles.yaml --n-models 6       # pilot
     python -m forgetme.e4 configs/e4_ensembles.yaml --population       # RQ4, same models
+    python -m forgetme.e4 configs/e4_ensembles.yaml --h7b              # H7b, E4 half (0017)
 
 For each forget-set type (random 1% and atypical 1% of P; atypical from seed 0's
 difficulty scores, never from the dev set):
@@ -38,11 +39,12 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+import pandas as pd
 import yaml
 
 from forgetme.config import ExperimentConfig, from_dict
 from forgetme.data.datasets import ArrayDataset, normalization_stats, to_dataset
-from forgetme.data.difficulty import atypical_forget
+from forgetme.data.difficulty import DifficultyScores, atypical_forget
 from forgetme.data.forget_sets import dev_forget, random_forget
 from forgetme.evaluation.ensemble import evaluate_ensembles, summarize
 from forgetme.evaluation.mia import ATTACKS, attack_scores
@@ -230,6 +232,66 @@ def run(cfg: ExperimentConfig, e4: dict[str, Any]) -> Path:
     return out / f"{cfg.experiment}.md"
 
 
+def _cached_difficulty(cfg: ExperimentConfig, splits, cache: ModelCache, seed: int = 0):
+    """Seed 0's cached difficulty scores (runner.difficulty_scores' path), or None."""
+    path = Path(cfg.artifacts_dir) / "difficulty" / (
+        cache.key(_spec(cfg, splits, "difficulty-scores", seed)) + ".npz")
+    return DifficultyScores.from_npz(path) if path.exists() else None
+
+
+class _Cached:
+    """Loads E4's cached models, never trains, and lists everything that is missing.
+
+    An atypical forget set is drawn only if seed 0's difficulty scores are cached:
+    `forget_set` would otherwise train the two difficulty half-models.
+    """
+
+    def __init__(self, cfg: ExperimentConfig, e4: dict[str, Any]):
+        self.cfg, self.e4 = cfg, e4
+        self.raw, self.splits = load_data(cfg)
+        self.mean, self.std = normalization_stats(self.raw.x_train[self.splits.h_cal])
+        self.cache = ModelCache(Path(cfg.artifacts_dir) / "models")
+        self.n = int(e4["n_models"])
+        self.missing: list[str] = []
+
+    def ds(self, ids) -> ArrayDataset:
+        return to_dataset(self.raw.x_train, self.raw.y_train, ids, self.mean, self.std)
+
+    def model(self, spec: dict[str, Any], label: str):
+        key = self.cache.key(spec)
+        if not self.cache.has(key):
+            self.missing.append(label)
+            return None
+        return self.cache.load(key, build_model(self.cfg.model.arch))[0]
+
+    def forget_ids(self, kind: str) -> np.ndarray | None:
+        if kind == "atypical" and _cached_difficulty(self.cfg, self.splits, self.cache) is None:
+            self.missing.append("seed 0's difficulty scores (atypical forget set)")
+            return None
+        return forget_set(kind, self.cfg, self.raw, self.splits, float(self.e4["fraction"]))
+
+    def originals(self) -> list:
+        return [self.model(_trained_spec(self.cfg, self.splits, "e4-original",
+                                         derive_seed("e4", "original", i)), f"original {i}")
+                for i in range(self.n)]
+
+    def retrained(self, kind: str, forget_ids: np.ndarray) -> list:
+        return [self.model(_trained_spec(self.cfg, self.splits, f"e4-retrain-{kind}",
+                                         derive_seed("e4", "retrain", kind, i), forget_ids),
+                           f"{kind} retrain {i}") for i in range(self.n)]
+
+    def unlearned(self, kind: str, forget_ids: np.ndarray, method) -> list:
+        return [self.model(_unlearned_spec(self.cfg, self.splits, method,
+                                           derive_seed("e4", "unlearn", kind, i), forget_ids, i),
+                           f"{kind} {method.name} {i}") for i in range(self.n)]
+
+    def stop_if_missing(self, what: str) -> None:
+        if self.missing:
+            raise SystemExit(f"{len(self.missing)} E4 {what} are not cached (e.g. "
+                             f"{self.missing[0]}): run `python -m forgetme.e4` on this config "
+                             "first")
+
+
 def population(cfg: ExperimentConfig, e4: dict[str, Any], n_boot: int = 2000) -> Path:
     """RQ4 on the SAME models: population membership attacks on every cached E4 model.
 
@@ -240,41 +302,19 @@ def population(cfg: ExperimentConfig, e4: dict[str, Any], n_boot: int = 2000) ->
     from the cache stops the run with the list. Writes results/<experiment>_population.jsonl
     (one row per model) and results/summary/<experiment>_population.md.
     """
-    raw, splits = load_data(cfg)
-    mean, std = normalization_stats(raw.x_train[splits.h_cal])
-    cache = ModelCache(Path(cfg.artifacts_dir) / "models")
-    n = int(e4["n_models"])
-    missing: list[str] = []
-
-    def ds(ids) -> ArrayDataset:
-        return to_dataset(raw.x_train, raw.y_train, ids, mean, std)
-
-    def cached(spec: dict[str, Any], label: str):
-        key = cache.key(spec)
-        if not cache.has(key):
-            missing.append(label)
-            return None
-        return cache.load(key, build_model(cfg.model.arch))[0]
-
-    originals = [cached(_trained_spec(cfg, splits, "e4-original",
-                                      derive_seed("e4", "original", i)), f"original {i}")
-                 for i in range(n)]
+    c = _Cached(cfg, e4)
+    splits, n, ds = c.splits, c.n, c.ds
+    originals = c.originals()
     plan = {}
     for kind in e4["forget_sets"]:
-        forget_ids = forget_set(kind, cfg, raw, splits, float(e4["fraction"]))
-        ens = {"original": originals,
-               "retrained": [cached(_trained_spec(cfg, splits, f"e4-retrain-{kind}",
-                                                  derive_seed("e4", "retrain", kind, i),
-                                                  forget_ids), f"{kind} retrain {i}")
-                             for i in range(n)]}
+        forget_ids = c.forget_ids(kind)
+        if forget_ids is None:
+            continue
+        ens = {"original": originals, "retrained": c.retrained(kind, forget_ids)}
         for method in cfg.methods:
-            ens[method.name] = [cached(_unlearned_spec(
-                cfg, splits, method, derive_seed("e4", "unlearn", kind, i), forget_ids, i),
-                f"{kind} {method.name} {i}") for i in range(n)]
+            ens[method.name] = c.unlearned(kind, forget_ids, method)
         plan[kind] = (forget_ids, ens)
-    if missing:
-        raise SystemExit(f"{len(missing)} E4 models are not cached (e.g. {missing[0]}): "
-                         "run `python -m forgetme.e4` on this config first")
+    c.stop_if_missing("models")
 
     rows = []
     for kind, (forget_ids, ens) in plan.items():
@@ -320,6 +360,139 @@ def population(cfg: ExperimentConfig, e4: dict[str, Any], n_boot: int = 2000) ->
     return path
 
 
+def _check_steps(budget) -> list[int]:
+    """The steps at which the iterative loop checkpoints (unlearning/iterative.py)."""
+    k = max(1, budget.check_every)
+    return [t for t in range(1, budget.max_steps + 1) if t % k == 0 or t == budget.max_steps]
+
+
+def _spearman(x, y) -> float:
+    """Spearman's rank correlation (average ranks for ties); NaN if undefined."""
+    rx = pd.Series(np.asarray(x, dtype=float)).rank().to_numpy()
+    ry = pd.Series(np.asarray(y, dtype=float)).rank().to_numpy()
+    if len(rx) < 3 or rx.std() == 0 or ry.std() == 0:
+        return float("nan")
+    return float(np.corrcoef(rx, ry)[0, 1])
+
+
+def _rho(x, y) -> str:
+    r = _spearman(x, y)
+    return "–" if np.isnan(r) else f"{r:+.2f}"
+
+
+def h7b(cfg: ExperimentConfig, e4: dict[str, Any]) -> Path:
+    """H7b's E4 half, as decision 0017 specifies it: does |g| track KLoM-lite per check?
+
+    For each forget set and method, at step 0 (the originals) and at every stored check of
+    the n unlearned runs (artifacts/checkpoints/e4): G_t, the mean over the n models of
+    |g_t| for the primary variant (class x difficulty, AUC; float64 losses on the forget
+    set and H_cal, as E5), and KLoM_t, the median over the forget points of KLoM-lite
+    between the n models at that check and the n retrained models, cross-fitted n/2 vs n/2
+    as in E4. Spearman of G_t with KLoM_t per (forget set, method), the same for -step
+    (the clock), and pooled over every point (step 0 once per forget set). Nothing is
+    trained: a missing model, checkpoint or difficulty score stops the run before it
+    writes. Writes results/<experiment>_h7b.jsonl and results/summary/<experiment>_h7b.md.
+    """
+    from forgetme.calibrate.indicator import make_strata, stratified_gap
+    from forgetme.stopping import _scores as e5_scores
+    from forgetme.unlearning.iterative import load_checkpoint
+
+    c = _Cached(cfg, e4)
+    raw, splits = c.raw, c.splits
+    scores = _cached_difficulty(cfg, splits, c.cache) if cfg.dataset == "fashion_mnist" else None
+    if cfg.dataset == "fashion_mnist" and scores is None:
+        c.missing.append("seed 0's difficulty scores (strata of the indicator)")
+    originals = c.originals()
+    plan = {}
+    for kind in e4["forget_sets"]:
+        forget_ids = c.forget_ids(kind)
+        if forget_ids is None:
+            continue
+        retain_n = len(np.setdiff1d(splits.pool, forget_ids))
+        runs = {}
+        for method in cfg.methods:
+            steps = _check_steps(budget_for(cfg, method.params, retain_n))
+            folders = [Path(cfg.artifacts_dir) / "checkpoints" / "e4" / kind / method.name / str(i)
+                       for i in range(c.n)]
+            paths = [[f / f"check_{j:04d}.pt" for j in range(len(steps))] for f in folders]
+            for f, ps in zip(folders, paths, strict=True):
+                if not all(p.exists() for p in ps):
+                    c.missing.append(f"checkpoints of {f}")
+            runs[method.name] = (steps, paths)
+        plan[kind] = (forget_ids, c.retrained(kind, forget_ids), runs)
+    c.stop_if_missing("models or checkpoints")
+
+    reference = c.ds(splits.h_cal)  # the indicator's reference: H_cal only
+    rows = []
+    for kind, (forget_ids, retrained, runs) in plan.items():
+        forget = c.ds(forget_ids)
+        y_f, y_m = raw.y_train[forget_ids], raw.y_train[splits.h_cal]
+        s_f, s_m = ((make_strata(y_f, scores.lookup(forget_ids)),
+                     make_strata(y_m, scores.lookup(splits.h_cal))) if scores is not None
+                    else (make_strata(y_f), make_strata(y_m)))  # synthetic: class only
+
+        def point(models: list, method: str, step: int, kind=kind, forget=forget, s_f=s_f,
+                  s_m=s_m, retrained=retrained) -> dict[str, Any]:
+            gaps = [abs(stratified_gap(e5_scores(m, forget)[0], e5_scores(m, reference)[0],
+                                       s_f, s_m, "auc", 0.9, 1, seed=0)[0]) for m in models]
+            df = cross_halves(models, retrained, {"forget": forget})
+            return {"forget_set": kind, "method": method, "step": step,
+                    "G": float(np.mean(gaps)), "klom": float(np.median(df.klom)),
+                    "n_models": len(models)}
+
+        rows.append(point(originals, "original", 0))
+        log(f"h7b   {kind}: step 0, G {rows[-1]['G']:.4f}, KLoM {rows[-1]['klom']:.3f}")
+        for name, (steps, paths) in runs.items():
+            for j, step in enumerate(steps):
+                models = []
+                for ps in paths:
+                    m = build_model(cfg.model.arch)
+                    blob = load_checkpoint(ps[j], m)
+                    if int(blob["step"]) != step:
+                        raise SystemExit(f"{ps[j]} holds step {blob['step']}, expected {step}: "
+                                         "a stale checkpoint from another budget")
+                    m.eval()
+                    models.append(m)
+                rows.append(point(models, name, step))
+            log(f"h7b   {kind} {name}: {len(steps)} checks")
+    out = Path(cfg.results_dir) / f"{cfg.experiment}_h7b.jsonl"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    path = Path(cfg.results_dir) / "summary" / f"{cfg.experiment}_h7b.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(h7b_report(rows), encoding="utf-8")
+    log(f"h7b -> {path}")
+    return path
+
+
+def h7b_report(rows: list[dict]) -> str:
+    """Markdown: every (step, G, KLoM) point, and the Spearman coefficients (0017)."""
+    t = pd.DataFrame(rows)
+    md = ["# H7b, E4 half: does the indicator's |g| track KLoM-lite across checks?", "",
+          "Decision 0017, specified before any E4 checkpoint was scored; descriptive, no "
+          "threshold. G: mean |g| over the models at that check (primary variant, class x "
+          "difficulty, AUC; float64 losses, H_cal reference, as E5). KLoM: median over the "
+          "forget points of KLoM-lite against the retrained ensemble, cross-fitted half vs "
+          "half as in E4. Step 0 is the originals, shared by every method. `clock` is the "
+          "same coefficient for -step. A positive coefficient means that the farther the "
+          "ensemble is from retraining, the larger |g|.", "",
+          "| Forget set | Method | Step | G (mean abs g) | KLoM median |",
+          "| --- | --- | --- | --- | --- |"]
+    md += [f"| {r.forget_set} | {r.method} | {r.step} | {r.G:.4f} | {r.klom:.3f} |"
+           for r in t.itertuples()]
+    md += ["", "| Forget set | Method | Points | Spearman (G, KLoM) | clock (-step, KLoM) |",
+           "| --- | --- | --- | --- | --- |"]
+    for (kind, method), g in t[t.method != "original"].groupby(["forget_set", "method"],
+                                                               sort=False):
+        traj = pd.concat([t[(t.forget_set == kind) & (t.method == "original")], g])
+        md.append(f"| {kind} | {method} | {len(traj)} | {_rho(traj.G, traj.klom)} | "
+                  f"{_rho(-traj.step, traj.klom)} |")
+    md += ["", f"Pooled over all {len(t)} points (step 0 once per forget set): Spearman "
+           f"(G, KLoM) {_rho(t.G, t.klom)}; clock {_rho(-t.step, t.klom)}. Undefined (–) "
+           "with fewer than 3 points or a constant series.", ""]
+    return "\n".join(md)
+
+
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(description="E4 ensemble oracle tests")
     p.add_argument("config", nargs="?", default="configs/e4_ensembles.yaml")
@@ -327,6 +500,8 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--forget-sets", nargs="+", default=None)
     p.add_argument("--population", action="store_true",
                    help="RQ4 on the same models: population attacks on the cached models only")
+    p.add_argument("--h7b", action="store_true",
+                   help="H7b's E4 half (0017): |g| and KLoM-lite at every cached checkpoint")
     args = p.parse_args(argv)
     sys.stdout.reconfigure(line_buffering=True)
     cfg, e4 = load_e4(args.config)
@@ -337,6 +512,9 @@ def main(argv: list[str] | None = None) -> None:
         e4["forget_sets"] = args.forget_sets
     if args.population:
         population(cfg, e4)
+        return
+    if args.h7b:
+        h7b(cfg, e4)
         return
     start = time.time()
     run(cfg, e4)
