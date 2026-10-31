@@ -90,8 +90,8 @@ reading "positive" and the clock comparison were fixed after the curves were ava
    and their probe accuracy is 0.07-0.12, yet |g| is at most 1.1e-16 at every check, inside
    the band (epsilon 0.011). Without the utility guard, MRS would accept a broken model;
    with it, every MRS arm stops at the first check on "guard: utility" (96 of 96: four
-   variants, two guards, 12 runs). A non-finite-loss check belongs before the indicator; it is a limitation of the
-   frozen rule, not a change to it.
+   variants, two guards, 12 runs). A non-finite-loss check belongs before the indicator;
+   it is a limitation of the frozen rule, not a change to it.
 
 The E4 half (KLoM-lite per checkpoint) is specified in 0017 before any E4 checkpoint was
 scored, and is measured from the cached E4 checkpoints (`e4_ensembles_h7b.md`, #35).
