@@ -1,7 +1,7 @@
 # 0020: The utility guard fires on more than 1 point, as written; float rounding made it fire on exactly 1
 
 Status: **proposed** (1 Nov) by Hiba, prepared with Claude Code. Signed: Hiba ☐
-Nourhane ☐. Found while reviewing #42, **after** every E2 and E5 result had been seen.
+Nourhane ☑ (1 Nov, review of #47). Found while reviewing #42, **after** every E2 and E5 result had been seen.
 This corrects the code to the rule written before the study. It is not a new choice, but
 it changes confirmatory numbers after they were seen, so it is disclosed as such, and
 every changed number is reported in both versions below.
