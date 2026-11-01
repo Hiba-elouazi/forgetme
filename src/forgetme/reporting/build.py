@@ -18,6 +18,8 @@ with one command. Rebuilt from the store, with no model and no training:
   conditions: random 1% from E1 plus the five E2 cells) and e5_unseen_conditions.md (the
   four conditions not seen at the freeze), as the protocol reports both;
 * E5 curves: e5_curves_1pct.png, and e2_curves.png once E2 has run.
+* Report figures (`reporting/figures.py`): fig_e2_floors.png, fig_e4_intervals.png,
+  fig_h7a_power.png and fig_x0016.png, each once its sources are stored.
 
 A summary's hand-written `## Reading` section is kept across rebuilds. Kept as written
 (HISTORICAL): summaries that record a run under the rules of its time.
@@ -124,7 +126,37 @@ def build(results: str | Path) -> list[Path]:
             out = summary / f"{name}.png"
             e5_figure.figure([r for s in names for r in rows[s]], out)
             written.append(out)
+    written += _figures(rows, grid, summary)
     return written
+
+
+def _figures(rows: dict[str, list[dict]], grid: dict[str, list[dict]],
+             summary: Path) -> list[Path]:
+    """The report figures (N8, `reporting/figures.py`), each when its sources are stored."""
+    from forgetme.reporting import figures
+
+    out: list[Path | None] = []
+    if any(s != "e1_mvp" for s in grid):
+        cells = {f"{t}_{p:02d}": r for (t, p), r in e2_grid._cells(grid).items()}
+        out.append(figures.e2_floors(cells, summary / "fig_e2_floors.png"))
+    if rows.get("e4_ensembles_examples"):
+        from forgetme.evaluation.ensemble import paired_vs_reference
+
+        out.append(figures.e4_intervals(paired_vs_reference(
+            pd.DataFrame(rows["e4_ensembles_examples"])), summary / "fig_e4_intervals.png"))
+    if rows.get("h7a") and rows.get("h7a_power"):  # bands read again from the curves (0019)
+        from forgetme.calibrate.h7a import bands, verdict
+
+        curves = [r for s, rs in rows.items() if s.endswith("_curves") for r in rs]
+        full = []
+        for r in rows["h7a"]:
+            band = bands(r["experiment"], curves)[1].get((r["seed"], r["variant"]))
+            if band:
+                full.append({**r, "verdict": verdict(r["g"], band)})
+        out.append(figures.h7a_power(full, rows["h7a_power"], summary / "fig_h7a_power.png"))
+    if any(s.startswith("x0016_") and s.endswith("_curves") for s in rows):
+        out.append(figures.x0016(rows, summary / "fig_x0016.png"))
+    return [o for o in out if o is not None]
 
 
 def main(argv: list[str] | None = None) -> None:
