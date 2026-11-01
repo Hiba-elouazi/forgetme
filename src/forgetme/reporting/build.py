@@ -20,8 +20,8 @@ with one command. Rebuilt from the store, with no model and no training:
 * E5 arms re-decided from their stored curves (decision 0020): arms_replay.md, empty once
   the stored arms match the current controller;
 * E5 curves: e5_curves_1pct.png, and e2_curves.png once E2 has run.
-* Report figures (`reporting/figures.py`): fig_e2_floors.png, fig_e4_intervals.png,
-  fig_h7a_power.png and fig_x0016.png, each once its sources are stored.
+* Report figures (`reporting/figures.py`, `build_all`): fig_e2_floors.png and
+  fig_e4_intervals.png, each once its sources are stored.
 
 A summary's hand-written `## Reading` section is kept across rebuilds. Kept as written
 (HISTORICAL): summaries that record a run under the rules of its time.
@@ -36,7 +36,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from forgetme.reporting import arms_replay, e3, e5, e5_figure, mvp, store
+from forgetme.reporting import arms_replay, e3, e5, e5_figure, figures, mvp, store
 from forgetme.reporting import e2 as e2_grid
 
 HISTORICAL = {
@@ -133,37 +133,8 @@ def build(results: str | Path) -> list[Path]:
             out = summary / f"{name}.png"
             e5_figure.figure([r for s in names for r in rows[s]], out)
             written.append(out)
-    written += _figures(rows, grid, summary)
+    written += figures.build_all(rows, grid, summary)  # N8, reporting/figures.py
     return written
-
-
-def _figures(rows: dict[str, list[dict]], grid: dict[str, list[dict]],
-             summary: Path) -> list[Path]:
-    """The report figures (N8, `reporting/figures.py`), each when its sources are stored."""
-    from forgetme.reporting import figures
-
-    out: list[Path | None] = []
-    if any(s != "e1_mvp" for s in grid):
-        cells = {f"{t}_{p:02d}": r for (t, p), r in e2_grid._cells(grid).items()}
-        out.append(figures.e2_floors(cells, summary / "fig_e2_floors.png"))
-    if rows.get("e4_ensembles_examples"):
-        from forgetme.evaluation.ensemble import paired_vs_reference
-
-        out.append(figures.e4_intervals(paired_vs_reference(
-            pd.DataFrame(rows["e4_ensembles_examples"])), summary / "fig_e4_intervals.png"))
-    if rows.get("h7a") and rows.get("h7a_power"):  # bands read again from the curves (0019)
-        from forgetme.calibrate.h7a import bands, verdict
-
-        curves = [r for s, rs in rows.items() if s.endswith("_curves") for r in rs]
-        full = []
-        for r in rows["h7a"]:
-            band = bands(r["experiment"], curves)[1].get((r["seed"], r["variant"]))
-            if band:
-                full.append({**r, "verdict": verdict(r["g"], band)})
-        out.append(figures.h7a_power(full, rows["h7a_power"], summary / "fig_h7a_power.png"))
-    if any(s.startswith("x0016_") and s.endswith("_curves") for s in rows):
-        out.append(figures.x0016(rows, summary / "fig_x0016.png"))
-    return [o for o in out if o is not None]
 
 
 def main(argv: list[str] | None = None) -> None:

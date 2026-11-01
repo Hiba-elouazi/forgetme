@@ -1,18 +1,35 @@
 """Report figures: each is drawn from stored rows, and skipped when its sources are absent."""
 
-import numpy as np
+import json
+
 import pandas as pd
 
 from forgetme.reporting import figures
 
 
-def test_e2_floors_counts_diverged_runs_and_skips_without_data(tmp_path):
-    rows = [{"method": m, "seed": s, "w1log_forget_vs_retrain": v,
-             "w1log_forget_noise_floor": 0.01}
-            for s in (0, 1) for m, v in (("original", 0.1), ("neggrad_plus", 0.05),
-                                         ("scrub", float("nan")))]
-    out = figures.e2_floors({"random_05": rows}, tmp_path / "f.png")
+def _cell(methods, floor=0.02, seeds=(0, 1)):
+    """Runner rows of one E2 cell: retrain, original and `methods` as (name, W1 log1p)."""
+    rows = []
+    for seed in seeds:
+        common = {"seed": seed, "params": {}, "mia_tpr1_forget": 0.01, "loss_forget": 0.1,
+                  "w1log_forget_noise_floor": floor, "agree_test_noise_floor": 0.95}
+        rows.append({**common, "method": "retrain", "acc_forget": 0.90, "acc_test": 0.92,
+                     "mia_auc_forget": 0.50, "w1log_forget_vs_retrain": 0.0,
+                     "agree_test_vs_retrain": 1.0, "cost_passes": 100.0})
+        rows += [{**common, "method": m, "acc_forget": 0.95, "acc_test": 0.91,
+                  "mia_auc_forget": 0.52, "w1log_forget_vs_retrain": w,
+                  "agree_test_vs_retrain": 0.94, "cost_passes": 5.0}
+                 for m, w in [("original", 0.2), *methods]]
+    return rows
+
+
+def test_e2_floors_uses_the_grids_rules_and_skips_without_a_grid(tmp_path):
+    nan = float("nan")
+    rows = _cell([("neggrad_plus", 0.05), ("scrub", 0.06)])
+    rows[-1].update(loss_forget=nan, w1log_forget_vs_retrain=nan)  # seed 1's SCRUB diverged
+    out = figures.e2_floors({"e2_random_05": rows}, tmp_path / "f.png")
     assert out is not None and out.stat().st_size > 0
+    assert figures.e2_floors({"e1_mvp": rows}, tmp_path / "e1.png") is None  # E1 alone
     assert figures.e2_floors({}, tmp_path / "none.png") is None
 
 
@@ -24,24 +41,23 @@ def test_e4_intervals_draws_the_forget_points(tmp_path):
     assert figures.e4_intervals(t.assign(points="retain"), tmp_path / "x.png") is None
 
 
-def test_h7a_power_and_x0016(tmp_path):
-    full = [{"experiment": e, "variant": "mrs_classdiff_auc", "role": role, "verdict": v}
-            for e in ("e1_mvp", "e2_atypical_05")
-            for role, v in (("original", "rejected"), ("retrain-oracle", "accepted"))]
-    power = [{"experiment": e, "variant": "mrs_classdiff_auc", "role": role, "n": n,
-              "verdict": v} for e, *_ in [("e1_mvp",), ("e2_atypical_05",)] for n in (50, 100)
-             for role, v in (("original", "rejected"), ("retrain-oracle", "accepted"))]
-    assert figures.h7a_power(full, power, tmp_path / "h7a.png").exists()
-    steps = [50 * (i + 1) for i in range(24)]
-    rows = {"x0016_random_05_curves": [{"seed": 0, "steps": steps,
-                                        "w1_log1p": list(np.linspace(0.09, 0.05, 24))}],
-            "x0016_random_05_arms": [{"seed": 0, "arm": "mrs_classdiff_auc", "step": 1200,
-                                      "w1_log1p": 0.05}]}
-    assert figures.x0016(rows, tmp_path / "x.png").exists()
-    assert figures.x0016({}, tmp_path / "none.png") is None
+def test_a_method_keeps_the_repo_colour():
+    from forgetme.reporting.mvp import SERIES
+
+    assert all(figures.COLORS[m] == c for m, c in SERIES.items())
+    assert figures.COLORS["ssd"] not in SERIES.values()
 
 
-def test_e1_counts_as_a_random_condition():
-    assert figures._kind("e1_mvp") == "random"
-    assert figures._kind("e2_random_05") == "random"
-    assert figures._kind("e2_atypical_01") == "atypical"
+def test_build_writes_only_the_settled_figures(tmp_path):
+    """No H7a or 0016 sources in the store: `build` draws the E2 figure and nothing else."""
+    from forgetme.reporting.build import build
+    from forgetme.reporting.store import collect
+
+    runs = [{**r, "run_id": str(i), "config_hash": "h", "experiment": "e2_random_05"}
+            for i, r in enumerate(_cell([("finetune", 0.1)]))]
+    (tmp_path / "e2_random_05.jsonl").write_text(
+        "\n".join(json.dumps(r) for r in runs) + "\n", encoding="utf-8")
+    collect(tmp_path)
+    (tmp_path / "e2_random_05.jsonl").unlink()
+    written = {p.name for p in build(tmp_path)}
+    assert written == {"e2_grid.md", "fig_e2_floors.png"}
