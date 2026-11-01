@@ -29,6 +29,18 @@ class Decision:
     reason: str = ""
 
 
+# Probe accuracies are multiples of 1 / n_probe, so a drop of exactly the limit (10 of
+# 1,000 examples for 1 point) exceeds it in floats: 0.995 - 0.985 = 0.010000000000000009.
+# The guard is "more than 1 point" (proposal 7.3, rule 6), so the comparison absorbs that
+# rounding, far below one example (decision 0020).
+ROUNDING = 1e-9
+
+
+def drop_exceeds(original: float, current: float, max_drop: float) -> bool:
+    """Whether accuracy fell from `original` to `current` by more than `max_drop`."""
+    return original - current > max_drop + ROUNDING
+
+
 class StopMonitor(Protocol):
     def update(self, model: nn.Module, step: int) -> Decision: ...
 
@@ -73,7 +85,7 @@ def decide(history: list[Check], rules: Rules) -> Decision:
                                                     for c in drifted):
         return Decision(Action.REWIND, best, "guard: reference drift")
     if (rules.original_probe_acc is not None and cur.probe_acc is not None
-            and rules.original_probe_acc - cur.probe_acc > rules.max_utility_drop):
+            and drop_exceeds(rules.original_probe_acc, cur.probe_acc, rules.max_utility_drop)):
         return Decision(Action.REWIND, best, "guard: utility")
     if cur.g < -rules.epsilon:
         return Decision(Action.REWIND, best, "overshoot")

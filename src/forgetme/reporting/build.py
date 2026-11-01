@@ -17,6 +17,8 @@ with one command. Rebuilt from the store, with no model and no training:
   five E2 cells), e5_all_conditions.md (the pre-registered verdict over all six
   conditions: random 1% from E1 plus the five E2 cells) and e5_unseen_conditions.md (the
   four conditions not seen at the freeze), as the protocol reports both;
+* E5 arms re-decided from their stored curves (decision 0020): arms_replay.md, empty once
+  the stored arms match the current controller;
 * E5 curves: e5_curves_1pct.png, and e2_curves.png once E2 has run.
 * Report figures (`reporting/figures.py`): fig_e2_floors.png, fig_e4_intervals.png,
   fig_h7a_power.png and fig_x0016.png, each once its sources are stored.
@@ -34,8 +36,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from forgetme.reporting import arms_replay, e3, e5, e5_figure, mvp, store
 from forgetme.reporting import e2 as e2_grid
-from forgetme.reporting import e3, e5, e5_figure, mvp, store
 
 HISTORICAL = {
     "e5_random_v1": "first E5 run under the pre-registered drift guard; its summary keeps "
@@ -118,6 +120,11 @@ def build(results: str | Path) -> list[Path]:
             summarize("e5_all_conditions", ["e5_random_arms", *e2])
         if [s for s in e2 if s != UNSEEN_EXCLUDED]:
             summarize("e5_unseen_conditions", [s for s in e2 if s != UNSEEN_EXCLUDED])
+
+    if arms:  # every MRS arm re-decided from its curves; lists none once in step (0020)
+        out = summary / "arms_replay.md"
+        out.write_text(arms_replay.report(rows), encoding="utf-8")
+        written.append(out)
 
     curves = sorted(s for s, k in kinds.items() if k == "curves")
     for name, names in (("e5_curves_1pct", [s for s in curves if s.startswith("e5_")]),
