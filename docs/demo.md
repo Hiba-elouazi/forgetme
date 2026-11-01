@@ -31,7 +31,10 @@ without network access or errors (12.1); the rehearsal log is at the end.
 | 6. History, config, one figure regenerated | "Provenance", then a terminal | Each row's config hash and git commit; then `python -m forgetme.reporting.build` rebuilds every summary and figure from `results/results.parquet`. |
 
 Keep the claims as the report states them: MRS did not meet its pre-registered criterion
-at 1% (E5), and nothing shown is a formal guarantee of forgetting.
+(E5) at 1%, on the four conditions not seen at the freeze (5% and 10%, #28), or pooled
+over all six, in both versions of 0020 (#47), and nothing shown is a formal guarantee of
+forgetting. Step 3 shows one run where the rule stops in band; it is an illustration of
+the mechanism, not evidence for the criterion.
 
 ## If something goes wrong
 
