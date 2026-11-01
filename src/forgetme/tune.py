@@ -33,6 +33,7 @@ from typing import Any
 
 import numpy as np
 
+from forgetme.calibrate.controller import drop_exceeds
 from forgetme.config import ExperimentConfig, load_config, stable_hash
 from forgetme.data.datasets import normalization_stats, to_dataset
 from forgetme.evaluation.similarity import PRIMARY, ks_distance, wasserstein1
@@ -67,7 +68,7 @@ def expand(params: dict[str, Any]) -> list[dict[str, Any]]:
 
 def select(rows: list[dict[str, Any]], orig_probe_acc: float, metric: str = "w1",
            max_drop: float = MAX_RETAIN_DROP) -> dict[str, Any] | None:
-    ok = [r for r in rows if r["probe_acc"] >= orig_probe_acc - max_drop]
+    ok = [r for r in rows if not drop_exceeds(orig_probe_acc, r["probe_acc"], max_drop)]
     return min(ok, key=lambda r: (r[metric], r["step"])) if ok else None
 
 
