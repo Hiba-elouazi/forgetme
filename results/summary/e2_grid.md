@@ -122,48 +122,88 @@ main after decisions 0013-0015. The atypical 1% cell was seen before the freeze 
 
 ## Reading: SSD (stretch, decision 0018; 1 Nov, timing laptop)
 
-Nourhane, prepared with Claude Code. All six cells, seeds 0-2, ran on the timing laptop
-against the same cached originals and retrained models as the core rows. No model was trained
-(the log has no `train` line). The setting (alpha 2, lam 1) was fixed on the dev condition
-before any of these runs, so every SSD number here is new data. SSD has no stopping decision
-and stays out of E5, H7 and criterion 7.5 (0018, point 4).
+Nourhane, prepared with Claude Code; revised after Hiba's review of #48.
+**Stretch and exploratory, not confirmatory.** SSD was added after G3 under the proposal's
+clause, after the core results had been seen (0018). Its setting, alpha 2 and lam 1 (off the
+authors' random-forgetting setting of 10 and 1), was fixed on the dev condition before any
+of these runs. All six cells, seeds 0-2, ran on the timing laptop against the same cached
+originals and retrained models as the core rows, and no model was trained (the log has no
+`train` line). SSD has no stopping decision and stays out of E5, H7 and criterion 7.5 (0018,
+point 4). The rows record commit `3a2dc2a-dirty`: the only uncommitted change was a
+regenerated figure (`results/summary/e5_curves_1pct.png`), and the config hashes match the
+committed `configs/stretch/` files.
 
 1. **Cost: as predicted.** One request costs 50,500, 52,500 and 55,000 passes at 1%, 5% and
-   10%, i.e. 5.1%, 5.5% and 6.1% of a retrain. 0018 predicted 5.10%, 5.53% and 6.11% before any
-   run. With the full-data importances precomputed once per model, a request would cost
-   |F| passes: 0.05%, 0.26% and 0.56%. That figure is computed from the pass counts, not
-   measured.
-2. **Random 1%: closer than fine-tuning, at a utility cost.** The distance to retraining is
-   3.2x the floor (seeds 1.3-4.5). That is between NegGrad+ (1.6) and fine-tuning (5.4); the
-   original is at 6.0. On seed 1 the paired excess over the floor contains 0 (-0.011 to +0.023).
-   But test accuracy falls 0.6, 3.1 and 4.9 points below the retrained model's on the three
-   seeds, and retain accuracy falls to 0.987, 0.948 and 0.919 (retrained: 0.995-0.997). The
-   other methods stay within 0.5 point (SCRUB: 1.1). The dev selection kept 0.987 on its
-   probe, at the edge of the 1-point limit. On new forget sets of the same kind it crosses
-   that limit in two of three seeds.
-3. **Random 5% and 10%: no forgetting, and erratic damage.**
-   - At 5%, forget accuracy stays at 0.980-0.990 (original 0.997, retrained 0.926-0.931), and
-     the distance is 13.4x the floor, close to fine-tuning (15.1) and NegGrad+ (14.3).
-   - At 10%, the seeds split. Seed 1 barely moves the model (-0.3 point of test accuracy).
-     Seed 0 loses 5.1 points. Seed 2 loses 15.7 points (test 0.766), with one class at 11%.
-   - The distance at 10% is 25.4x the floor (10.6-54.7): further than the original (20.1).
-4. **Atypical sets: the model collapses (RQ6, all three sizes, nine of nine runs).**
-   - Test accuracy falls to 0.11-0.34, against 0.91-0.92 for the retrained model, and
-     the worst classes fall to 0-6%.
+   10%: 5.1%, 5.5% and 6.1% of the same seed's retrain. 0018 predicted 5.10%, 5.53% and
+   6.11% before any run. With the full-data importances precomputed once
+   per model, a request would cost |F| passes: 0.05%, 0.26% and 0.56%. That figure is
+   computed from the pass counts, not measured.
+2. **Utility: more than 1 point lost in 15 of 18 runs.** 0018's limit is the drop below the
+   *original's* accuracy on the retained probe. Runner rows do not record the probe, so this
+   uses accuracy on the full retained set R as a stand-in, with the original as the
+   reference (points lost):
+
+   | Cell | Seed 0 | Seed 1 | Seed 2 | More than 1 point |
+   | --- | --- | --- | --- | --- |
+   | random 1% | 1.02 | 4.73 | 7.83 | 3 of 3 |
+   | random 5% | 0.35 | 0.70 | 1.47 | 1 of 3 |
+   | random 10% | 5.95 | 0.29 | 20.81 | 2 of 3 |
+   | atypical 1%, 5%, 10% | 65-89 | 65-89 | 65-89 | 9 of 9 |
+
+   No drop sits at exactly 1 point, so 0020's rounding issue does not arise here. The dev
+   selection kept 0.987 on its probe, 0.95 point below the original's 0.9964: at the edge
+   of the limit, which the evaluation draws then cross.
+3. **Random 1%: closer on the forget-set metric, not resolved, and partly through damage.**
+   - Paired by seed, SSD is closer to retraining than fine-tuning in 3 of 3 seeds: 4.55
+     against 6.18, 1.33 against 3.06, and 3.76 against 6.84 floors.
+   - But the per-seed excess intervals overlap fine-tuning's on every seed: seed 0 [0.017,
+     0.068] against [0.037, 0.094]; seed 1 [-0.011, 0.023] against [0.011, 0.066]; seed 2
+     [0.013, 0.047] against [0.037, 0.090].
+   - On seeds 1 and 2, forget accuracy (0.938, 0.924) matches the retrained model's (0.944,
+     0.938), while retained accuracy is 4.9 and 7.6 points below it. Part of the closeness
+     is model-wide damage.
+   - On test agreement, SSD is the furthest of all methods from the floor: 0.9145 [0.8918,
+     0.9416] against 0.9476 (fine-tuning 0.9450).
+4. **Random 5% and 10%: little forgetting, and damage that depends on the seed.**
+   - At 5%, forget accuracy stays at 0.980-0.990 (original 0.997, retrained 0.926-0.931).
+     The distance is 15.5, 12.1 and 12.6 floors against the original's 17.4, 14.4 and 17.4,
+     and one seed loses more than 1 point (1.47).
+   - At 10%, per seed: seed 0 is at 10.6 floors (original 20.5) but loses 5.1 points of test
+     accuracy; seed 1 at 11.0 (original 12.1) and loses 0.3; seed 2 at 54.7 (original 27.6)
+     and loses 15.7, with one class at 10.7%. The cell mean, 25.4, is driven by seed 2.
+5. **Atypical sets: the model collapses in 9 of 9 runs (RQ6, all three sizes).**
+   - Test accuracy falls to 0.11-0.34, against 0.91-0.92 for the retrained model. The worst
+     class is at 0.0-4.3%, and 8 of 9 runs have a class at 0.1% or below.
    - Forget accuracy (0.10-0.24) is far below the retrained model's (0.68-0.70): this is
      overshoot, not forgetting.
-   - Distances are 41x, 72x and 54x the floor, about twice the original's own distance
-     (20x, 32x and 25x).
-   - Likely mechanism, not measured here (the number of dampened weights is not recorded):
-     SSD dampens every weight whose importance on the forget set exceeds alpha = 2 times its
-     importance on the full data. Hard examples have large gradients, so on an atypical set
-     that rule would select a large part of the network. The dev selection uses one random
-     1% draw, so nothing in it could flag this.
-5. **What this says, and what it does not.** This is SSD with one setting chosen on one dev
-   draw under our 1-point utility constraint, at this scale; it is not SSD's best case.
-   - On dev, the settings that keep utility either barely move the model (alpha >= 5: 0.085
-     against the original's 0.093) or sit at the constraint's edge (alpha 2).
-   - So no dev setting both moves the model clearly and keeps a margin on that constraint.
-   - 0018 expected SSD to stay close to the original on random examples (point 6). That holds
-     at 5%, not at 1% (closer to retraining, at a utility cost) or at 10% (erratic). The
-     collapse on atypical sets was not expected.
+   - W1 of log(1 + loss) is 0.83-0.90 in all nine runs, near saturation (cell means 0.843,
+     0.890 and 0.896), and 2.05-2.37 times the original's own distance on each seed. The
+     uneven multiples of the floor (41x, 72x and 54x on average) come from the per-seed
+     floors, not from the distances.
+6. **Mechanism: measured after the result was seen (Hiba, on #48).** On the cloud container's
+   cached originals, seed 0, with inference and importance passes only and no training. The
+   absolute values differ from the laptop's because the models differ.
+
+   | Forget set | Median imp_F / imp_D per layer | Selected at alpha 2 | Test accuracy after SSD | At alpha 10 |
+   | --- | --- | --- | --- | --- |
+   | random 5% | 0.41-0.95 | 6.0% of 421,642 weights, almost all in the dense layer | 0.917 | 0.5%, test 0.923 |
+   | atypical 1% | 1.05-3.00 | 38% | 0.627 | 5.7%, test 0.908 |
+   | atypical 5% | 2.79-4.90 | 62%, including 287 of 288 first-layer conv weights | 0.417 | 2.9%, test 0.922 |
+
+   - SSD shrinks every weight whose forget-set importance exceeds alpha times its full-data
+     importance.
+   - Hard examples have large losses, so their importances are well above the full-data
+     average, and at alpha 2 much of the network qualifies.
+   - At alpha 10 the model stays intact, but on dev it then barely forgets (0018: 0.091
+     against the original's 0.093).
+7. **What this says, and what it does not.**
+   - The alpha selected on one random dev draw does not transfer to atypical deletions,
+     because the threshold applies to an importance ratio that is itself much larger there.
+   - It is a transfer failure of the tuned setting, of the same kind as SCRUB at 5% and 10%
+     (0015). It is not an implementation defect: `tests/test_ssd.py` matches the authors'
+     code. Nor is it evidence about SSD at other settings.
+   - 0018 expected SSD to stay close to the original on random examples (point 6). That
+     holds at 5% only. At 1% it moves closer to retraining at a utility cost, and at 10% it
+     depends on the seed. The collapse on atypical sets was not expected.
+   - The diagnosis changes no run and no setting: 0018's rule against re-tuning on
+     evaluation conditions stands.
