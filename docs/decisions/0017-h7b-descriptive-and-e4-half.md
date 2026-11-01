@@ -1,7 +1,7 @@
 # 0017: H7b is reported descriptively, next to a clock baseline; its E4 half is specified before it is measured
 
 Status: **proposed** (31 Oct) by Nourhane, prepared with Claude Code, from Hiba's review of
-#30. Signed: Nourhane ☑ (31 Oct) Hiba ☐. Points 1 and 2 are written **after** the E5 and E2
+#30. Signed: Nourhane ☑ (31 Oct) Hiba ☑ (1 Nov, review of #30). Points 1 and 2 are written **after** the E5 and E2
 curves had been seen and after #30's first reading: they are rules set after seeing data,
 and are disclosed as such. Point 3 is written **before** any E4 checkpoint has been scored
 by the indicator: it is a specification, not a reading. **Disclosure (31 Oct):** Hiba ran
