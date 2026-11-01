@@ -1,0 +1,22 @@
+# SSD (stretch, decision 0018) on the E2 cell atypical 5%, seeds 0-2: the same data, model,
+# forget sets and cached originals and retrained models as configs/e2/atypical_05.yaml, under its own
+# experiment name so E2's rows stay as they are. Run only where those models are cached
+# (the timing laptop); elsewhere the runner would first train them (hours).
+#   python -m forgetme.runner configs/stretch/e2ssd_atypical_05.yaml
+experiment: e2ssd_atypical_05
+dataset: fashion_mnist
+data_root: data
+splits: splits/v1.json
+model: {arch: cnn_small, epochs: 20, lr: 0.05, batch_size: 128, weight_decay: 5.0e-4}
+forget: {type: atypical, fraction: 0.05}
+primary_metric: w1_log1p   # decision 0010
+methods:
+  - {name: retrain}
+  - {name: retrain_noise_floor, seeds: [0]}   # as in configs/e2/atypical_05.yaml
+  # selected on the dev condition, 1 Nov (results/summary/dev_tuning_ssd.csv)
+  - {name: ssd, alpha: 2, lam: 1.0}
+seeds: [0, 1, 2]
+threads: 4
+timing_repeats: 3          # seconds = median of 3 unlearning runs (H4)
+results_dir: results
+artifacts_dir: artifacts

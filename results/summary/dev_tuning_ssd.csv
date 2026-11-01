@@ -1,0 +1,2 @@
+method,params,step,passes,w1,ks,w1_log1p,forget_acc,probe_acc,original_ks,original_w1,noise_floor_ks,noise_floor_w1,original_probe_acc,retrained_probe_acc,original_forget_acc,retrained_forget_acc,noise_floor_forget_acc,original_w1_log1p,noise_floor_w1_log1p
+ssd,"{""alpha"": 2, ""lam"": 1.0}",0,50500.0,0.1877835385267154,0.10600000000000004,0.06330372423826197,0.974,0.987,0.08799999999999997,0.23550096730592912,0.064,0.02470193826645094,0.9964,0.991,0.996,0.938,0.932,0.09320863986652204,0.006595669487224435
