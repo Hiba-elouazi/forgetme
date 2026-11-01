@@ -100,12 +100,13 @@ Measured (predicted). The 1% row is E1 and atypical 1%.
   (fine-tuning 5.8% to 6.4%, NegGrad+ 7.8% to 8.5%). But at those budgets, almost no
   forgetting happens beyond 1% (`e2_grid.md`).
 - **The cost of getting close to retraining grows with |F|.** On the four conditions not
-  seen at the freeze (12 runs per method, `e5_unseen_conditions.md`):
+  seen at the freeze (12 runs per method, `e5_unseen_conditions.md`; brackets are the
+  range over the 12 runs, not intervals):
   - NegGrad+: the oracle checkpoint costs 15.8% of a retrain [12.8%, 17.1%], against 8.3%
     for the fixed budget. MRS stops at 18.9% [3.7%, 22.0%].
   - Fine-tuning: 9.4% [5.0%, 12.1%] for the oracle checkpoint, against 6.2%; MRS 16.0%.
-  - The budget that comes closest to retraining at 5-10% thus costs about twice the
-    transferred one. RQ5's "the advantage shrinks" shows in that cost, not in the fixed
+  - The budget that comes closest to retraining at 5-10% thus costs 1.5-1.9 times the
+    transferred one (fine-tuning 9.4 / 6.2, NegGrad+ 15.8 / 8.3). RQ5's "the advantage shrinks" shows in that cost, not in the fixed
     budget's.
   - Because the 2x cap binds for NegGrad+ (the oracle is at the cap in 7 of 12 runs), 15.8%
     is a lower bound on what reaching its best point costs; the exploratory run of 0016
