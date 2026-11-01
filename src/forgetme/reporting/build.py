@@ -18,6 +18,7 @@ with one command. Rebuilt from the store, with no model and no training:
   conditions: random 1% from E1 plus the five E2 cells) and e5_unseen_conditions.md (the
   four conditions not seen at the freeze), as the protocol reports both;
 * E5 curves: e5_curves_1pct.png, and e2_curves.png once E2 has run.
+* Decision 0016 (exploratory): x0016_exploratory.md, next to the per-cell x0016_*.md.
 
 A summary's hand-written `## Reading` section is kept across rebuilds. Kept as written
 (HISTORICAL): summaries that record a run under the rules of its time.
@@ -124,6 +125,12 @@ def build(results: str | Path) -> list[Path]:
             out = summary / f"{name}.png"
             e5_figure.figure([r for s in names for r in rows[s]], out)
             written.append(out)
+    if any(s.startswith("x0016_") and s.endswith("_arms") for s in rows):  # 0016, exploratory
+        from forgetme.reporting import x0016
+
+        out = summary / "x0016_exploratory.md"
+        out.write_text(mvp.keep_notes(out, x0016.report(rows)), encoding="utf-8")
+        written.append(out)
     return written
 
 
