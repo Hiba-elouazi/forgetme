@@ -69,7 +69,7 @@ switch to fallback (e).
 | H7a measured | in review (#31): re-run on the timing laptop under the frozen band (signed verdicts, power on subsets) |
 | H7b measured | in review: E2/E5 half descriptive, next to a step-counter baseline (#30, decision 0017, Hiba to sign); E4 half specified in 0017, to run on the cached E4 checkpoints (#35) |
 | Final figures | open |
-| Every failed run documented | open; known so far: SCRUB's divergence in 12 of 12 runs at 5% and 10% (issue #24, decision 0015), and the interrupted E1 run, resumed from the cache (#18). A failed-runs list belongs in the report's limitations before G4 |
+| Every failed run documented | **met once #44 merges**: `docs/runs-log.md` lists every failed (SCRUB 12/12 at 5-10%, #24, 0015), interrupted (E1, #18) and superseded run, with where its rows are |
 
 Exploratory, outside the verdict: NegGrad+ with a 4x cap at 5% and 10% (0016, decided in
 #32; run on the timing laptop on 1 Nov, results in review).
