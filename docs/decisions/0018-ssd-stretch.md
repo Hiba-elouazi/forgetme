@@ -56,7 +56,35 @@ sequential-deletion trigger, CIFAR-10) are not decided here.
    similar, so few weights should be selected and SSD may stay close to the original;
    that would be reported as a result, with the same weight as any other.
 
-## Compute
+## Dev result (1 Nov)
+
+Run on 1 Nov at 4368a91, where the grid above was already committed, on the cloud
+container's cached dev models (the same models as `results/summary/dev_tuning.csv`:
+original W1 0.2355, floor 0.0247), **before Nourhane's signature**; if the grid changes
+when she reviews it, it is re-run. 18 settings, 50,500 passes each (5.10% of a retrain,
+as predicted). Forget-set W1 of log(1 + loss) to the dev oracle (original 0.0932, noise
+floor 0.0066) and retained-probe accuracy (original 0.9964; the constraint keeps 0.9864
+and above):
+
+| alpha \ lam | 0.1 | 0.5 | 1 |
+| --- | --- | --- | --- |
+| 1 | 0.2631 (probe 0.798) | 0.0941 (0.907) | 0.0495 (0.973) |
+| 2 | 0.0426 (0.968) | 0.0520 (0.979) | **0.0633 (0.987)** |
+| 5 | 0.0846 (0.996) | 0.0852 (0.996) | 0.0860 (0.996) |
+| 10 | 0.0912 (0.996) | 0.0913 (0.996) | 0.0914 (0.996) |
+| 20 | 0.0928 (0.996) | 0.0928 (0.996) | 0.0928 (0.996) |
+| 50 | 0.0932 (0.996) | 0.0932 (0.996) | 0.0932 (0.996) |
+
+- **Selected by point 2: alpha 2, lam 1** (`configs/stretch/e2ssd_*.yaml`). It closes
+  35% of the original's distance to the oracle above the floor (0.0932 to 0.0633,
+  floor 0.0066), at forget accuracy 0.974 (oracle 0.938).
+- **The utility constraint binds:** the three settings closer to the oracle (0.0426,
+  0.0495, 0.0520) lose 1.7-3.2 points of probe accuracy, and the selected one is
+  0.0006 inside the limit, so it may not stay within 1 point on other conditions.
+- **The authors' setting (10, 1) barely moves the model** (0.0914 against 0.0932), as
+  point 6 expected for random examples; from alpha 5 up, lam hardly matters.
+
+## Compute (planned before the dev run)
 
 No training. Dev tuning: 18 settings of about one epoch's forward-backward passes each,
 about 20-30 min where the dev models are cached. E2: 18 runs x 3 timed repeats, about
