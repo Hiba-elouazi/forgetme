@@ -10,6 +10,8 @@ with one command. Rebuilt from the store, with no model and no training:
 * E2 main grid (RQ1-RQ3, RQ5, RQ6), once E2 has run: results/summary/e2_grid.md, with
   E1 as the random 1% cell;
 * E3 across forget-set sizes (RQ5, H3; decision 0014): results/summary/e3_sizes.md;
+* E4 (N7), once its per-example rows are in the store: results/summary/e4_intervals.md,
+  every ensemble minus the retrain-vs-retrain reference with paired intervals;
 * E5 per condition: results/summary/<source without _arms>.md;
 * E5 pooled: e5_both_1pct.md (random and atypical 1%); once E2 has run, e2_arms.md (the
   five E2 cells), e5_all_conditions.md (the pre-registered verdict over all six
@@ -27,6 +29,8 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
+
+import pandas as pd
 
 from forgetme.reporting import e2 as e2_grid
 from forgetme.reporting import e3, e5, e5_figure, mvp, store
@@ -76,6 +80,14 @@ def build(results: str | Path) -> list[Path]:
     if any(s != "e1_mvp" for s in grid):  # E2 has run: the grid with E1 as its sixth cell
         out = summary / "e2_grid.md"
         out.write_text(mvp.keep_notes(out, e2_grid.report(grid)), encoding="utf-8")
+        written.append(out)
+
+    if rows.get("e4_ensembles_examples"):  # E4 per-example rows (#25): paired intervals
+        from forgetme.evaluation.ensemble import intervals_report
+
+        out = summary / "e4_intervals.md"
+        out.write_text(mvp.keep_notes(out, intervals_report(
+            pd.DataFrame(rows["e4_ensembles_examples"]))), encoding="utf-8")
         written.append(out)
 
     e3_sources = {s: mvp.dedupe(r) for s, r in rows.items()

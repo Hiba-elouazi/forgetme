@@ -1,0 +1,20 @@
+# Decision 0016 (exploratory, post hoc; the 7.5 verdict of #28 does not change): NegGrad+ on
+# the unseen E2 cell random 5%, run to 4x its transferred budget instead of 2x, to see
+# where MRS stops when the cap no longer binds. Same models, forget sets, settings, band and
+# drift guard as configs/e2/random_05.yaml on the timing laptop (#28), so the first 600 steps
+# repeat that run exactly (no learning-rate schedule). Run on the timing laptop:
+#   python -m forgetme.stopping configs/exploratory/0016_neggrad_cap4_random_05.yaml --delta-m 0.05145
+experiment: x0016_random_05
+dataset: fashion_mnist
+data_root: data
+splits: splits/v1.json
+model: {arch: cnn_small, epochs: 20, lr: 0.05, batch_size: 128, weight_decay: 5.0e-4}
+forget: {type: random, fraction: 0.05}
+primary_metric: w1_log1p   # as in E2 (decision 0010)
+methods:
+  - {name: neggrad_plus, lr: 0.01, beta: 0.95, dev_budget: 300, steps: 1200}   # cap 4x
+monitor: {type: mrs, match: [class, difficulty], check_every: 50, patience: 2}
+seeds: [0, 1, 2]
+threads: 4
+results_dir: results
+artifacts_dir: artifacts

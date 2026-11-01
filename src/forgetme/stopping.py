@@ -236,13 +236,15 @@ def _strata(raw, splits, scores, forget_ids: np.ndarray) -> dict[bool, tuple]:
                    make_strata(y_m, scores.lookup(splits.h_cal)))}
 
 
-def calibrate(cfg: ExperimentConfig, raw, splits, ds, cache: ModelCache) -> dict[str, Band]:
+def calibrate(cfg: ExperimentConfig, raw, splits, ds, cache: ModelCache,
+              delta_m: float | None = None) -> dict[str, Band]:
     """Band and drift guard of every variant on the dev condition (seed 0's original).
 
     g_dev_oracle (rule 2): the gap the retrained dev model shows. delta_M (rule 5,
     decision 0009): the largest reference drift that legitimate unlearning shows on the
     dev condition, i.e. over every method's dev run up to the checkpoint closest to the
     retrained dev model (smallest W1). Dev data only; the oracle is allowed there (6.4).
+    A given `delta_m` is used as is and the dev runs are skipped (decision 0016).
     """
     dev = replace(cfg, forget=replace(cfg.forget, type="dev"))
     f_ids = make_forget_ids(dev, raw, splits, 0)
@@ -255,8 +257,8 @@ def calibrate(cfg: ExperimentConfig, raw, splits, ds, cache: ModelCache) -> dict
                             _trainer(cfg, retain, Retrain(cfg.model).seed_for(0)))[0]
     fl, _ = _scores(oracle, forget)
     rl, _ = _scores(oracle, reference)
-    delta_m = 0.0
-    for method, _ in e5_methods(cfg):
+    fixed, delta_m = delta_m is not None, delta_m or 0.0
+    for method, _ in [] if fixed else e5_methods(cfg):
         traj = trajectory(dev, splits, cache, method, 0, f_ids, original, forget, retain,
                           reference, probe)[0]
         best = oracle_select([wasserstein1(traj.forget_loss[i], fl)
@@ -334,7 +336,10 @@ def e5_methods(cfg: ExperimentConfig) -> list[tuple[MethodConfig, int]]:
     return out
 
 
-def run(cfg: ExperimentConfig) -> Path:
+def run(cfg: ExperimentConfig, delta_m: float | None = None) -> Path:
+    """E5 arms for `cfg`. `delta_m` fixes the drift guard instead of recalibrating it on
+    the dev condition: an exploratory run reuses the value its confirmatory run used (0016).
+    """
     if cfg.primary_metric not in PRIMARY:  # checked before any model is loaded
         raise ValueError(f"primary_metric must be one of {sorted(PRIMARY)}")
     raw, splits = load_data(cfg)
@@ -344,8 +349,10 @@ def run(cfg: ExperimentConfig) -> Path:
     def ds(ids):
         return to_dataset(raw.x_train, raw.y_train, ids, mean, std)
 
-    bands = calibrate(cfg, raw, splits, ds, cache) if cfg.dataset == "fashion_mnist" else {
-        name: Band(0.0, float("inf")) for name, _, _ in VARIANTS}
+    bands = calibrate(cfg, raw, splits, ds, cache, delta_m) \
+        if cfg.dataset == "fashion_mnist" else {
+            name: Band(0.0, float("inf") if delta_m is None else delta_m)
+            for name, _, _ in VARIANTS}
     log("bands " + json.dumps({k: round(v.g_dev_oracle, 4) for k, v in bands.items()})
         + f" delta_M {next(iter(bands.values())).delta_m:.4f}")
     patience = cfg.monitor.patience if cfg.monitor else 2
@@ -405,9 +412,12 @@ def main(argv: list[str] | None = None) -> None:
 
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("config")
+    p.add_argument("--delta-m", type=float, default=None,
+                   help="fix the drift guard (e.g. the confirmatory run's) instead of "
+                        "recalibrating it on the dev condition (decision 0016)")
     args = p.parse_args(argv)
     sys.stdout.reconfigure(line_buffering=True)
-    print(f"arms -> {run(load_config(args.config))}")
+    print(f"arms -> {run(load_config(args.config), args.delta_m)}")
 
 
 if __name__ == "__main__":

@@ -129,3 +129,42 @@ def test_arms_on_a_diverged_trajectory_finish_and_stop_on_the_utility_guard():
     for name, _, _ in VARIANTS:
         assert chosen[name]["reason"] == "guard: utility" and chosen[name]["step"] == 50
     json.dumps(chosen, default=float)  # rows are still written
+
+
+def test_a_fixed_drift_guard_is_used_as_given_and_recorded(tmp_path):
+    """Decision 0016: an exploratory run reuses E2's delta_M instead of recalibrating it
+    from a different set of dev runs; every curves row records the value used."""
+    cfg = _cfg(tmp_path)
+    path = run(cfg, delta_m=0.05145)
+    curves = path.with_name(f"{cfg.experiment}_curves.jsonl")
+    rows = [json.loads(x) for x in curves.read_text(encoding="utf-8").splitlines() if x]
+    assert rows and all(r[v[0]]["delta_m"] == 0.05145 for r in rows for v in VARIANTS)
+
+
+def test_a_longer_cap_repeats_the_shorter_run_exactly_then_continues(tmp_path):
+    """Decision 0016: no learning-rate schedule, so a run to 4x the budget passes through
+    the same checkpoints as the confirmatory run to 2x (bit-identical) before going on."""
+    import torch
+
+    def cfg(cap):
+        raw = {**_cfg(tmp_path).__dict__}
+        return from_dict({
+            "experiment": f"cap{cap}", "dataset": "synthetic",
+            "synthetic": {"n_train": 600, "n_test": 200, "seed": 3}, "splits": None,
+            "model": {"epochs": 2, "batch_size": 64},
+            "forget": {"type": "random", "fraction": 0.05},
+            "methods": [{"name": "neggrad_plus", "lr": 0.01, "beta": 0.8, "steps": cap,
+                         "dev_budget": 6, "batch_size": 64}],
+            "monitor": {"type": "mrs", "check_every": 2, "patience": 2},
+            "seeds": [0], "threads": 1, "results_dir": raw["results_dir"],
+            "artifacts_dir": raw["artifacts_dir"]})
+
+    run(cfg(12))
+    run(cfg(24))
+    runs = sorted((sorted(d.glob("check_*.pt")) for d in
+                   (tmp_path / "artifacts" / "checkpoints").glob("trajectory-*")), key=len)
+    short, longer = runs
+    assert (len(short), len(longer)) == (6, 12)
+    for a, b in zip(short, longer[:len(short)], strict=True):
+        sa, sb = (torch.load(p, weights_only=False)["state_dict"] for p in (a, b))
+        assert all(torch.equal(sa[k], sb[k]) for k in sa)
