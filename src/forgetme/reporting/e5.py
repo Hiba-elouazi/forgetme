@@ -74,6 +74,10 @@ def criterion(rows: list[dict], arm: str, key: str = "primary") -> tuple[bool, l
                       for s in seeds)
         ok = not diverged and bool(np.isfinite(closed)) and closed >= 0.5 and cost_ok
         passed += ok
+        if not finite:  # nothing to average: say so instead of printing nan
+            lines.append(f"- {method}: all {len(seeds)} runs diverged (decision 0015) "
+                         "-> does not meet")
+            continue
         runs = f"{len(seeds)} runs" + (f"; {len(diverged)} of {len(seeds)} runs diverged, "
                                        "means over the others" if diverged else "")
         lines.append(f"- {method}: {label} fixed {d['fixed']:.3f}, oracle {d['oracle']:.3f}, "
