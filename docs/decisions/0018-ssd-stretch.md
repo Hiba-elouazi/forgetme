@@ -1,7 +1,7 @@
 # 0018: SSD as the stretch method, after G3 was met early
 
 Status: **proposed** (31 Oct) by Hiba, prepared with Claude Code. Signed: Hiba ☐
-Nourhane ☐. Written **after** the core results had been seen (E1, E2, E4, E5 for
+Nourhane ☑ (1 Nov, review of #41). Written **after** the core results had been seen (E1, E2, E4, E5 for
 fine-tuning, NegGrad+ and SCRUB) and **before** any SSD run on Fashion-MNIST. Adding SSD
 follows a clause written before the study (proposal section 5, "Why not more": "Add SSD
 only if gate G3 in week 6 is met early"); its settings are fixed here, before its first
