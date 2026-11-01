@@ -238,9 +238,16 @@ def test_build_rebuilds_the_e4_population_and_h7b_summaries_from_the_store(tmp_p
 
     results = tmp_path / "results"
     results.mkdir()
-    pop = [{"forget_set": "random", "ensemble": e, "model": i, "auc_loss": 0.5 + 0.01 * i,
-            "auc_conf": 0.5, "auc_entropy": 0.5}
-           for e in ("original", "retrained", "neggrad_plus") for i in range(4)]
+    rng = np.random.default_rng(0)
+    shift = {"original": 1.0, "retrained": 0.0, "neggrad_plus": 0.5}
+    pop = []
+    for e in ("original", "retrained", "neggrad_plus"):
+        for i in range(4):
+            f, nv = rng.normal(shift[e], 1, 50), rng.normal(0, 1, 50)
+            pop.append({"forget_set": "random", "ensemble": e, "model": i,
+                        "auc_loss": float(np.mean(f[:, None] > nv[None, :])),
+                        "auc_conf": 0.5, "auc_entropy": 0.5,
+                        "loss_forget": f.tolist(), "loss_never": nv.tolist()})
     h7 = [{"forget_set": "random", "method": m, "step": s, "G": g, "klom": k, "n_models": 4}
           for m, s, g, k in (("original", 0, 0.1, 1.0), ("neggrad_plus", 50, 0.05, 0.5),
                              ("neggrad_plus", 100, 0.02, 0.3))]
@@ -252,7 +259,9 @@ def test_build_rebuilds_the_e4_population_and_h7b_summaries_from_the_store(tmp_p
     pop_md = results / "summary" / "e4_ensembles_population.md"
     h7_md = results / "summary" / "e4_ensembles_h7b.md"
     assert pop_md in written and h7_md in written
-    assert "minus retrained" in pop_md.read_text(encoding="utf-8")
+    pop_text = pop_md.read_text(encoding="utf-8")
+    assert "minus retrained" in pop_text and "Floor (retrained half vs half" in pop_text
+    assert "Share of the original's gap left" in pop_text
     assert "| random | neggrad_plus | 3 | +1.00 | +1.00 |" in h7_md.read_text(encoding="utf-8")
 
 
@@ -274,3 +283,41 @@ def test_store_collects_only_the_named_sources(tmp_path):
     assert store.read(results, "e4_x_h7b") == [{"b": 1}]
     with pytest.raises(FileNotFoundError, match="missing_source"):
         store.collect(results, only=["missing_source"])
+
+
+def test_population_report_resamples_examples_with_the_same_draw_for_every_model():
+    from forgetme.reporting.e4 import _auc_matrix, _boot_aucs, _counts
+
+    rng = np.random.default_rng(1)
+    rows = [{"loss_forget": rng.normal(0.3, 1, 40).tolist(),
+             "loss_never": rng.normal(0, 1, 30).tolist()} for _ in range(3)]
+    wf, wn = _counts(np.random.default_rng(2), 50, 40), _counts(np.random.default_rng(3), 50, 30)
+    boot = _boot_aucs(rows, wf, wn)
+    exact = np.mean([_auc_matrix(np.array(r["loss_forget"]), np.array(r["loss_never"])).mean()
+                     for r in rows])
+    assert boot[0] == pytest.approx(exact)  # draw 0 is the data itself
+    assert wf[1:].sum(1).tolist() == [40.0] * 50 and boot[1:].std() > 0
+
+
+def test_h7b_coefficients_say_diverged_for_non_finite_points():
+    from forgetme.reporting.e4 import rho
+
+    assert rho([1, 2, 3], [3, 2, float("nan")]) == "diverged"
+    assert rho([1, 2], [2, 1]) == "–"
+    assert rho([1, 2, 3], [1, 2, 3]) == "+1.00"
+
+
+def test_h7b_refuses_a_last_checkpoint_that_is_not_the_cached_model(tmp_path):
+    import torch
+
+    from forgetme.e4 import h7b, run
+
+    cfg, e4 = _small_e4(tmp_path, "e4_h7b_swapped")
+    run(cfg, e4)
+    last = sorted((tmp_path / "artifacts" / "checkpoints").rglob("check_*.pt"))[-1]
+    blob = torch.load(last, weights_only=False)
+    key = next(iter(blob["state_dict"]))
+    blob["state_dict"][key] = blob["state_dict"][key] + 1.0
+    torch.save(blob, last)
+    with pytest.raises(SystemExit, match="not the cached final model"):
+        h7b(cfg, e4)

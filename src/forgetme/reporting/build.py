@@ -116,7 +116,7 @@ def build(results: str | Path) -> list[Path]:
             written.append(out)
     for source in sorted(rows):  # E4 on the cached models (#35): population attacks, H7b
         if source.startswith("e4_") and source.endswith(("_population", "_h7b")):
-            from forgetme.e4 import h7b_report, population_report
+            from forgetme.reporting.e4 import h7b_report, population_report
 
             out = summary / f"{source}.md"
             text = (population_report(rows[source]) if source.endswith("_population")

@@ -39,7 +39,6 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-import pandas as pd
 import yaml
 
 from forgetme.config import ExperimentConfig, from_dict
@@ -54,6 +53,8 @@ from forgetme.evaluation.utility import logits as model_logits
 from forgetme.models import build_model
 from forgetme.models.cache import ModelCache
 from forgetme.models.train import init_and_train
+from forgetme.reporting.e4 import h7b_report, population_report
+from forgetme.reporting.mvp import keep_notes
 from forgetme.runner import (
     _spec,
     _train_or_load,
@@ -325,46 +326,19 @@ def population(cfg: ExperimentConfig, e4: dict[str, Any], n_boot: int = 2000) ->
                 s_f = attack_scores(model_logits(model, forget), forget.y)
                 s_n = attack_scores(model_logits(model, never), never.y)
                 rows.append({"forget_set": kind, "ensemble": name, "model": i,
-                             **{f"auc_{a}": mia_auc(s_f[a], s_n[a]) for a in ATTACKS}})
+                             **{f"auc_{a}": mia_auc(s_f[a], s_n[a]) for a in ATTACKS},
+                             # per-example scores, so the report can resample examples
+                             "loss_forget": s_f["loss"].tolist(),
+                             "loss_never": s_n["loss"].tolist()})
     out = Path(cfg.results_dir) / f"{cfg.experiment}_population.jsonl"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
 
     path = Path(cfg.results_dir) / "summary" / f"{cfg.experiment}_population.md"
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(population_report(rows, n_boot), encoding="utf-8")
+    path.write_text(keep_notes(path, population_report(rows, n_boot)), encoding="utf-8")
     log(f"population -> {path}")
     return path
-
-
-def population_report(rows: list[dict], n_boot: int = 2000) -> str:
-    """Markdown from the population rows: per ensemble, mean [min, max] loss-attack AUC and
-    the difference from the retrained ensemble, with a 95% bootstrap over models."""
-    t = pd.DataFrame(rows)
-    rng = np.random.default_rng(derive_seed("e4", "population-bootstrap"))
-    n = int(t.groupby(["forget_set", "ensemble"]).size().max())
-    md = [f"# E4: population attacks on the same models ({n} per ensemble)", "",
-          "RQ4 on the same models as the per-example test (`e4_intervals.md`): for every model, "
-          "the loss-attack AUC of the forget set against the same never-seen H_eval sample. "
-          "Mean [min, max] over the ensemble's models, and the difference from the retrained "
-          "ensemble's mean with a 95% bootstrap over models (resampled independently: the "
-          "ensembles are trained from different seeds). The retrained ensemble's AUC, not "
-          "0.5, is the target. Confidence and entropy attacks are in the rows.", ""]
-    for kind, tk in t.groupby("forget_set", sort=False):
-        r_auc = tk[tk.ensemble == "retrained"].auc_loss.to_numpy()
-        md += [f"## {kind} forget set", "",
-               "| Ensemble | Loss-attack AUC, mean [min, max] | Mean minus retrained [95%] |",
-               "| --- | --- | --- |"]
-        for name, te in tk.groupby("ensemble", sort=False):
-            a = te.auc_loss.to_numpy()
-            boot = [rng.choice(a, len(a)).mean() - rng.choice(r_auc, len(r_auc)).mean()
-                    for _ in range(n_boot)]
-            lo, hi = np.percentile(boot, [2.5, 97.5])
-            diff = (f"{a.mean() - r_auc.mean():+.3f} [{lo:+.3f}, {hi:+.3f}]"
-                    if name != "retrained" else "–")
-            md.append(f"| {name} | {a.mean():.3f} [{a.min():.3f}, {a.max():.3f}] | {diff} |")
-        md.append("")
-    return "\n".join(md)
 
 
 def _check_steps(budget) -> list[int]:
@@ -373,18 +347,12 @@ def _check_steps(budget) -> list[int]:
     return [t for t in range(1, budget.max_steps + 1) if t % k == 0 or t == budget.max_steps]
 
 
-def _spearman(x, y) -> float:
-    """Spearman's rank correlation (average ranks for ties); NaN if undefined."""
-    rx = pd.Series(np.asarray(x, dtype=float)).rank().to_numpy()
-    ry = pd.Series(np.asarray(y, dtype=float)).rank().to_numpy()
-    if len(rx) < 3 or rx.std() == 0 or ry.std() == 0:
-        return float("nan")
-    return float(np.corrcoef(rx, ry)[0, 1])
+def _same_weights(a, b) -> bool:
+    """True if two models hold identical tensors (the last checkpoint vs the cached model)."""
+    import torch
 
-
-def _rho(x, y) -> str:
-    r = _spearman(x, y)
-    return "–" if np.isnan(r) else f"{r:+.2f}"
+    sa, sb = a.state_dict(), b.state_dict()
+    return sa.keys() == sb.keys() and all(torch.equal(sa[k], sb[k]) for k in sa)
 
 
 def h7b(cfg: ExperimentConfig, e4: dict[str, Any]) -> Path:
@@ -425,7 +393,7 @@ def h7b(cfg: ExperimentConfig, e4: dict[str, Any]) -> Path:
             for f, ps in zip(folders, paths, strict=True):
                 if not all(p.exists() for p in ps):
                     c.missing.append(f"checkpoints of {f}")
-            runs[method.name] = (steps, paths)
+            runs[method.name] = (steps, paths, c.unlearned(kind, forget_ids, method))
         plan[kind] = (forget_ids, c.retrained(kind, forget_ids), runs)
     c.stop_if_missing("models or checkpoints")
 
@@ -447,17 +415,26 @@ def h7b(cfg: ExperimentConfig, e4: dict[str, Any]) -> Path:
                     "G": float(np.mean(gaps)), "klom": float(np.median(df.klom)),
                     "n_models": len(models)}
 
+        # the floor: the retrained ensemble's own |g|, and one half against the other
+        ref = split_reference(retrained, {"forget": forget})
+        gaps = [abs(stratified_gap(e5_scores(m, forget)[0], e5_scores(m, reference)[0],
+                                   s_f, s_m, "auc", 0.9, 1, seed=0)[0]) for m in retrained]
+        rows.append({"forget_set": kind, "method": "retrained", "step": None,
+                     "G": float(np.mean(gaps)), "klom": float(np.median(ref.klom)),
+                     "n_models": len(retrained)})
         rows.append(point(originals, "original", 0))
         log(f"h7b   {kind}: step 0, G {rows[-1]['G']:.4f}, KLoM {rows[-1]['klom']:.3f}")
-        for name, (steps, paths) in runs.items():
+        for name, (steps, paths, finals) in runs.items():
             for j, step in enumerate(steps):
                 models = []
-                for ps in paths:
+                for ps, final in zip(paths, finals, strict=True):
                     m = build_model(cfg.model.arch)
                     blob = load_checkpoint(ps[j], m)
                     if int(blob["step"]) != step:
                         raise SystemExit(f"{ps[j]} holds step {blob['step']}, expected {step}: "
                                          "a stale checkpoint from another budget")
+                    if j == len(steps) - 1 and not _same_weights(m, final):
+                        raise SystemExit(f"{ps[j]} is not the cached final model of its run")
                     m.eval()
                     models.append(m)
                 rows.append(point(models, name, step))
@@ -467,37 +444,9 @@ def h7b(cfg: ExperimentConfig, e4: dict[str, Any]) -> Path:
     out.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
     path = Path(cfg.results_dir) / "summary" / f"{cfg.experiment}_h7b.md"
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(h7b_report(rows), encoding="utf-8")
+    path.write_text(keep_notes(path, h7b_report(rows)), encoding="utf-8")
     log(f"h7b -> {path}")
     return path
-
-
-def h7b_report(rows: list[dict]) -> str:
-    """Markdown: every (step, G, KLoM) point, and the Spearman coefficients (0017)."""
-    t = pd.DataFrame(rows)
-    md = ["# H7b, E4 half: does the indicator's |g| track KLoM-lite across checks?", "",
-          "Decision 0017, specified before any E4 checkpoint was scored; descriptive, no "
-          "threshold. G: mean |g| over the models at that check (primary variant, class x "
-          "difficulty, AUC; float64 losses, H_cal reference, as E5). KLoM: median over the "
-          "forget points of KLoM-lite against the retrained ensemble, cross-fitted half vs "
-          "half as in E4. Step 0 is the originals, shared by every method. `clock` is the "
-          "same coefficient for -step. A positive coefficient means that the farther the "
-          "ensemble is from retraining, the larger |g|.", "",
-          "| Forget set | Method | Step | G (mean abs g) | KLoM median |",
-          "| --- | --- | --- | --- | --- |"]
-    md += [f"| {r.forget_set} | {r.method} | {r.step} | {r.G:.4f} | {r.klom:.3f} |"
-           for r in t.itertuples()]
-    md += ["", "| Forget set | Method | Points | Spearman (G, KLoM) | clock (-step, KLoM) |",
-           "| --- | --- | --- | --- | --- |"]
-    for (kind, method), g in t[t.method != "original"].groupby(["forget_set", "method"],
-                                                               sort=False):
-        traj = pd.concat([t[(t.forget_set == kind) & (t.method == "original")], g])
-        md.append(f"| {kind} | {method} | {len(traj)} | {_rho(traj.G, traj.klom)} | "
-                  f"{_rho(-traj.step, traj.klom)} |")
-    md += ["", f"Pooled over all {len(t)} points (step 0 once per forget set): Spearman "
-           f"(G, KLoM) {_rho(t.G, t.klom)}; clock {_rho(-t.step, t.klom)}. Undefined (–) "
-           "with fewer than 3 points or a constant series.", ""]
-    return "\n".join(md)
 
 
 def main(argv: list[str] | None = None) -> None:
