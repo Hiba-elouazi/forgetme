@@ -209,3 +209,36 @@ def test_tuning_scores_one_row_per_ssd_setting(tmp_path):
     assert summary.read_text(encoding="utf-8").count("ssd") <= 1
     run(cfg)  # resumes: nothing new
     assert len((tmp_path / "results" / "dev_ssd.jsonl").read_text().splitlines()) == 2
+
+
+def _cell_rows(method_rows):
+    rows = []
+    for seed in (0, 1):
+        common = {"seed": seed, "params": {}, "mia_tpr1_forget": 0.01,
+                  "w1log_forget_noise_floor": 0.02, "agree_test_noise_floor": 0.95}
+        rows.append({**common, "method": "retrain", "acc_forget": 0.90, "acc_test": 0.92,
+                     "mia_auc_forget": 0.50, "w1log_forget_vs_retrain": 0.0,
+                     "agree_test_vs_retrain": 1.0, "cost_passes": 100.0})
+        rows += [{**common, "method": m, "acc_forget": 0.95, "acc_test": 0.91,
+                  "mia_auc_forget": 0.52, "w1log_forget_vs_retrain": w1log,
+                  "agree_test_vs_retrain": 0.94, "cost_passes": 5.0}
+                 for m, w1log in method_rows]
+    return rows
+
+
+def test_e2_grid_takes_ssd_rows_from_their_own_source():
+    """Decision 0018: SSD runs as e2ssd_<type>_<pct> against the same cached retrains;
+    the grid shows its row next to the core methods, and no SSD row while none has run."""
+    from forgetme.reporting.e2 import cell_of, report
+
+    assert cell_of("e2ssd_random_01") == ("random", 1)
+    assert cell_of("e2ssd_atypical_05_arms") is None
+    core = _cell_rows([("original", 0.10), ("finetune", 0.06)])
+    without = report({"e2_random_05": core, "e2_atypical_05": core})
+    assert "SSD" not in without
+    with_ssd = report({"e2_random_05": core, "e2_atypical_05": core,
+                       "e2ssd_random_05": _cell_rows([("ssd", 0.08), ("original", 9.9)])})
+    assert with_ssd.splitlines()[:6] == without.splitlines()[:6]
+    assert "| SSD (stretch, 0018) | 4.0 [4.0, 4.0] | – |" in with_ssd
+    assert "| Original | 5.0 [5.0, 5.0] | 5.0 [5.0, 5.0] |" in with_ssd  # core rows only
+    assert with_ssd.count("| SSD (stretch, 0018) |") == 2  # grid table + random 5% table
