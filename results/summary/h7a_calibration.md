@@ -112,47 +112,49 @@ Random subsets of each forget set (10 per size, seed and model), scored on the s
 
 Nourhane, prepared with Claude Code. Six conditions (E1 and the five E2 cells) x three seeds
 of the timing laptop's cached models: 36 retrained draws and 18 originals per variant.
-Nothing was trained. The rule is the frozen one: float64 losses, and the band of each
-method run read from the condition's E5 curves (0008). This replaces the 30 Oct run,
-which used float32 losses, each scored model's own tau, and |g| for rejection (Hiba,
-review of #31).
+Nothing was trained. The rule is the frozen one: float64 losses, and the band of each method
+run read from the condition's E5 curves (0008). This replaces the 30 Oct run, which used
+float32 losses, each scored model's own tau, and |g| for rejection (Hiba, review of #31).
 
-**A fix made after seeing a table, disclosed.** The first table of this re-run (commit
-8416354) also used the bands of the 12 diverged SCRUB runs at 5% and 10%. Their tau
-comes from a model with NaN weights (about 1e-16), so their epsilon was the dev term
-alone, 0.0109. Because a draw counted as accepted only inside every run's band, that
-table gave the primary variant 28 of 36. A band computed on a broken model is not a band,
-so they are now left out (`h7a.bands`, tested); the stored rows are unchanged and the
+**A fix made after seeing a table, disclosed (decision 0019, proposed).** The first table of
+this re-run (commit 8416354) also used the bands of the 12 diverged SCRUB runs at 5% and
+10%. Their tau comes from a model with NaN weights (about 1e-16), so their epsilon was the
+dev term alone, 0.0109. Because a draw counted as accepted only inside every run's band,
+that table gave the primary variant 28 of 36. A band computed on a broken model is not a
+band, so they are now left out (`h7a.bands`, tested); the stored rows are unchanged and the
 report reads the bands again from the curves. With them left out, no verdict depends on
-which method's band is used (no "mixed" case).
+which method's band is used (no "mixed" case). 0019 reports both versions: with the diverged
+bands included, the primary variant accepts 28 of 36 (78%) and H7a is not met.
 
-1. **The primary variant (class x difficulty, AUC) accepts 34 of 36 retrained draws and
-   puts 18 of 18 originals on the member side** (g > epsilon). 94% meets H7a's 90% as a
-   point estimate, but its 95% Clopper-Pearson interval (81-99%) includes values below
-   90%, and the two draws of a seed share its forget set. **H7a is met as a point
-   estimate, not with confidence.** The two draws not accepted sit just outside the band,
-   on opposite sides: atypical 1% seed 0's noise-floor retrain at -1.04 band widths, and
-   random 10% seed 0's oracle at +1.10.
+1. **The primary variant (class x difficulty, AUC) accepts 34 of 36 retrained draws and puts
+   18 of 18 originals on the member side** (g > epsilon). 94% meets H7a's 90% as a point
+   estimate, but its 95% Clopper-Pearson interval (81-99%) includes values below 90%, and
+   the two draws of a seed share its forget set. **H7a is met as a point estimate, not with
+   confidence.** The two draws not accepted sit just outside the band, on opposite sides:
+   atypical 1% seed 0's noise-floor retrain at -1.04 band widths, and random 10% seed 0's
+   oracle at +1.10.
 2. **Class-only matching is miscalibrated on atypical sets, in a specific direction.** It
    accepts none of the 18 atypical retrains, which sit at about -25 band widths, and it
    reads every atypical original as overshoot (9 of 9), never as a member. Never-seen
-   references matched on class only are much easier than atypical forget examples, so
-   even a model that never saw them looks "too unfamiliar". On random sets class-only
-   matching is calibrated (18 of 18 with the AUC, 17 of 18 with the tail) and rejects 8 of
-   9 originals with the AUC. This is H7d from the calibration side.
+   references matched on class only are much easier than atypical forget examples, so even a
+   model that never saw them looks "too unfamiliar". On random sets class-only matching is
+   calibrated (18 of 18 with the AUC, 17 of 18 with the tail) and rejects 8 of 9 originals
+   with the AUC. This is H7d from the calibration side.
 3. **Power falls with the size of the request, on random sets only.** At full size (500 to
-   5,000 examples) the primary variant rejects every original. On random subsets of the
-   same forget sets it rejects 17-30% of originals at 50 examples, 37-57% at 100 and
-   73-93% at 250, depending on the condition; on atypical sets, 97-100% at every size.
-   Retrained draws stay accepted at 90-98%. This agrees with the dev study (0007: below 50%
-   under about 100 examples) and with Yang & Yeung's bound on rank tests: a small random
-   deletion request cannot be told apart from retraining at a useful rate without an
-   oracle. The subset band uses the scored model's own tau, since E5 has no run at those
-   sizes (a declared approximation).
-4. **The tail statistic with difficulty matching** accepts 35 of 36 retrains and rejects
-   17 of 18 originals (one E1 original inside the band). At subset sizes it has less power
-   than the AUC (pooled 27%, 53% and 63% at 50, 100 and 250, against 60%, 74% and 91%).
+   5,000 examples) the primary variant rejects every original. On random subsets of the same
+   forget sets it rejects 17-30% of originals at 50 examples, 37-57% at 100 and 73-93% at
+   250, depending on the condition; on atypical sets, 97-100% at every size. Retrained draws
+   stay accepted at 90-98%. This agrees with the dev study (0007: below 50% under about 100
+   examples): a small random deletion request is rarely told apart from retraining. Yang &
+   Yeung (2026) give a related but different limit, a combinatorial one for exact rank tests
+   with Holm correction; ours is statistical power. The subset band uses the scored model's
+   own tau, since E5 has no run at those sizes (a declared approximation).
+4. **The tail statistic with difficulty matching** accepts 35 of 36 retrains and rejects 17
+   of 18 originals (one E1 original inside the band). At subset sizes it has less power than
+   the AUC (pooled 27%, 53% and 63% at 50, 100 and 250, against 60%, 74% and 91%).
 
-The band for E1 comes from E5 at random 1%, which ran in the cloud: the same forget sets
-and strata, and a band set by tau, which for the AUC depends on stratum sizes, not on the
-model. H7b (validity) is in `h7b_validity.md`; it is descriptive (0017).
+The band for E1 comes from E5 at random 1%, which ran in the cloud: the same forget sets and
+strata, but the dev model's g and the tau in that band come from cloud models, while E1's
+scores come from the timing laptop's models. For the AUC, tau depends almost only on stratum
+sizes, so this mix of machines is very likely harmless (0019, point 4). H7b (validity) is in
+`h7b_validity.md`; it is descriptive (0017).

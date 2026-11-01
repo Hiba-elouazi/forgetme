@@ -156,7 +156,8 @@ seeds. Paired comparisons: every method starts from the same original and forget
 
 - **H7a, calibration.** The indicator accepts the retrained model in at least 90% of
   draws and rejects the original model; report rejection power as a function of
-  forget-set size.
+  forget-set size. How a condition's method-run bands combine, and what a diverged run's
+  band is, are set in 0019 (post hoc).
 - **H7b, validity.** Across checkpoints, |g_t| rank-correlates with oracle distance:
   loss-distribution distance to the retrained model in E2, KLoM-lite in E4.
 - **H7c, usefulness.** MRS with difficulty matching ends closer to retraining than the
