@@ -152,6 +152,11 @@ def e4_intervals(table, out: Path) -> Path | None:
     return _save(fig, out)
 
 
+def _kind(experiment: str) -> str:
+    """random or atypical; E1 (`e1_mvp`) is the random 1% condition."""
+    return "random" if experiment == "e1_mvp" or "random" in experiment else "atypical"
+
+
 def h7a_power(rows: list[dict], power: list[dict], out: Path,
               variant: str = "mrs_classdiff_auc") -> Path | None:
     """Rejection of originals and acceptance of retrains by size, random vs atypical sets.
@@ -173,11 +178,10 @@ def h7a_power(rows: list[dict], power: list[dict], out: Path,
             return 100.0 * np.mean([r["verdict"] == what for r in sel]) if sel else np.nan
 
         rej = [share([r for r in p if r["n"] == n and r["role"] == "original"
-                      and kind in r["experiment"]], "rejected") for n in sizes]
+                      and _kind(r["experiment"]) == kind], "rejected") for n in sizes]
         acc = [share([r for r in p if r["n"] == n and r["role"] != "original"
-                      and kind in r["experiment"]], "accepted") for n in sizes]
-        k_full = [r for r in full if kind in r["experiment"] or
-                  (kind == "random" and r["experiment"] == "e1_mvp")]
+                      and _kind(r["experiment"]) == kind], "accepted") for n in sizes]
+        k_full = [r for r in full if _kind(r["experiment"]) == kind]
         rej.append(share([r for r in k_full if r["role"] == "original"], "rejected"))
         acc.append(share([r for r in k_full if r["role"] != "original"], "accepted"))
         for ax, ys in ((axes[0], rej), (axes[1], acc)):

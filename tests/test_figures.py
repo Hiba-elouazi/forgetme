@@ -39,3 +39,9 @@ def test_h7a_power_and_x0016(tmp_path):
                                       "w1_log1p": 0.05}]}
     assert figures.x0016(rows, tmp_path / "x.png").exists()
     assert figures.x0016({}, tmp_path / "none.png") is None
+
+
+def test_e1_counts_as_a_random_condition():
+    assert figures._kind("e1_mvp") == "random"
+    assert figures._kind("e2_random_05") == "random"
+    assert figures._kind("e2_atypical_01") == "atypical"
