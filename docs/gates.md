@@ -8,8 +8,8 @@ in short, the evidence, and what is still open. Updated as gates are reached.
 | G0 Compute calibrated | 1 (1 Nov) | **met** |
 | G1 Memorization signal | 2 (8 Nov) | **met as restated (0005); failed as written, disclosed** |
 | G2 MVP | 4 (22 Nov) | **met** (29 Oct): all 5 criteria, the protocol frozen with #16 |
-| G3 Main grid | 6 (6 Dec) | **met** (31 Oct): all 3 criteria, E2 merged with #28 |
-| G4 Results frozen | 8 (20 Dec) | not yet due; E5 complete, H7a and H7b in review (#30, #31, #35) |
+| G3 Main grid | 6 (6 Dec) | **met** (30 Oct, recorded 31 Oct): all 3 criteria, E2 merged with #28 |
+| G4 Results frozen | 8 (20 Dec) | not yet due; E5 complete, H7a and H7b in review (#30, #31, #35), 0016 run (results in review) |
 | M5 Delivered | 10 (3 Jan) | not yet due; one item already met |
 
 ## G0: compute calibrated (met)
@@ -34,10 +34,10 @@ in short, the evidence, and what is still open. Updated as gates are reached.
 
 | Criterion | Status | Evidence |
 | --- | --- | --- |
-| The MVP regenerates from one command | **met** | `python -m forgetme.reporting.build` from the tracked `results/results.parquet` (#13); a fresh clone reproduced every summary and figure byte for byte |
+| The MVP regenerates from one command | **met** | `python -m forgetme.reporting.build` from the tracked `results/results.parquet` (#13); a fresh clone reproduced every summary byte for byte; figures byte for byte on the same machine only (fonts) |
 | Newton check passes | **met** | 93.9-97.9% of the distance closed and a 22-34x gradient drop at random 1%, against 0004's 90% and 10x, on every seed |
 | Protocol frozen | **met** | frozen 29 Oct (#16): both signed, Nourhane re-confirmed after decision 0014 |
-| Novelty re-check done | **met** | #8's text (Nourhane), merged via #16; repeated 29 Oct (`docs/literature/novelty-check.md`): MRS still novel, claim narrowed (PURGE, MASC and MU-Mis are retrain-free stopping rules tied to their own methods). Open for Hiba before 22 Nov: the Google Scholar "cited by" lists, which could not be fetched automatically |
+| Novelty re-check done | **met** | #8's text (Nourhane), merged via #16; repeated 29 Oct (`docs/literature/novelty-check.md`): MRS still novel, claim narrowed (PURGE, MASC and MU-Mis are retrain-free stopping rules tied to their own methods). The "cited by" screen and the full-text reading followed on 29 Oct (same file) |
 | Both of you reviewed the MVP against the protocol | **met** | Nourhane's reading of the timing-laptop E1 (#18) and Hiba's approving review of #18 (29 Oct) |
 
 If G2 failed: cut all stretch goals and keep the core. Nothing points that way: the MVP
@@ -57,20 +57,26 @@ and the full E4 ran.
 
 ## G4: results frozen (week 8)
 
-E5 complete (two 1% conditions done; the five E2 cells follow E2); H7a and H7b measured
-(Nourhane, from the `*_curves.jsonl` files and the indicator study); final figures; every
-failed run documented. If it fails: report MRS as a negative result (the pre-registered
-criterion is not met at 1% so far), or switch to fallback (e).
+E5 complete (all six conditions done: 1% on 27 Oct, the five E2 cells with #28); H7a and
+H7b measured (Nourhane, from the `*_curves.jsonl` files and the indicator study); final
+figures; every failed run documented. If it fails: report MRS as a negative result (the
+pre-registered criterion is NOT MET on all six conditions and on the four unseen ones), or
+switch to fallback (e).
 
 | Criterion | Status (31 Oct) |
 | --- | --- |
-| E5 complete | **met** (#28): E5 at 1% and the arms of the five E2 cells. Criterion 7.5 is **NOT MET** on all six conditions and on the four unseen ones, reported as the pre-registered negative result |
+| E5 complete | **met** (1%: 27 Oct; E2 cells: #28). Criterion 7.5 is **NOT MET** on all six conditions and on the four unseen ones, reported as the pre-registered negative result |
 | H7a measured | in review (#31): re-run on the timing laptop under the frozen band (signed verdicts, power on subsets) |
 | H7b measured | in review: E2/E5 half descriptive, next to a step-counter baseline (#30, decision 0017, Hiba to sign); E4 half specified in 0017, to run on the cached E4 checkpoints (#35) |
 | Final figures | open |
-| Every failed run documented | **met** so far: SCRUB's divergence at 5% and 10% (#24, 0015), the stopped E1 run resumed from cache (#18) |
+| Every failed run documented | open; known so far: SCRUB's divergence in 12 of 12 runs at 5% and 10% (issue #24, decision 0015), and the interrupted E1 run, resumed from the cache (#18). A failed-runs list belongs in the report's limitations before G4 |
 
-Exploratory, outside the verdict: NegGrad+ with a 4x cap at 5% and 10% (0016, #32).
+Exploratory, outside the verdict: NegGrad+ with a 4x cap at 5% and 10% (0016, decided in
+#32; run on the timing laptop on 1 Nov, results in review).
+
+**Stretch after G3 met early.** The proposal (section 5) allows SSD "only if gate G3 in week
+6 is met early". G3 was met in week 1, so SSD is proposed as the stretch method (decision
+0018, #41; Nourhane signed 1 Nov), outside E5, MRS and criterion 7.5.
 
 ## M5: delivered (week 10)
 
