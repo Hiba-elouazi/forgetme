@@ -29,8 +29,8 @@ MRS stop reasons: budget x6, overshoot x6
 | oracle | 0.084 [0.051, 0.124] | 0.226 [0.110, 0.288] | 0.757 [0.738, 0.782] | 0.986 [0.978, 0.992] | 6.9% [6.5%, 7.8%] | 267 [250, 300] | 100% [100%, 100%] |
 | oracle_w1 | 0.091 [0.051, 0.124] | 0.208 [0.110, 0.281] | 0.772 [0.750, 0.784] | 0.985 [0.978, 0.989] | 6.5% [6.5%, 6.5%] | 250 [250, 250] | 100% [100%, 100%] |
 | scrub_r | 0.307 [0.276, 0.337] | 0.840 [0.782, 0.957] | 0.908 [0.894, 0.928] | 0.993 [0.985, 0.998] | 15.9% [15.9%, 15.9%] | 100 [100, 100] | -5481% [-10509%, -453%] |
-| mrs_classdiff_auc | 0.203 [0.097, 0.276] | 0.536 [0.235, 0.782] | 0.841 [0.784, 0.894] | 0.987 [0.985, 0.988] | 5.0% [3.0%, 7.6%] | 167 [100, 250] | -3465% [-6477%, -453%] |
-| mrs_classdiff_tail | 0.203 [0.097, 0.276] | 0.536 [0.235, 0.782] | 0.841 [0.784, 0.894] | 0.987 [0.985, 0.988] | 5.0% [3.0%, 7.6%] | 167 [100, 250] | -3465% [-6477%, -453%] |
+| mrs_classdiff_auc | 0.180 [0.097, 0.238] | 0.480 [0.235, 0.613] | 0.823 [0.784, 0.844] | 0.986 [0.983, 0.988] | 5.5% [4.5%, 7.6%] | 183 [150, 250] | -3380% [-6477%, -284%] |
+| mrs_classdiff_tail | 0.180 [0.097, 0.238] | 0.480 [0.235, 0.613] | 0.823 [0.784, 0.844] | 0.986 [0.983, 0.988] | 5.5% [4.5%, 7.6%] | 183 [150, 250] | -3380% [-6477%, -284%] |
 | mrs_class_auc | 0.341 [0.312, 0.360] | 0.914 [0.863, 0.987] | 0.939 [0.918, 0.950] | 0.994 [0.992, 0.996] | 1.5% [1.5%, 1.5%] | 50 [50, 50] | -7045% [-13548%, -542%] |
 | mrs_class_tail | 0.341 [0.312, 0.360] | 0.914 [0.863, 0.987] | 0.939 [0.918, 0.950] | 0.994 [0.992, 0.996] | 1.5% [1.5%, 1.5%] | 50 [50, 50] | -7045% [-13548%, -542%] |
 | mrs_classdiff_auc_guard2 | 0.118 [0.091, 0.135] | 0.540 [0.419, 0.695] | 0.729 [0.708, 0.750] | 0.980 [0.970, 0.990] | 9.6% [9.1%, 10.6%] | 317 [300, 350] | 0% [0%, 0%] |
@@ -66,7 +66,7 @@ Primary MRS variant (0007) under the primary distance (0010).
 **mrs_classdiff_auc (w1_log1p): NOT MET**
 
 - finetune: w1_log1p fixed 0.355, oracle 0.341, mrs_classdiff_auc 0.346 -> gap closed 60.1% (3 runs), compute ABOVE the fixed budget -> does not meet
-- neggrad_plus: w1_log1p fixed 0.098, oracle 0.084, mrs_classdiff_auc 0.203 -> gap closed -742.3% (3 runs), compute within the fixed budget -> does not meet
+- neggrad_plus: w1_log1p fixed 0.098, oracle 0.084, mrs_classdiff_auc 0.180 -> gap closed -579.7% (3 runs), compute within the fixed budget -> does not meet
 - scrub: w1_log1p fixed 0.270, oracle 0.240, mrs_classdiff_auc 0.332 -> gap closed -208.8% (3 runs), compute within the fixed budget -> does not meet
 
 ## Sensitivity (declared in 0012; never changes the verdict)
@@ -74,13 +74,13 @@ Primary MRS variant (0007) under the primary distance (0010).
 **mrs_classdiff_auc (w1): NOT MET**
 
 - finetune: w1 fixed 0.945, oracle 0.917, mrs_classdiff_auc 0.924 -> gap closed 75.1% (3 runs), compute ABOVE the fixed budget -> does not meet
-- neggrad_plus: w1 fixed 0.404, oracle 0.208, mrs_classdiff_auc 0.536 -> gap closed -67.3% (3 runs), compute within the fixed budget -> does not meet
+- neggrad_plus: w1 fixed 0.404, oracle 0.208, mrs_classdiff_auc 0.480 -> gap closed -38.6% (3 runs), compute within the fixed budget -> does not meet
 - scrub: w1 fixed 0.781, oracle 0.694, mrs_classdiff_auc 0.902 -> gap closed -140.6% (3 runs), compute within the fixed budget -> does not meet
 
 **mrs_classdiff_tail (w1_log1p): NOT MET**
 
 - finetune: w1_log1p fixed 0.355, oracle 0.341, mrs_classdiff_tail 0.346 -> gap closed 60.1% (3 runs), compute ABOVE the fixed budget -> does not meet
-- neggrad_plus: w1_log1p fixed 0.098, oracle 0.084, mrs_classdiff_tail 0.203 -> gap closed -742.3% (3 runs), compute within the fixed budget -> does not meet
+- neggrad_plus: w1_log1p fixed 0.098, oracle 0.084, mrs_classdiff_tail 0.180 -> gap closed -579.7% (3 runs), compute within the fixed budget -> does not meet
 - scrub: w1_log1p fixed 0.270, oracle 0.240, mrs_classdiff_tail 0.332 -> gap closed -208.8% (3 runs), compute within the fixed budget -> does not meet
 
 **mrs_class_auc (w1_log1p): NOT MET**
@@ -153,3 +153,10 @@ Primary MRS variant (0007) under the primary distance (0010).
   the gap but needs more compute than the fixed budget, and the drift guard fires in 2 of
   9 runs: loosening the utility guard moves the binding constraint, it does not remove
   it.
+- **Re-decided under decision 0020 (1 Nov):** the utility guard now fires on a drop of
+  *more than* 1 point, as written (it fired on exactly 1 point through float rounding).
+  Re-run from the stored trajectories, which are unchanged: only NegGrad+ seed 1 moves
+  (step 100 -> 150, still the utility guard, W1 log1p 0.276 -> 0.207, cost 3.0% -> 4.5%).
+  NegGrad+ with difficulty matching: -742% -> -580% of the gap (raw W1 0.536 -> 0.480 in
+  the H7d comparison above, still closer than class-only's 0.914). The verdict, the H7d
+  counts and the guard counts above are unchanged.
