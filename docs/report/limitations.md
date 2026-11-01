@@ -32,11 +32,21 @@ weights (Thudi et al. 2022), seed noise is large and neurons can be permuted; th
 measured distance between two retrains (1.40) equals the original's (1.41). It is
 reported as a diagnostic only.
 
-**Decisions made after seeing data.** Five rules changed after a first measurement and
-are disclosed with their records: the Newton criterion (0004), gate G1's statistic
-(0005), the primary metric KS -> W1 (0006, before any E2/E5 data), the drift guard and
-the averaging rule of the success criterion (0009, after the first E5 run). The
-protocol was frozen after E1, E3 and E5 at 1% had been seen; only E2 at 5%/10% and E4
+**Decisions made after seeing data.** These rules changed after a first measurement and
+are disclosed with their records:
+- the Newton criterion (0004);
+- gate G1's statistic (0005);
+- the primary metric KS -> W1 (0006, before any E2/E5 data);
+- the indicator's primary statistic (0007, after E5 at 1%);
+- the drift guard and the averaging rule of the success criterion (0009, after the first
+  E5 run);
+- SCRUB's max pass (0013, after E1 and E5 at 1%);
+- the reporting rule for diverged runs (0015, after one E2 row);
+- H7b's descriptive reading (0017, after the curves);
+- how H7a's bands combine and that diverged runs have none (0019, after the laptop
+  re-run).
+
+The protocol was frozen after E1, E3 and E5 at 1% had been seen; only E2 at 5%/10% and E4
 are confirmatory (docs/protocol.md).
 
 **The stopping rule's evidence base.** MRS is calibrated on one dev condition (random
@@ -65,36 +75,38 @@ on a noisy curve, and its max pass was fixed after E1 and E5 at 1% had first bee
 
 ## Limits of the evaluation (Nourhane)
 
-**Few draws of everything.** Three seeds per condition, so seeds are shown individually
-and never tested for significance. Each seed has two retrained draws (the oracle and the
-noise-floor retrain), and they share its forget set. E4 has 16 models per side, one
-forget set per kind, and 200 points per set. Its intervals cover example sampling; model
-sampling is averaged by cross-fitting but has no interval of its own.
+**Few draws of everything.** Three seeds per condition, so seeds are shown individually and
+never tested for significance. Each seed has two retrained draws (the oracle and the
+noise-floor retrain), and they share its forget set. E4 has 16 models per side, one forget
+set per kind, and 200 points per set. Its intervals cover example sampling; model sampling
+is averaged by cross-fitting but has no interval of its own.
 
-**Many intervals, no correction.** E4 reports 48 minus-reference intervals, and several
-dozen more against the original and between methods, without a correction for multiple
-comparisons. About 5% of intervals with no real effect would exclude 0 by chance. The
-borderline cases are named where they appear (`e4_intervals.md`).
+**Many intervals, no correction.** `e4_intervals.md` reports about 120 intervals (72 against
+the reference, 36 against the original, 12 between methods) without a correction for
+multiple comparisons, so about 6 with no real effect would exclude 0 by chance. The
+borderline cases are named where they appear.
 
-**Two per-example statistics that sometimes disagree.** KLoM-lite flags cases the LRT
-does not (NegGrad+ on atypical never-seen points), and its difference of medians can
-exclude 0 where the median of per-example differences does not. Both are reported. LRT
-accuracy is also fooled by a broken model, so it is always read next to utility.
+**Two per-example statistics that sometimes disagree.** KLoM-lite flags cases the LRT does
+not (NegGrad+ on atypical never-seen points), and its difference of medians can exclude 0
+where the median of per-example differences does not. Both are reported. LRT accuracy is
+also fooled by a broken model, so it is always read next to utility.
 
 **Population attacks are weak here.** At 1% the loss attack separates the original from
-retraining by about 0.02 AUC, so a null population result says little (RQ1 is
-inconclusive). TPR at 1% FPR stays at chance throughout.
+retraining by about 0.02 AUC. The paired difference excludes 0 on all three timing-laptop
+seeds (`mvp.md`), but it is too small to tell the methods apart, so a null population result
+says little. TPR at 1% FPR stays at or below chance throughout (0.000 on atypical sets).
 
-**The indicator's validity is descriptive.** H7b's reading ("positive") was fixed after
-the curves were seen (0017). A step counter is as good on most trajectories. H7a's band
-for E1 comes from E5 at random 1%, which ran in the cloud: the band is set by the
-permutation tolerance, which for the AUC depends on stratum sizes rather than on the
-model. Power at 50-250 examples uses the scored model's own tolerance, since E5 has no
-run at those sizes.
+**The indicator's validity is descriptive** [pending #30, #31]. H7b's reading ("positive")
+was fixed after the curves were seen (0017). A step counter is as good on most trajectories.
+H7a's band for E1 comes from E5 at random 1%, which ran in the cloud: the band is set by the
+permutation tolerance, which for the AUC depends on stratum sizes rather than on the model.
+Power at 50-250 examples uses the scored model's own tolerance, since E5 has no run at those
+sizes.
 
-**The indicator reads a broken model as matched.** On the 12 diverged SCRUB runs, its
-gap is 0 to float precision, inside the band; only the utility guard stops MRS. This is
-a limitation of the frozen rule, reported rather than changed.
+**The indicator reads a broken model as matched** [pending #30]. On the 12 diverged SCRUB
+runs, its gap is 0 to float precision with the AUC and exactly the band with the tail
+statistic, both inside the band; only the utility guard stops MRS. This is a limitation of
+the frozen rule, reported rather than changed.
 
 **Machines.** E1, E2 and E3 ran on the timing laptop, and E4 and E5 at 1% in the cloud.
 Per-seed verdicts at 1% differ between machines (NegGrad+'s raw-W1 interval excludes 0 on

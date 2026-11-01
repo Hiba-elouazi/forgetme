@@ -35,7 +35,7 @@ models from fresh seeds, and every similarity number is shown next to the
 retrain-vs-retrain noise floor, since two retrains are not identical either. The
 protocol, hypotheses and success criterion were written down before the confirmatory
 runs (`docs/protocol.md`); every rule changed after a measurement is recorded and
-disclosed (decisions 0004-0014).
+disclosed (decisions 0004-0019).
 
 On this testbed we propose and test **matched-reference stopping (MRS)**. At every check,
 the unlearning model's losses on the forget set are compared with its losses on
@@ -70,7 +70,7 @@ retrained model at deployment.
 2. **An oracle-audited comparison at small scale.** Fine-tuning, NegGrad+ and SCRUB
    against retraining on random and atypical forget sets of 1-10%, with population
    and per-example ensemble membership tests on the same models (E4), costs counted in
-   example passes and seconds, and the result replicated on three machines.
+   example passes and seconds, and the 1% comparison replicated on three machines.
 3. **A positive control.** For the L2 logistic regression, one Newton step from the
    original optimum is compared with the exact retrained optimum, so the pipeline is
    shown to recognise near-exact unlearning when it happens.
@@ -108,8 +108,8 @@ compliance is made (`limitations.md`).
   laptop). At random 5% NegGrad+ leaves the primary distance at 0.083 against the
   original's 0.095; the budgets tuned at 1% are fixed numbers of steps, so each forget
   example is seen 15 and 7.5 times at 5% and 10% instead of 75. SCRUB as tuned diverged
-  in every run at 5% and 10% (decision 0015). Atypical sets are 4-5 times farther from
-  retraining than random ones of the same size (`e2_grid.md`).
+  in every run at 5% and 10% (decision 0015). On atypical sets the original is 4-5 times
+  farther from retraining than on random ones of the same size (`e2_grid.md`).
 - **The positive control works, and its cost grows with the request.** Newton removal
   closes 96.4% of the distance to the exact optimum at 1%, 93.0% at 5% and 88.6% at 10%;
   a request costs 2.2%, 6.5% and 12.5% of a retrain in FLOPs, and more than a retrain
@@ -126,7 +126,8 @@ compliance is made (`limitations.md`).
   transferred budget (18.9% against 8.3% of a retrain), fine-tuning has almost nothing to
   close, and SCRUB diverged. Difficulty matching behaves as predicted (H7d): without it,
   MRS stops every atypical run at its first check. It is reported as a negative result,
-  with the indicator's calibration and validity measured (`mrs_validation.md`).
+  with the indicator's calibration and validity measured (`mrs_validation.md`, pending
+  #33).
 
 ## Outline
 
