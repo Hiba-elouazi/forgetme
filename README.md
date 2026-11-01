@@ -88,19 +88,42 @@ main grid with its E5 stopping arms, `docs/runbook-e2.md`.
 | `python -m forgetme.e4 configs/e4_ensembles.yaml` | E4: 16 models per side on P, KLoM-lite and LRT (N7) | 3–4 h |
 | `python -m forgetme.stopping configs/e2/<cell>.yaml` | E5 arms: one run to 2x budget, every arm replayed | 15-25 min per cell |
 | `python -m forgetme.reporting.e5 results/<x>_arms.jsonl` | E5 table and the pre-registered criterion (7.5) | seconds |
+| `python -m forgetme.stopping configs/exploratory/0016_neggrad_cap4_<cell>.yaml --delta-m 0.05145` | Decision 0016 (exploratory): NegGrad+ to a 4x cap with the E2 drift guard | 25-30 min per cell |
+| `python -m forgetme.runner configs/stretch/e2ssd_<cell>.yaml` | SSD on an E2 cell (stretch, 0018), from cached models | about 10 min per cell |
+| `python -m forgetme.reporting.store --only <source> ...` | Folds only the named `results/<source>.jsonl` into the store, for a machine whose other local rows must not replace the store's (#35) | seconds |
 
-## What exists today and what comes next
+## Results so far (1 Nov; every number from `results/summary/`, rebuilt by `build`)
 
-| Ready now | Coming (owner) |
-| --- | --- |
-| Frozen splits v1; H_cal-only normalization; random, dev, whole-class, atypical forget sets | E1 on the timing laptop, then the MVP (G2) (Nourhane runs, both review) |
-| Cross-fitted difficulty proxy (N6) | Peak memory per run (issue #7, Hiba) |
-| CNN and logistic regression; seeded, bit-reproducible training; model cache | Protocol freeze, end of week 4 (both) |
-| Fine-tuning, NegGrad+, SCRUB on one checkpointed loop; Newton removal | E2 grid with a noise floor per cell (both) |
-| MRS controller (7.3), offline replay, E5 arms incl. SCRUB+R | E4 campaign after the freeze (Nourhane) |
-| MRS indicator (N8): stratified AUC and tail gaps, permutation τ, drift; dev study (0007) | E5 arms on E1, E2 and E4 checkpoints (both) |
-| Similarity with noise floor (N4); loss, confidence and entropy attacks (N5) | Thin Streamlit demo, weeks 9–10 (both) |
-| Ensemble tests KLoM-lite and LRT (N7); dev tuning, gate G1, MVP table | |
+The pre-registered success criterion of MRS (protocol, section 7.5) is **NOT MET**: not at
+1%, not on all six conditions, and not on the four conditions not seen at the freeze
+(`e5_unseen_conditions.md`). The study reports it as the negative result it is, with the
+reasons measured.
+
+| Question | Finding | Where |
+| --- | --- | --- |
+| Do the methods reach retraining? (E1, E2) | Only NegGrad+ at random 1% is within the retrain-vs-retrain noise floor (3 of 3 laptop seeds). Beyond 1%, no method gets close at its transferred budget; SCRUB as tuned diverges at 5% and 10% (0015) | `mvp.md`, `e2_grid.md` |
+| Close on average = forgotten? (E4, RQ4) | No: the per-example ensemble test still detects every method on the forget set, NegGrad+ included; NegGrad+ removes about 40% of the original's excess, fine-tuning and SCRUB nothing measurable at random | `e4_intervals.md` |
+| Does MRS stop well? (E5, H7c) | NOT MET. Beyond 1% the transferred budget is too short, so improving on it costs compute; at 1% the utility guard binds first; SCRUB diverges | `e5_unseen_conditions.md` |
+| Is the indicator calibrated and valid? (H7a, H7b) | In review (#31, #30): 34 of 36 retrains accepted and 18 of 18 originals rejected under a post-hoc band rule (0019); \|g\| tracks the distance in 49 of 51 trajectories, but a step counter does almost as well (0017) | `h7a_calibration.md`, `h7b_validity.md` |
+| Does difficulty matching matter? (H7d) | Yes, on atypical sets: without it MRS stops every atypical run at its first check | `e5_unseen_conditions.md` |
+| Atypical deletions (RQ6) | The original is 4-5x farther from retraining on atypical than on random sets of the same size | `e2_grid.md` |
+| Positive control (E3, convex) | One Newton step closes 89-96% of the distance to the exact optimum; its cost grows with the request | `e3_sizes.md` |
+| Longer budget (0016, exploratory) | In review (#42): with a 4x cap NegGrad+ still improves up to the cap, and \|g\| never enters the band | `x0016_exploratory.md` |
+
+Failed, interrupted and superseded runs are listed in `docs/runs-log.md` (#44); every
+rule changed after seeing data is a decision record marked as such (`docs/decisions/`).
+No result here is a formal guarantee of forgetting for a neural network.
+
+## What remains (milestone M5, 3 Jan)
+
+| Item | Owner | State |
+| --- | --- | --- |
+| Report: introduction, methods, cost, evaluation, privacy, MRS validation, related work, limitations, conclusion | both (proposal 9.5) | drafts in `docs/report/`, several in review |
+| Final figures (`reporting/figures.py`) | Nourhane | #43 |
+| Same-model population attacks and H7b's E4 half (cloud, cached E4 models) | Nourhane, run by Hiba | #35 |
+| SSD as the stretch method on the E2 cells (0018) | Hiba (code), Nourhane (laptop run) | running |
+| Demo rehearsed twice, offline (`docs/demo.md`) | both | to do |
+| Slides | both | to do |
 
 ## Rules that the tests enforce
 
