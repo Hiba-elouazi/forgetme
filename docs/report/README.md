@@ -12,7 +12,7 @@ first, as the risk table asks.
 | `methods.md` | Models, unlearning methods, cost accounting, MRS controller, E5 arms | Hiba | first draft |
 | `cost.md` | Cost results (RQ5): E1 and E3 at 1%; E2 expectations from the frozen budgets | Hiba | first draft, before E2 |
 | `evaluation.md` | Evaluation protocol: oracles, noise floor, metrics, attacks, ensemble tests | Nourhane | first draft |
-| `privacy.md` | Privacy and utility results: RQ1-RQ4, RQ6 (E1, E2, E4) | Nourhane | first draft, after E2 and E4 (#28, #29) |
+| `privacy.md` | Privacy and utility results: RQ1-RQ4, RQ6 (E1, E2, E4) | Nourhane | first draft, after E2 and E4 (#28, #29 merged; population part pending #35) |
 
 ## Claims checklist (proposal 12.2): check before any section is final
 

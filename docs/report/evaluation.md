@@ -36,7 +36,8 @@ metric when its distance to the retrained model is not measurably larger than th
 retrain's. This is tested with a **paired bootstrap over the forget examples**: both
 distances are computed on the same resampled examples, and an interval of the excess that
 contains 0 means no measurable difference. The runner trains a noise-floor retrain for
-every seed, so every seed has its own floor (#24).
+every seed, so every seed has its own floor (#24; decision 0015, "Also found"). The
+protocol still says seed 0 only.
 
 One second retrain is itself a noisy reference. On the development condition, five
 retrains give ten retrain-vs-retrain distances, whose spread is reported with the primary
@@ -86,12 +87,14 @@ proposal.
   (0017) and has an E4 half (|g| against KLoM-lite per checkpoint) specified before
   measurement.
 - **Cost:** example passes (a forward-only pass counts 1/3); FLOPs for logistic
-  regression; wall-clock and peak memory per job on one designated timing laptop (0002).
+  regression; wall-clock (the median of 3 timed runs, H4) and peak memory on one
+  designated timing laptop (0002).
 
 ## Runs, seeds and failures
 
-- **Seeds and machines.** Every condition has three seeds. Every individual seed is shown, and
-  no significance test is run on three seeds.
+- **Seeds and machines.** Every E1, E2, E3 and E5 condition has three seeds. E4 has one
+  forget set per kind and 16 models per side, and the dev condition one seed. Every
+  individual seed is shown, and no significance test is run on three seeds.
 - **Timing.** E1, E2 and E3 timings come from the timing laptop. E4 measures privacy and ran
   in the cloud. E1 was replicated on three machines (Hiba's laptop with an earlier code
   version, #9): the ranking of the methods agrees, the per-seed verdicts do not (`mvp.md`).

@@ -1,10 +1,15 @@
 # Privacy and utility results (RQ1-RQ4, RQ6) (first draft, Nourhane)
 
-Draft of 31 Oct, revised after Hiba's review of #29. The sources are the following summaries:
-- E1: `mvp.md`;
-- E2: `e2_grid.md` (#28, merged);
-- E4: `e4_intervals.md` (#29), and the population attacks on the same E4 models (#35, pending
-  the cloud run).
+Draft of 31 Oct, revised 1 Nov after Hiba's reviews of #29 and #34. The sources are the
+following summaries:
+- E1: `mvp.md` (on main);
+- E2: `e2_grid.md` (#28, on main);
+- E4: `e4_intervals.md` (#29, on main), and the population attacks on the same E4 models
+  [unmerged PR #35, pending the cloud run];
+- the laptop replication of E1 [unmerged PR #9].
+
+The atypical 1% condition was seen before the protocol freeze; pooled statements that
+include it say so.
 
 All rows are from the timing laptop except E4 (cloud, 0011). Methods run at their
 transferred dev-tuned budgets: fine-tuning 450 steps, NegGrad+ 300, SCRUB (max_epochs 1) 774.
@@ -13,11 +18,11 @@ transferred dev-tuned budgets: fine-tuning 450 steps, NegGrad+ 300, SCRUB (max_e
 
 | RQ | Prediction (protocol) | Verdict |
 | --- | --- | --- |
-| RQ1 | At random 1%, NegGrad+ and SCRUB bring population membership to the retrained level; fine-tuning does not | **inconclusive**: the attacks barely separate the original from retraining at 1% |
-| RQ2 | On test data the methods are inside the noise floor; on the forget set they are not | **supported on the forget set; mostly on test**: test agreement stays within about 1 point of the floor, except SCRUB |
-| RQ3 | Test-accuracy loss grows with forget-set size and is largest for ascent-based methods | **not supported** at the transferred budgets: the loss does not grow with size, and the largest is SCRUB's |
-| RQ4 | Population attacks report less residual signal than per-example ensemble tests | **supported across experiments**; the same-model comparison is pending (#35) |
-| RQ6 | Atypical forget sets leave more residual signal than random ones at equal utility | **supported** |
+| RQ1 | At random 1%, NegGrad+ and SCRUB bring population membership to the retrained level; fine-tuning does not | **inconclusive**: the original and retraining differ measurably (paired test, 3 of 3 laptop seeds), but by about 0.02 AUC, too little to rank the methods; the E4 part is pending #35 |
+| RQ2 | On test data the methods are inside the noise floor; on the forget set they are not | **supported on the forget set** (exceptions: NegGrad+ on 3 of 3 seeds and SCRUB on 1 of 3 at random 1%); **inconclusive on test data**, except SCRUB at random 1% |
+| RQ3 | Test-accuracy loss grows with forget-set size and is largest for ascent-based methods | **not supported for fine-tuning and NegGrad+** at the transferred budgets; SCRUB's ascent pass collapses the model at 5% and 10% (0015) |
+| RQ4 | Population attacks report less residual signal than per-example ensemble tests | **pending #35** (the protocol's test uses the same E4 models); indirect evidence points the same way |
+| RQ6 | Atypical forget sets leave more residual signal than random ones at equal utility | **supported** (smaller in noise-floor units) |
 
 ## RQ1: population membership attacks
 
@@ -32,28 +37,36 @@ example-bootstrap interval of about ±0.025:
 | NegGrad+ | 0.521 |
 | SCRUB | 0.527 |
 
-The confidence and entropy attacks agree. TPR at 1% FPR is at chance for every model. The
-attacks barely separate the untouched original from retraining (gate G1 as written failed
-on every machine; 0005), so they cannot tell which method reaches the retrained level.
-NegGrad+ moves the AUC furthest toward it. At random 5% and 10%, every AUC is within 0.02
-of the retrained model's, for the original as well.
+The confidence and entropy attacks agree. TPR at 1% FPR is at chance for every model. Gate
+G1 as written (non-overlapping intervals) failed on the cloud and on the timing laptop
+(0005). The **paired** loss-AUC difference between the original and the retrained model does
+exclude 0 on all three timing-laptop seeds, and the restated G1 (tail share) passes on all
+three (`mvp.md`, `gate_g1.csv`). So the attack does see the original, but the difference is
+about 0.02 AUC, too small to tell which method reaches the retrained level; NegGrad+ moves
+the AUC furthest toward it. At random 5% and 10%, every AUC is within 0.02 of the retrained
+model's, for the original as well. RQ1's E4 part, the same attacks on the ensemble models,
+is pending #35.
 
 ## RQ2: test data vs forget set
 
-**On the test set**, agreement with the retrained model is compared with the noise floor
-(two retrains). For the original, the gap to the floor is between −0.9 and +0.5 points
-across all cells. The yardstick is therefore about a point.
-- Fine-tuning and NegGrad+ stay within it at random 1% to 10%: −0.6 to +0.1 points.
-- On atypical sets they reach −1.2 points (NegGrad+, atypical 10%).
-- SCRUB at random 1% is outside it: −0.9 to −2.0 points, with a JS divergence above the floor
-  on every seed.
+**On the test set** the result is inconclusive, except for SCRUB at random 1%. Test
+agreement with the retrained model has no interval, and the only yardstick is the original's
+own spread around the noise floor (−0.9 to +0.5 points across cells). That yardstick of
+"about a point" was chosen after seeing the data.
+- Fine-tuning and NegGrad+ stay within it at random 1% to 10% (−0.6 to +0.1 points). On
+  atypical sets, including atypical 1%, which was seen before the freeze, they reach −1.2
+  points (NegGrad+, atypical 10%).
+- SCRUB at random 1% is the clear case: −0.9 to −2.0 points.
+- Test JS divergence does not single SCRUB out. It is above its floor in 18 of 18 runs for
+  NegGrad+, 15 of 18 for fine-tuning, 10 of 18 for the original, and 6 of 6 for SCRUB.
 
-**On the forget set**, the primary distance separates every method from retraining at
-every size, except NegGrad+ at random 1%, whose paired excess interval contains 0 on all
-three seeds (`mvp.md`). Prediction agreement is coarser. At random 1%, even the original's
-agreement excess contains 0. From 5% on, and on every atypical set, it excludes 0 for the
-original and for nearly every method run. The exceptions are NegGrad+ on one atypical 1% seed,
-and one random 5% seed at the boundary.
+**On the forget set**, the primary distance separates every method from retraining at every
+size, with two exceptions at random 1% (`mvp.md`): NegGrad+, whose paired excess interval
+contains 0 on all three seeds, and SCRUB on seed 1 (+0.011 [−0.014, +0.034]). Prediction
+agreement is coarser. At random 1%, even the original's agreement excess contains 0. From 5%
+on, and on every atypical set, it excludes 0 for the original and for nearly every method
+run. The exceptions are NegGrad+ on one atypical 1% seed, and one random 5% seed at the
+boundary.
 
 ## RQ3: utility
 
@@ -62,14 +75,18 @@ and one random 5% seed at the boundary.
 | fine-tuning | means between −0.3 and +0.5 points in every cell |
 | NegGrad+ | means between −0.5 and +0.2 points in every cell |
 | SCRUB (max_epochs 1) at 1% | −1.1 (random) and −0.3 (atypical) points |
-| SCRUB (max_epochs 1) at 5% and 10% | diverged in every run (0015) |
+| SCRUB (max_epochs 1) at 5% and 10% | diverged in every run: test accuracy 0.10 (0015) |
 
-At the transferred budgets, the loss does not grow with size, because the methods barely
-move beyond 1% (`e2_grid.md`, reading point 1). RQ3's prediction assumed budgets that
-reach retraining. Retained accuracy tells the same story: SCRUB loses more than 1 point
-on two of three E1 seeds (1.86 and 2.65), the other methods less than 0.7.
+The rows pool random and atypical cells (atypical 1% was seen before the freeze). For
+fine-tuning and NegGrad+, the loss does not grow with size at the transferred budgets,
+because the methods barely move beyond 1% (`e2_grid.md`, reading point 1); RQ3's prediction
+assumed budgets that reach retraining. SCRUB is a size effect of a different kind: its
+ascent (max) pass is inert at 1% and collapses the model at 5% and 10% (0015), so its
+1.1-point loss at 1% is not ascent-driven. Retained accuracy tells the same story: SCRUB
+loses more than 1 point on two of three E1 seeds (1.86 and 2.65), the other methods less
+than 0.7.
 
-## RQ4: per-example ensemble tests see what population attacks do not
+## RQ4: per-example ensemble tests, and what population attacks show [population part pending #35]
 
 E4 compares, example by example, ensembles of 16 unlearned models with 16 retrained ones.
 Each ensemble is reported against the retrain-vs-retrain reference, which sits at chance
@@ -94,11 +111,13 @@ Each ensemble is reported against the retrain-vs-retrain reference, which sits a
     removes -0.058 [-0.073, -0.042] at atypical.
   - KLoM-lite is harsher: by KLoM, no method brings the forget margins measurably closer to
     retraining than the original's.
-- **Population-level closeness is not sufficient.** At random 1%, NegGrad+'s single-model
-  loss distribution is within the noise floor on all three timing-laptop seeds, and the loss
-  AUCs overlap; on the cloud machine its raw-W1 interval excluded 0 on two seeds, so even
-  that verdict depends on the weights. The ensemble test detects NegGrad+ in E4. Nothing here
-  shows that passing a population-level test is necessary.
+- **Indirect evidence, not the protocol's test: population-level closeness is not
+  sufficient.** (It uses the loss distribution's W1, not a membership attack, and different
+  models from E4.) At random 1%, NegGrad+'s single-model loss distribution is within the
+  noise floor on all three timing-laptop seeds, and the loss AUCs overlap; on the cloud
+  machine its raw-W1 interval excluded 0 on two seeds, so even that verdict depends on the
+  weights. The ensemble test detects NegGrad+ in E4. Nothing here shows that passing a
+  population-level test is necessary.
 - **Read changes on other points against the original as well.** At atypical, the original
   itself departs from retraining on retained points (KLoM +0.045 [+0.004, +0.081]), and
   fine-tuning is no different from it there (+0.005 [-0.009, +0.018]). Unlearning does
@@ -119,16 +138,19 @@ when it has run.
 ## RQ6: atypical deletions leave more signal
 
 At equal size, the original is 4-5 times farther from retraining on atypical sets than on
-random ones: 4.2x at 5% (primary distance 0.394 against 0.095) and 4.4x at 10% (0.420
-against 0.095) in the confirmatory cells, and 4.9x at 1%, seen before the freeze (0.409
-against 0.084). The E4 excess is three
-times larger (+0.232 against +0.074). Every method leaves more residual signal on atypical
-sets, both as a remaining distance (`e2_grid.md`) and in the ensemble test (table above).
-Test accuracy is comparable (within 0.5 point for fine-tuning and NegGrad+). The prediction
-holds at this scale, as Zhao et al. (2024) report for larger models.
+random ones: 4.2x at 5% (primary distance 0.394 against 0.095; per seed 4.1-4.3x) and 4.4x
+at 10% (0.420 against 0.095; per seed 4.2-4.6x) in the confirmatory cells, and 4.9x at 1%,
+seen before the freeze (0.409 against 0.084). The noise floor is larger on atypical sets too
+(0.014 and 0.018, against 0.006 and 0.005 at random 5% and 10%). In floor units the ratio
+shrinks to 1.9x at 5% (31.8 against 16.4 floors) and 1.3x at 10% (25.4 against 20.1). The
+direction holds either way. The E4 excess is three times larger (+0.232 against +0.074).
+Every method leaves more residual signal on atypical sets, both as a remaining distance
+(`e2_grid.md`) and in the ensemble test (table above). Test accuracy is comparable (within
+0.5 point for fine-tuning and NegGrad+). The prediction holds at this scale, as Zhao et al.
+(2024) report for larger models.
 
 ## What this section does not claim
 
 These are empirical results on Fashion-MNIST with one small CNN and three methods at
-transferred budgets. No result is a formal guarantee of forgetting for a neural network,
-and nothing here is a statement about legal compliance.
+transferred budgets. No result is a formal guarantee of forgetting for a neural network, and
+nothing here is a statement about legal compliance.
