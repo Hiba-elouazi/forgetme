@@ -217,7 +217,7 @@ def intervals_report(df: pd.DataFrame, reference: str = REFERENCE) -> str:
     methods = [e for e in dict.fromkeys(df.ensemble) if e not in (reference, ORIGINAL)]
     between = [paired_vs_reference(df[(df.ensemble.isin([a, b])) & (df.points == "forget")], b)
                for i, a in enumerate(methods) for b in methods[i + 1:]]
-    n_int = 2 * len(t)
+    n_int = 3 * len(t) + 2 * len(vs_orig) + 2 * sum(len(b) for b in between)
     md = ["# E4: every ensemble against the retrain-vs-retrain reference", "",
           f"Each ensemble is compared with `{reference}` (two halves of the retrained ensemble, "
           "i.e. chance level for the LRT and the noise floor for KLoM) on the same examples. "
@@ -228,9 +228,11 @@ def intervals_report(df: pd.DataFrame, reference: str = REFERENCE) -> str:
           "KLoM is heavy-tailed. Its main column is the **difference of medians** (median "
           "over the ensemble's points minus the reference's); the median of the per-example "
           "differences is given next to it, and the two can disagree.", "",
-          f"No correction for multiple comparisons: the LRT and KLoM (difference of medians) "
-          f"minus-reference columns hold {n_int} intervals, so about {0.05 * n_int:.1f} would exclude 0 by chance with no "
-          "real effect. Read the borderline ones with that in mind.", ""]
+          f"No correction for multiple comparisons: this summary holds {n_int} intervals "
+          f"({3 * len(t)} against the reference, {2 * len(vs_orig)} against the original, "
+          f"{2 * sum(len(b) for b in between)} between methods), so about {0.05 * n_int:.0f} "
+          "would exclude 0 by chance with no real effect. Read the borderline ones with that "
+          "in mind.", ""]
     for fs, g in t.groupby("forget_set", sort=False):
         o = vs_orig[vs_orig.forget_set == fs].set_index(["ensemble", "points"])
         md += [f"## {fs} forget set", "", "LRT accuracy (0.5 = cannot be told from retraining):",

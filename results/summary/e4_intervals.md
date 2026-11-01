@@ -4,7 +4,7 @@ Each ensemble is compared with `retrain_split` (two halves of the retrained ense
 
 KLoM is heavy-tailed. Its main column is the **difference of medians** (median over the ensemble's points minus the reference's); the median of the per-example differences is given next to it, and the two can disagree.
 
-No correction for multiple comparisons: the LRT and KLoM (difference of medians) minus-reference columns hold 48 intervals, so about 2.4 would exclude 0 by chance with no real effect. Read the borderline ones with that in mind.
+No correction for multiple comparisons: this summary holds 120 intervals (72 against the reference, 36 against the original, 12 between methods), so about 6 would exclude 0 by chance with no real effect. Read the borderline ones with that in mind.
 
 ## random forget set
 
@@ -102,8 +102,9 @@ run in the cloud on the frozen protocol (#25); only the 3-vs-3 pilot was seen be
 2. **The original model is detected on the forget set**, and three times more strongly on
    atypical examples: LRT excess +0.074 [+0.047, +0.102] (random) and +0.232 [+0.200, +0.264]
    (atypical). Memorization is concentrated in hard examples, as in the dev study (0007).
-3. **No method reaches the reference on the forget set.** All 8 forget-set intervals exclude
-   0, for the LRT and for KLoM. Against the original, on the same points:
+3. **No method reaches the reference on the forget set.** All 6 method intervals on the forget
+   set exclude 0 (and the original's), for the LRT and for KLoM. Against the original, on the
+   same points:
    - **NegGrad+ removes a measurable part**: LRT -0.028 [-0.043, -0.013] (random) and -0.098
      [-0.122, -0.075] (atypical), i.e. 38% and 42% of the original's excess as point
      estimates. It removes more than both other methods on both forget sets (table above;
@@ -129,20 +130,29 @@ run in the cloud on the frozen protocol (#25); only the 3-vs-3 pilot was seen be
      +0.081]; LRT +0.021 [-0.000, +0.042]). Fine-tuning's LRT +0.025 [+0.004, +0.046] is no
      different from the original's (minus original +0.005 [-0.009, +0.018]): it is not a
      side effect of unlearning.
-   - Unlearning does change other points: NegGrad+ at atypical (retained, minus original
-     +0.028 [+0.007, +0.048]), and SCRUB everywhere (random: retained +0.084 [+0.063, +0.103]
-     and never-seen +0.069 [+0.049, +0.089] minus original; +0.073 and +0.050 minus the
-     reference).
+   - Unlearning does change other points, for every method. LRT minus the original,
+     intervals excluding 0:
+     - fine-tuning, random retained: +0.021 [+0.008, +0.034];
+     - NegGrad+: random retained +0.022 [+0.007, +0.034], random never-seen +0.020 [+0.008,
+       +0.032], atypical retained +0.028 [+0.007, +0.048], atypical never-seen +0.023
+       [+0.005, +0.041];
+     - SCRUB everywhere, most at random: retained +0.084 [+0.063, +0.103] and never-seen
+       +0.069 [+0.049, +0.089].
+     Against the reference, only SCRUB (+0.073 and +0.050 at random) and NegGrad+ at atypical
+     retained (+0.048) remain measurably far: the others move retained and never-seen points
+     away from the original but not beyond a second retrained ensemble.
    - Test accuracy differs from retraining by at most 0.007, so only a per-example ensemble
      test sees this change.
 6. **Where KLoM and the LRT disagree.** KLoM flags NegGrad+ on atypical never-seen points
    (+0.122 [+0.037, +0.216]) where the LRT does not (+0.015 [-0.005, +0.037]), and puts the
-   original *below* the reference on random never-seen points (-0.052 [-0.098, -0.002]). With
-   48 minus-reference intervals, about 2 would exclude 0 by chance, so these borderline cases
-   carry little weight alone. The KLoM column is a difference of medians; for the weakest
-   forget-set row, the original at random, it is +0.094 [+0.040, +0.174], while the median of
-   per-example differences is +0.076 [-0.000, +0.167].
+   original *below* the reference on random never-seen points (-0.052 [-0.098, -0.002]). This
+   reading uses about 120 intervals (48 minus the reference, 24 medians of differences, 36
+   minus the original, 12 between methods), so about 6 would exclude 0 by chance; these
+   borderline cases carry little weight alone. The KLoM column is a difference of medians;
+   for the weakest forget-set row, the original at random, it is +0.094 [+0.040, +0.174],
+   while the median of per-example differences is +0.076 [-0.000, +0.167].
 
 Limits: 16 models per side (8 vs 8 per comparison), 200 points per set, one forget set per
 kind on one pool. The intervals cover example sampling; model sampling is averaged by the
-cross-fitting but has no interval of its own. No correction for multiple comparisons.
+cross-fitting but has no interval of its own. No correction for multiple comparisons
+(about 120 intervals).
