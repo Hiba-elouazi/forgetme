@@ -79,7 +79,7 @@ and above):
   35% of the original's distance to the oracle above the floor (0.0932 to 0.0633,
   floor 0.0066), at forget accuracy 0.974 (oracle 0.938).
 - **The utility constraint binds:** the three settings closer to the oracle (0.0426,
-  0.0495, 0.0520) lose 1.7-3.2 points of probe accuracy, and the selected one is
+  0.0495, 0.0520) lose 1.7-2.8 points of probe accuracy, and the selected one is
   0.0006 inside the limit, so it may not stay within 1 point on other conditions.
 - **The authors' setting (10, 1) barely moves the model** (0.0914 against 0.0932), as
   point 6 expected for random examples; from alpha 5 up, lam hardly matters.
