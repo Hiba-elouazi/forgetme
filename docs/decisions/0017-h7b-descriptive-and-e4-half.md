@@ -4,7 +4,9 @@ Status: **proposed** (31 Oct) by Nourhane, prepared with Claude Code, from Hiba'
 #30. Signed: Nourhane ☑ (31 Oct) Hiba ☐. Points 1 and 2 are written **after** the E5 and E2
 curves had been seen and after #30's first reading: they are rules set after seeing data,
 and are disclosed as such. Point 3 is written **before** any E4 checkpoint has been scored
-by the indicator: it is a specification, not a reading.
+by the indicator: it is a specification, not a reading. **Disclosure (31 Oct):** Hiba ran
+`--h7b` on the cached E4 checkpoints while reviewing #35 (inference only), so the E4 half
+has been seen; point 3 has not changed since, and any later change to it is post-data.
 
 ## Question
 

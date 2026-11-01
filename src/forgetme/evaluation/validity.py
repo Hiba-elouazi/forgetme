@@ -11,8 +11,8 @@ reading after the curves were available. Next to it, the same coefficient for a 
 counter (`clock`, -step: "later checkpoints are closer"), which any monotone trajectory
 satisfies; |g| adds information only where it beats the clock. A trajectory without a
 coefficient is counted with its reason, never dropped: `diverged` (non-finite distance,
-decision 0015), `constant`, or `no <metric>` (recorded before the metric existed; another
-metric is never substituted). The E4 half of H7b (KLoM-lite per checkpoint) is specified in
+decision 0015), `non-finite gap` (a finite distance but a non-finite |g|), `constant`, or
+`no <metric>` (recorded before the metric existed; another metric is never substituted). The E4 half of H7b (KLoM-lite per checkpoint) is specified in
 0017 and measured by `forgetme.e4 --h7b` on the cached E4 checkpoints.
 """
 

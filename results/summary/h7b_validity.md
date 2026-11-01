@@ -50,48 +50,51 @@ Unseen conditions only (E2 at 5% and 10%, not seen at the freeze):
 
 ## Reading (30 Oct, revised 31 Oct after Hiba's review)
 
-Nourhane, prepared with Claude Code. Computed from the stored trajectories of E5 at 1% and of
-the five E2 cells (#28); nothing was tuned on it. **Descriptive** (decision 0017): the
+Nourhane, prepared with Claude Code. Computed from the stored trajectories of E5 at 1% and
+of the five E2 cells (#28); nothing was tuned on it. **Descriptive** (decision 0017): the
 reading "positive" and the clock comparison were fixed after the curves were available.
 
-1. **The primary variant (class x difficulty, AUC) is positive in 49 of 51 trajectories
-   with a coefficient** (63 in all, 12 diverged), median +0.79. The two exceptions are
+1. **The primary variant (class x difficulty, AUC) is positive in 49 of 51 trajectories with
+   a coefficient** (63 in all, 12 diverged), median +0.79. The two exceptions are
    e5_atypical NegGrad+ seed 2 (-0.07) and e5_random fine-tune seed 1 (-0.11). On the four
    unseen conditions it is positive in **24 of 24** (median +0.82); the lowest is
    e2_random_10 fine-tune seed 1 (+0.16). The per-condition ranges in the table are ranges
    over seeds; every seed is in `*_curves`.
 2. **But a step counter does almost as well.** The clock (-step) is positive in 45 of 51
-   trajectories (median +0.83) and in 24 of 24 unseen ones (median +0.91). Most
-   trajectories approach retraining steadily, so any quantity that shrinks with time
-   correlates. |g| beats the clock in only 21 of 51 trajectories, and in 5 of the 24 unseen
-   ones. It adds ordering information where time orders the distance poorly (clock below
-   0.5; 11 trajectories, mostly NegGrad+ at 1%, which overshoots): there |g| beats the clock
-   in 8 of 11. Example: E2 atypical 1% NegGrad+, |g| +0.71 / +0.52 / +0.21 against the
-   clock's -0.40 / -0.38 / -0.42. Every variant beats a negative clock there (8 or 9 of 11),
-   so that comparison shows that |g| is not just time, not that one variant is better. A
-   clock cannot stop a run (it has no level and no band); whether |g| sits at the right
-   level is H7a.
+   trajectories (median +0.83) and in 24 of 24 unseen ones (median +0.91). Most trajectories
+   approach retraining steadily, so any quantity that shrinks with time correlates. |g|
+   beats the clock in only 21 of 51 trajectories (3 more are exact ties), and in 5 of the 24
+   unseen ones. It adds ordering information where time orders the distance poorly (clock
+   below 0.5; 11 trajectories, mostly NegGrad+ at 1%, which overshoots): there |g| beats the
+   clock in 8 of 11. Example: E2 atypical 1% NegGrad+, |g| +0.71 / +0.52 / +0.21 against the
+   clock's -0.40 / -0.38 / -0.42. Every variant beats a weak clock there (8 or 9 of 11; 6 of
+   these 11 clocks are negative, 5 positive up to +0.48), so that comparison shows that |g|
+   is not just time, not that one variant is better. A clock cannot stop a run (it has no
+   level and no band); whether |g| sits at the right level is H7a.
 3. **Class-only matching tracks the wrong thing on atypical sets.** On random sets at 5% and
-   10% its medians are positive (+0.39 to +0.75; at random 1%, fine-tune's is -0.01 with
-   AUC and +0.01 with the tail). On atypical sets at 5% and 10% they
-   are negative for every method and seed (medians -0.52 to -0.96): its |g| grows as the
-   model gets *closer* to retraining. Typical never-seen examples of the same class have
-   lower losses than a retrained model gives atypical ones, so the class-only gap measures
-   difficulty, not membership. This is H7d's mechanism, check by check; it explains why
-   class-only MRS stops at the first check on all 12 atypical runs
+   10% its medians are positive (+0.39 to +0.75; at random 1%, fine-tune's is -0.01 with AUC
+   and +0.01 with the tail). On atypical sets at 5% and 10% they are negative for
+   fine-tuning and NegGrad+ on every seed (SCRUB diverged; medians -0.52 to -0.96): its |g|
+   grows as the model gets *closer* to retraining. Typical never-seen examples of the same
+   class have lower losses than a retrained model gives atypical ones, so the class-only gap
+   measures difficulty, not membership. This is H7d's mechanism, check by check; it explains
+   why class-only MRS stops at the first check on all 12 atypical runs
    (`e5_unseen_conditions.md`).
-4. **The weak spot is NegGrad+ at 1%** (medians +0.46 random and +0.08 atypical in E5;
-   +0.52 in E2 atypical 1%). There NegGrad+ overshoots: its closest checkpoint is at step
-   250-300 at atypical 1% and 350-450 at random 1%, against 450-600 (at or near the cap) at
-   5% and 10%. The AUC gap orders the late checkpoints poorly, while the tail statistic
-   tracks them well (medians +0.85 to +0.98), as the dev trajectories already showed (0007,
-   amendment). It is reported, not acted on: the primary variant is frozen.
+4. **The weak spot is NegGrad+ at 1%** (medians +0.46 random and +0.08 atypical in E5; +0.52
+   in E2 atypical 1%). There NegGrad+ overshoots: its closest checkpoint is at step 250-300
+   at atypical 1% and 350-450 at random 1%, against 550-600 (at or near the cap) at 5% and
+   10%, with one run at 450 (e2_random_10 seed 1). The AUC gap orders the late checkpoints
+   poorly, while the tail statistic tracks them well (medians +0.85 to +0.98), as the dev
+   trajectories already showed (0007, amendment). It is reported, not acted on: the primary
+   variant is frozen.
 5. **On the 12 diverged SCRUB runs, the indicator reads "matched".** Their losses are NaN
-   and their probe accuracy is 0.07-0.12, yet |g| is at most 1.1e-16 at every check, inside
-   the band (epsilon 0.011). Without the utility guard, MRS would accept a broken model;
-   with it, every MRS arm stops at the first check on "guard: utility" (96 of 96: four
-   variants, two guards, 12 runs). A non-finite-loss check belongs before the indicator;
-   it is a limitation of the frozen rule, not a change to it.
+   and their probe accuracy is 0.07-0.12. With the AUC, |g| is at most 1.1e-16 at every
+   check, inside the band (epsilon 0.011). With the tail statistic, |g| = epsilon = 0.1
+   exactly, which also counts as inside because the controller tests |g| <= epsilon. Without
+   the utility guard, MRS would accept a broken model; with it, every MRS arm stops at the
+   first check on "guard: utility" (96 of 96: four variants, two guards, 12 runs). A
+   non-finite-loss check belongs before the indicator; it is a limitation of the frozen
+   rule, not a change to it.
 
 The E4 half (KLoM-lite per checkpoint) is specified in 0017 before any E4 checkpoint was
 scored, and is measured from the cached E4 checkpoints (`e4_ensembles_h7b.md`, #35).

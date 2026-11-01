@@ -92,3 +92,11 @@ def test_report_separates_unseen_conditions_and_compares_with_the_clock():
     assert "clock" in md and "beats the clock" in md
     assert "Unseen conditions" in md
     assert "4 trajectories: 4 with a coefficient" in md
+
+
+def test_a_finite_distance_with_a_non_finite_gap_is_counted_as_such():
+    curve = _curve("e2_random_05", "finetune", 0, [0.3, np.nan, 0.1], [3, 2, 1])
+    t = h7b_table([curve])
+    row = t[t.variant == "mrs_classdiff_auc"].iloc[0]
+    assert math.isnan(row.rho) and row.status == "non-finite gap"
+    assert t[t.variant == "clock"].iloc[0].status == "ok"
