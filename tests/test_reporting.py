@@ -174,9 +174,9 @@ def test_build_rebuilds_every_output_from_the_store_alone(tmp_path):
                                           encoding="utf-8")
     written = {p.name for p in build(tmp_path)}
     assert written == {"mvp.md", "mvp_forgetting.png", "mvp_cost.png", "e5_random.md",
-                       "e5_curves_1pct.png"}
+                       "e5_curves_1pct.png", "arms_replay.md", "h7b_validity.md"}  # 0020
     e5_md = (summary / "e5_random.md").read_text(encoding="utf-8")
-    assert "old numbers" not in e5_md and "gap closed 50%" in e5_md
+    assert "old numbers" not in e5_md and "gap closed 50.0%" in e5_md
     assert e5_md.endswith("\n## Reading (28 Oct)\n\n- kept\n")
     assert build(tmp_path) and (summary / "e5_random.md").read_text(encoding="utf-8") == e5_md
 

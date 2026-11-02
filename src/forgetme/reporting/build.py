@@ -10,12 +10,17 @@ with one command. Rebuilt from the store, with no model and no training:
 * E2 main grid (RQ1-RQ3, RQ5, RQ6), once E2 has run: results/summary/e2_grid.md, with
   E1 as the random 1% cell;
 * E3 across forget-set sizes (RQ5, H3; decision 0014): results/summary/e3_sizes.md;
+* E4 (N7), once its per-example rows are in the store: results/summary/e4_intervals.md,
+  every ensemble minus the retrain-vs-retrain reference with paired intervals;
 * E5 per condition: results/summary/<source without _arms>.md;
 * E5 pooled: e5_both_1pct.md (random and atypical 1%); once E2 has run, e2_arms.md (the
   five E2 cells), e5_all_conditions.md (the pre-registered verdict over all six
   conditions: random 1% from E1 plus the five E2 cells) and e5_unseen_conditions.md (the
   four conditions not seen at the freeze), as the protocol reports both;
-* E5 curves: e5_curves_1pct.png, and e2_curves.png once E2 has run.
+* E5 arms re-decided from their stored curves (decision 0020): arms_replay.md, empty once
+  the stored arms match the current controller;
+* E5 curves: e5_curves_1pct.png, and e2_curves.png once E2 has run;
+* H7b (N8) from the E5 and E2 curves only: results/summary/h7b_validity.md;
 * E4 on the cached models (#35): e4_ensembles_population.md (RQ4, same models) and
   e4_ensembles_h7b.md (H7b's E4 half, decision 0017).
 
@@ -30,8 +35,10 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+import pandas as pd
+
+from forgetme.reporting import arms_replay, e3, e5, e5_figure, mvp, store
 from forgetme.reporting import e2 as e2_grid
-from forgetme.reporting import e3, e5, e5_figure, mvp, store
 
 HISTORICAL = {
     "e5_random_v1": "first E5 run under the pre-registered drift guard; its summary keeps "
@@ -80,6 +87,14 @@ def build(results: str | Path) -> list[Path]:
         out.write_text(mvp.keep_notes(out, e2_grid.report(grid)), encoding="utf-8")
         written.append(out)
 
+    if rows.get("e4_ensembles_examples"):  # E4 per-example rows (#25): paired intervals
+        from forgetme.evaluation.ensemble import intervals_report
+
+        out = summary / "e4_intervals.md"
+        out.write_text(mvp.keep_notes(out, intervals_report(
+            pd.DataFrame(rows["e4_ensembles_examples"]))), encoding="utf-8")
+        written.append(out)
+
     e3_sources = {s: mvp.dedupe(r) for s, r in rows.items()
                   if s.startswith("e3_") and kinds.get(s) == "runs"}
     if e3_sources:  # 1% (e3_convex) and the 5% / 10% cells of decision 0014
@@ -107,6 +122,11 @@ def build(results: str | Path) -> list[Path]:
         if [s for s in e2 if s != UNSEEN_EXCLUDED]:
             summarize("e5_unseen_conditions", [s for s in e2 if s != UNSEEN_EXCLUDED])
 
+    if arms:  # every MRS arm re-decided from its curves; lists none once in step (0020)
+        out = summary / "arms_replay.md"
+        out.write_text(arms_replay.report(rows), encoding="utf-8")
+        written.append(out)
+
     curves = sorted(s for s, k in kinds.items() if k == "curves")
     for name, names in (("e5_curves_1pct", [s for s in curves if s.startswith("e5_")]),
                         ("e2_curves", [s for s in curves if s.startswith("e2_")])):
@@ -114,13 +134,23 @@ def build(results: str | Path) -> list[Path]:
             out = summary / f"{name}.png"
             e5_figure.figure([r for s in names for r in rows[s]], out)
             written.append(out)
+    from forgetme.evaluation.validity import curve_sources
+    from forgetme.evaluation.validity import report as h7b_report
+
+    h7b = curve_sources(curves)
+    if h7b:  # H7b (N8): does |g| track the distance to retraining, check by check?
+        out = summary / "h7b_validity.md"
+        out.write_text(mvp.keep_notes(out, h7b_report([r for s in h7b for r in rows[s]])),
+                       encoding="utf-8")
+        written.append(out)
     for source in sorted(rows):  # E4 on the cached models (#35): population attacks, H7b
         if source.startswith("e4_") and source.endswith(("_population", "_h7b")):
-            from forgetme.reporting.e4 import h7b_report, population_report
+            from forgetme.reporting.e4 import h7b_report as e4_h7b_report
+            from forgetme.reporting.e4 import population_report
 
             out = summary / f"{source}.md"
             text = (population_report(rows[source]) if source.endswith("_population")
-                    else h7b_report(rows[source]))
+                    else e4_h7b_report(rows[source]))
             out.write_text(mvp.keep_notes(out, text), encoding="utf-8")
             written.append(out)
     return written

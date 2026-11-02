@@ -65,57 +65,57 @@ Primary MRS variant (0007) under the primary distance (0010).
 
 **mrs_classdiff_auc (w1_log1p): NOT MET**
 
-- finetune: w1_log1p fixed 0.361, oracle 0.347, mrs_classdiff_auc 0.354 -> gap closed 50% (3 runs), compute ABOVE the fixed budget -> does not meet
-- neggrad_plus: w1_log1p fixed 0.332, oracle 0.257, mrs_classdiff_auc 0.267 -> gap closed 86% (3 runs), compute ABOVE the fixed budget -> does not meet
-- scrub: w1_log1p fixed nan, oracle nan, mrs_classdiff_auc nan -> gap closed nan% (3 runs; 3 of 3 runs diverged, means over the others), compute within the fixed budget -> does not meet
+- finetune: w1_log1p fixed 0.361, oracle 0.347, mrs_classdiff_auc 0.354 -> gap closed 50.4% (3 runs), compute ABOVE the fixed budget -> does not meet
+- neggrad_plus: w1_log1p fixed 0.332, oracle 0.257, mrs_classdiff_auc 0.267 -> gap closed 86.4% (3 runs), compute ABOVE the fixed budget -> does not meet
+- scrub: all 3 runs diverged (decision 0015) -> does not meet
 
 ## Sensitivity (declared in 0012; never changes the verdict)
 
 **mrs_classdiff_auc (w1): NOT MET**
 
-- finetune: w1 fixed 0.958, oracle 0.933, mrs_classdiff_auc 0.946 -> gap closed 49% (3 runs), compute ABOVE the fixed budget -> does not meet
-- neggrad_plus: w1 fixed 0.903, oracle 0.721, mrs_classdiff_auc 0.745 -> gap closed 87% (3 runs), compute ABOVE the fixed budget -> does not meet
-- scrub: w1 fixed nan, oracle nan, mrs_classdiff_auc nan -> gap closed nan% (3 runs; 3 of 3 runs diverged, means over the others), compute within the fixed budget -> does not meet
+- finetune: w1 fixed 0.958, oracle 0.933, mrs_classdiff_auc 0.946 -> gap closed 49.3% (3 runs), compute ABOVE the fixed budget -> does not meet
+- neggrad_plus: w1 fixed 0.903, oracle 0.721, mrs_classdiff_auc 0.745 -> gap closed 86.6% (3 runs), compute ABOVE the fixed budget -> does not meet
+- scrub: all 3 runs diverged (decision 0015) -> does not meet
 
 **mrs_classdiff_tail (w1_log1p): NOT MET**
 
-- finetune: w1_log1p fixed 0.361, oracle 0.347, mrs_classdiff_tail 0.354 -> gap closed 50% (3 runs), compute ABOVE the fixed budget -> does not meet
-- neggrad_plus: w1_log1p fixed 0.332, oracle 0.257, mrs_classdiff_tail 0.271 -> gap closed 82% (3 runs), compute ABOVE the fixed budget -> does not meet
-- scrub: w1_log1p fixed nan, oracle nan, mrs_classdiff_tail nan -> gap closed nan% (3 runs; 3 of 3 runs diverged, means over the others), compute within the fixed budget -> does not meet
+- finetune: w1_log1p fixed 0.361, oracle 0.347, mrs_classdiff_tail 0.354 -> gap closed 50.4% (3 runs), compute ABOVE the fixed budget -> does not meet
+- neggrad_plus: w1_log1p fixed 0.332, oracle 0.257, mrs_classdiff_tail 0.271 -> gap closed 82.2% (3 runs), compute ABOVE the fixed budget -> does not meet
+- scrub: all 3 runs diverged (decision 0015) -> does not meet
 
 **mrs_class_auc (w1_log1p): NOT MET**
 
-- finetune: w1_log1p fixed 0.361, oracle 0.347, mrs_class_auc 0.381 -> gap closed -156% (3 runs), compute within the fixed budget -> does not meet
-- neggrad_plus: w1_log1p fixed 0.332, oracle 0.257, mrs_class_auc 0.374 -> gap closed -56% (3 runs), compute within the fixed budget -> does not meet
-- scrub: w1_log1p fixed nan, oracle nan, mrs_class_auc nan -> gap closed nan% (3 runs; 3 of 3 runs diverged, means over the others), compute within the fixed budget -> does not meet
+- finetune: w1_log1p fixed 0.361, oracle 0.347, mrs_class_auc 0.381 -> gap closed -155.7% (3 runs), compute within the fixed budget -> does not meet
+- neggrad_plus: w1_log1p fixed 0.332, oracle 0.257, mrs_class_auc 0.374 -> gap closed -55.5% (3 runs), compute within the fixed budget -> does not meet
+- scrub: all 3 runs diverged (decision 0015) -> does not meet
 
 **mrs_class_tail (w1_log1p): NOT MET**
 
-- finetune: w1_log1p fixed 0.361, oracle 0.347, mrs_class_tail 0.381 -> gap closed -156% (3 runs), compute within the fixed budget -> does not meet
-- neggrad_plus: w1_log1p fixed 0.332, oracle 0.257, mrs_class_tail 0.374 -> gap closed -56% (3 runs), compute within the fixed budget -> does not meet
-- scrub: w1_log1p fixed nan, oracle nan, mrs_class_tail nan -> gap closed nan% (3 runs; 3 of 3 runs diverged, means over the others), compute within the fixed budget -> does not meet
+- finetune: w1_log1p fixed 0.361, oracle 0.347, mrs_class_tail 0.381 -> gap closed -155.7% (3 runs), compute within the fixed budget -> does not meet
+- neggrad_plus: w1_log1p fixed 0.332, oracle 0.257, mrs_class_tail 0.374 -> gap closed -55.5% (3 runs), compute within the fixed budget -> does not meet
+- scrub: all 3 runs diverged (decision 0015) -> does not meet
 
 **mrs_classdiff_auc_guard2 (w1_log1p): NOT MET**
 
-- finetune: w1_log1p fixed 0.361, oracle 0.347, mrs_classdiff_auc_guard2 0.354 -> gap closed 50% (3 runs), compute ABOVE the fixed budget -> does not meet
-- neggrad_plus: w1_log1p fixed 0.332, oracle 0.257, mrs_classdiff_auc_guard2 0.257 -> gap closed 100% (3 runs), compute ABOVE the fixed budget -> does not meet
-- scrub: w1_log1p fixed nan, oracle nan, mrs_classdiff_auc_guard2 nan -> gap closed nan% (3 runs; 3 of 3 runs diverged, means over the others), compute within the fixed budget -> does not meet
+- finetune: w1_log1p fixed 0.361, oracle 0.347, mrs_classdiff_auc_guard2 0.354 -> gap closed 50.4% (3 runs), compute ABOVE the fixed budget -> does not meet
+- neggrad_plus: w1_log1p fixed 0.332, oracle 0.257, mrs_classdiff_auc_guard2 0.257 -> gap closed 100.0% (3 runs), compute ABOVE the fixed budget -> does not meet
+- scrub: all 3 runs diverged (decision 0015) -> does not meet
 
 **mrs_classdiff_tail_guard2 (w1_log1p): NOT MET**
 
-- finetune: w1_log1p fixed 0.361, oracle 0.347, mrs_classdiff_tail_guard2 0.354 -> gap closed 50% (3 runs), compute ABOVE the fixed budget -> does not meet
-- neggrad_plus: w1_log1p fixed 0.332, oracle 0.257, mrs_classdiff_tail_guard2 0.257 -> gap closed 100% (3 runs), compute ABOVE the fixed budget -> does not meet
-- scrub: w1_log1p fixed nan, oracle nan, mrs_classdiff_tail_guard2 nan -> gap closed nan% (3 runs; 3 of 3 runs diverged, means over the others), compute within the fixed budget -> does not meet
+- finetune: w1_log1p fixed 0.361, oracle 0.347, mrs_classdiff_tail_guard2 0.354 -> gap closed 50.4% (3 runs), compute ABOVE the fixed budget -> does not meet
+- neggrad_plus: w1_log1p fixed 0.332, oracle 0.257, mrs_classdiff_tail_guard2 0.257 -> gap closed 100.0% (3 runs), compute ABOVE the fixed budget -> does not meet
+- scrub: all 3 runs diverged (decision 0015) -> does not meet
 
 **mrs_class_auc_guard2 (w1_log1p): NOT MET**
 
-- finetune: w1_log1p fixed 0.361, oracle 0.347, mrs_class_auc_guard2 0.381 -> gap closed -156% (3 runs), compute within the fixed budget -> does not meet
-- neggrad_plus: w1_log1p fixed 0.332, oracle 0.257, mrs_class_auc_guard2 0.374 -> gap closed -56% (3 runs), compute within the fixed budget -> does not meet
-- scrub: w1_log1p fixed nan, oracle nan, mrs_class_auc_guard2 nan -> gap closed nan% (3 runs; 3 of 3 runs diverged, means over the others), compute within the fixed budget -> does not meet
+- finetune: w1_log1p fixed 0.361, oracle 0.347, mrs_class_auc_guard2 0.381 -> gap closed -155.7% (3 runs), compute within the fixed budget -> does not meet
+- neggrad_plus: w1_log1p fixed 0.332, oracle 0.257, mrs_class_auc_guard2 0.374 -> gap closed -55.5% (3 runs), compute within the fixed budget -> does not meet
+- scrub: all 3 runs diverged (decision 0015) -> does not meet
 
 **mrs_class_tail_guard2 (w1_log1p): NOT MET**
 
-- finetune: w1_log1p fixed 0.361, oracle 0.347, mrs_class_tail_guard2 0.381 -> gap closed -156% (3 runs), compute within the fixed budget -> does not meet
-- neggrad_plus: w1_log1p fixed 0.332, oracle 0.257, mrs_class_tail_guard2 0.374 -> gap closed -56% (3 runs), compute within the fixed budget -> does not meet
-- scrub: w1_log1p fixed nan, oracle nan, mrs_class_tail_guard2 nan -> gap closed nan% (3 runs; 3 of 3 runs diverged, means over the others), compute within the fixed budget -> does not meet
+- finetune: w1_log1p fixed 0.361, oracle 0.347, mrs_class_tail_guard2 0.381 -> gap closed -155.7% (3 runs), compute within the fixed budget -> does not meet
+- neggrad_plus: w1_log1p fixed 0.332, oracle 0.257, mrs_class_tail_guard2 0.374 -> gap closed -55.5% (3 runs), compute within the fixed budget -> does not meet
+- scrub: all 3 runs diverged (decision 0015) -> does not meet
 

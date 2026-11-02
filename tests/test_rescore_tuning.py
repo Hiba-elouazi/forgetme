@@ -103,3 +103,13 @@ def test_rescore_ignores_rows_outside_the_current_grid(tmp_path):
     text = rt.run(cfg, n_boot=20).read_text(encoding="utf-8")
     assert text.startswith("# Dev tuning re-scored") and "4 checkpoints" in text
     assert "0.777" not in text
+
+
+def test_a_drop_of_exactly_one_point_is_feasible():
+    """Pins "at most 1 point lost" (0020) on a 1,000-example probe grid, through the same
+    `drop_exceeds` as `tune.select`. The old form here (`probe >= original - limit`) already
+    kept exact 1-point drops; the float slip of 0020 was in the guard's form."""
+    rows = [{**r, "probe_acc": 0.985} for r in _rows()[:2]]
+    out = rt.compare(rows, REF, orig_probe_acc=0.995, frozen={"m": ({"lr": 2}, 50)},
+                     n_boot=20)["m"]
+    assert out["n_feasible_settings"] == 2 and out["frozen_feasible"]
