@@ -1,6 +1,6 @@
 # Gates (proposal 10.2): status and evidence
 
-Status on 31 Oct (week 1 started Monday 26 Oct). Each gate lists its criteria verbatim
+Status on 2 Nov (week 1 started Monday 26 Oct). Each gate lists its criteria verbatim
 in short, the evidence, and what is still open. Updated as gates are reached.
 
 | Gate | Due (end of week) | Status |
@@ -9,7 +9,7 @@ in short, the evidence, and what is still open. Updated as gates are reached.
 | G1 Memorization signal | 2 (8 Nov) | **met as restated (0005); failed as written, disclosed** |
 | G2 MVP | 4 (22 Nov) | **met** (29 Oct): all 5 criteria, the protocol frozen with #16 |
 | G3 Main grid | 6 (6 Dec) | **met** (30 Oct, recorded 31 Oct): all 3 criteria, E2 merged with #28 |
-| G4 Results frozen | 8 (20 Dec) | not yet due; E5 complete, H7a and H7b in review (#30, #31, #35), 0016 run (results in review) |
+| G4 Results frozen | 8 (20 Dec) | not yet due; E5 complete, H7b's E2/E5 half merged (#30), H7a and H7b's E4 half in review (#31, #35), 0016 run (results in review, #42) |
 | M5 Delivered | 10 (3 Jan) | not yet due; one item already met |
 
 ## G0: compute calibrated (met)
@@ -40,9 +40,10 @@ in short, the evidence, and what is still open. Updated as gates are reached.
 | Novelty re-check done | **met** | #8's text (Nourhane), merged via #16; repeated 29 Oct (`docs/literature/novelty-check.md`): MRS still novel, claim narrowed (PURGE, MASC and MU-Mis are retrain-free stopping rules tied to their own methods). The "cited by" screen and the full-text reading followed on 29 Oct (same file) |
 | Both of you reviewed the MVP against the protocol | **met** | Nourhane's reading of the timing-laptop E1 (#18) and Hiba's approving review of #18 (29 Oct) |
 
-If G2 failed: cut all stretch goals and keep the core. Nothing points that way: the MVP
-replicates on three machines with the same ranking of methods
-(`results/summary/replication_e1_mvp.md`).
+If G2 failed: cut all stretch goals and keep the core. Nothing points that way: by mean
+raw W1, the MVP gives the same ranking of methods on three machines
+(`python -m forgetme.reporting.replication`; Hiba's laptop is in unmerged PR #9, with SCRUB
+v1 at 550 steps, which the tool flags rather than compares).
 
 ## G3: main grid (week 6)
 
@@ -63,20 +64,21 @@ figures; every failed run documented. If it fails: report MRS as a negative resu
 pre-registered criterion is NOT MET on all six conditions and on the four unseen ones), or
 switch to fallback (e).
 
-| Criterion | Status (31 Oct) |
+| Criterion | Status (2 Nov) |
 | --- | --- |
-| E5 complete | **met** (1%: 27 Oct; E2 cells: #28). Criterion 7.5 is **NOT MET** on all six conditions and on the four unseen ones, reported as the pre-registered negative result |
-| H7a measured | in review (#31): re-run on the timing laptop under the frozen band (signed verdicts, power on subsets) |
-| H7b measured | in review: E2/E5 half descriptive, next to a step-counter baseline (#30, decision 0017, Hiba to sign); E4 half specified in 0017, to run on the cached E4 checkpoints (#35) |
+| E5 complete | **met** (1%: 27 Oct; E2 cells: #28). Criterion 7.5 is **NOT MET** on all six conditions and on the four unseen ones, in both versions of decision 0020 (the utility guard corrected to "more than 1 point", #47; E5 at 1% re-run with #49, E2's arms in review, #53), reported as the pre-registered negative result |
+| H7a measured | in review (#31, decision 0019, Hiba to sign): re-run on the timing laptop under the frozen band (signed verdicts, power on subsets) |
+| H7b measured | E2/E5 half **measured** (#30, merged 2 Nov): descriptive, next to a step-counter baseline (decision 0017, signed by both). E4 half specified in 0017 and run by Hiba on the cached E4 checkpoints; results in review (#35) |
 | Final figures | open |
 | Every failed run documented | **met once #44 merges**: `docs/runs-log.md` lists every failed (SCRUB 12/12 at 5-10%, #24, 0015), interrupted (E1, #18) and superseded run, with where its rows are |
 
 Exploratory, outside the verdict: NegGrad+ with a 4x cap at 5% and 10% (0016, decided in
-#32; run on the timing laptop on 1 Nov, results in review).
+#32; run on the timing laptop on 1 Nov, results in review, #42).
 
 **Stretch after G3 met early.** The proposal (section 5) allows SSD "only if gate G3 in week
-6 is met early". G3 was met in week 1, so SSD is proposed as the stretch method (decision
-0018, #41; Nourhane signed 1 Nov), outside E5, MRS and criterion 7.5.
+6 is met early". G3 was met in week 1, so SSD is added as the stretch method (decision 0018,
+signed by both and merged with #41 on 1 Nov), outside E5, MRS and criterion 7.5: dev tuning
+selected alpha 2, lam 1. Its E2 runs (timing laptop, 1 Nov) are in review (#48).
 
 ## M5: delivered (week 10)
 
