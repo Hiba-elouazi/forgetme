@@ -13,7 +13,7 @@ marked "(on #NN, not merged)" points to rows or text that exist only on that ope
 | Run | What happened | Where it is | Counted or dropped | What followed |
 | --- | --- | --- | --- | --- |
 | SCRUB (max_epochs 1) at 5% and 10%, E2 (12 runs, timing laptop) | The single max pass amplifies a float-level KL about six-fold per batch; the weights reach NaN by batch 16-20 (test accuracy 0.10) | `e2_{random,atypical}_{05,10}` runner rows and arms; issue #24 | Counted as diverged in every column, never averaged or dropped | The rule was set after one E2 row (0015, disclosed). Not re-tuned in the confirmatory analysis |
-| The same 12 runs, inside MRS (96 MRS arms) | On the NaN models the AUC variant's g is -5.6e-17 and the tail variant's g equals its band (0.1); all 96 arms stop on the utility guard at check 0 (0020 moves none of them) | the g values: `e2_*_05/10_curves`; the arms: `e2_*_05/10_arms` | Counted | In H7a, diverged runs have no band (0019, proposed, post-data; on #31, not merged). H7b counts them as `diverged` (on #30, not merged). `limitations.md` does not discuss MRS on diverged runs yet: to be added |
+| The same 12 runs, inside MRS (96 MRS arms) | On the NaN models the AUC variant's g is -5.6e-17 and the tail variant's g equals its band (0.1); all 96 arms stop on the utility guard at check 0 (0020 moves none of them) | the g values: `e2_*_05/10_curves`; the arms: `e2_*_05/10_arms` | Counted | In H7a, diverged runs have no band (0019, proposed, post-data; on #31, not merged). H7b counts them as `diverged` (#30, merged 2 Nov). `limitations.md` discusses MRS on diverged runs (on #38, not merged) |
 | SSD (stretch, 0018) on every atypical E2 set (9 of 18 SSD runs, timing laptop) | The model collapses: test accuracy 0.11-0.34, forget accuracy 0.10-0.24 against the retrained model's 0.68-0.70 | `e2ssd_atypical_*` (on #48, not merged) | Counted: the runs are finite, so not diverged under 0015 | Diagnosed after the result (Hiba, cloud originals, seed 0, no training): alpha 2 selects 38-62% of the weights on atypical sets against 6% at random 5%. The numbers are in #48's comment and its reading (on #48, not merged) |
 
 ## Runs that were interrupted
@@ -38,7 +38,7 @@ marked "(on #NN, not merged)" points to rows or text that exist only on that ope
 | E3 at 1%, 5% and 10%, cloud | The timing laptop's rows (#28) | The store keeps one machine per source; closeness and FLOPs are identical, only seconds differ | `e3_convex` (1%): cloud rows from 724199c, in git; `e3_random_05/10`: git at 5e3971f |
 | H7a, first run (30 Oct, timing laptop) | The re-run of 31 Oct under the frozen rule | float32 losses, each scored model's own tau, and unsigned rejection (Hiba, review of #31) | Rows replaced in `h7a` (on #31, not merged); the first reading kept in git history |
 | H7a re-run, first table (commit 8416354) | The same rows, read with the bands of diverged runs left out | The 12 diverged SCRUB runs had bands computed on NaN weights (0019, proposed, after the data, disclosed: 28/36 with them, 34/36 without) | Same `h7a` rows (on #31, not merged); both numbers in 0019 |
-| 17 of 504 MRS arms, under the old utility guard | The same arms re-decided under 0020 (the guard fires on *more than* 1 point, as written) | Float rounding made the guard fire on exactly 1 point; found after E2 and E5 had been seen (0020, signed by both) | The 9 E5 arms: `e5_{random,atypical}_{arms,curves}` replaced by the cloud re-run (#49), pre-0020 rows in git at 4f9e554, both versions in 0020's table. The 8 E2 arms (`e2_atypical_01`, `e2_atypical_10`, `e2_random_05`): the timing laptop's re-run rewrites all five E2 `_arms` sources (in progress); until then `arms_replay.md` lists them. Criterion numbers that moved: -370% -> -295% (NegGrad+, 1%), 42% -> 45% and 87% -> 89% (unseen), 41.2% -> 49.7% (fine-tuning, all six) |
+| 17 of 504 MRS arms, under the old utility guard | The same arms re-decided under 0020 (the guard fires on *more than* 1 point, as written) | Float rounding made the guard fire on exactly 1 point; found after E2 and E5 had been seen (0020, signed by both) | The 9 E5 arms: `e5_{random,atypical}_{arms,curves}` replaced by the cloud re-run (#49), pre-0020 rows in git at 4f9e554, both versions in 0020's table. The 8 E2 arms (`e2_atypical_01`, `e2_atypical_10`, `e2_random_05`): the timing laptop's re-run rewrote all five E2 `_arms` and `_curves` sources (#53, merged 2 Nov; only `stops` changed in the curves), pre-0020 rows in git at 6d1fa86 (main just before #53); `arms_replay.md` now lists no arm. Criterion numbers that moved: -370% -> -295% (NegGrad+, 1%), 42% -> 45% and 87% -> 89% (unseen), 41.2% -> 49.7% (fine-tuning, all six) and 44.4% -> 46.5% (NegGrad+, all six) |
 
 ## Kept alongside, not replaced
 
@@ -50,7 +50,8 @@ marked "(on #NN, not merged)" points to rows or text that exist only on that ope
 ## Not failures, recorded for completeness
 
 - **0016 (exploratory):** all 12 runs reproduced #28's first 600 steps bit for bit. Under
-  0020, two of them move: atypical 10% seed 0 (650 -> 800) and seed 1 (450 -> 550); they are
-  re-run before #42 merges. The 8 `x0016_*` sources exist only on #42 (not merged).
+  0020, two of them move: atypical 10% seed 0 (650 -> 800) and seed 1 (450 -> 550), both
+  still on the utility guard; they were re-run on the timing laptop on 2 Nov (6ce2daf). The 8
+  `x0016_*` sources exist only on #42 (not merged).
 - **CI, 31 Oct:** GitHub Actions did not start jobs for about two hours (no runner
   assigned). Failed checks in that window were re-run once jobs started again (#39, #40).
