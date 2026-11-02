@@ -92,7 +92,7 @@ main grid with its E5 stopping arms, `docs/runbook-e2.md`.
 | `python -m forgetme.runner configs/stretch/e2ssd_<cell>.yaml` | SSD on an E2 cell (stretch, 0018), from cached models | about 20 min per cell (timing laptop) |
 | `python -m forgetme.reporting.store --only <source> ...` | Folds only the named `results/<source>.jsonl` into the store, for a machine whose other local rows must not replace the store's (#35, not merged) | seconds |
 
-## Results so far (1 Nov; numbers from `results/summary/` on main, or from the open PR named in the row)
+## Results so far (2 Nov; numbers from `results/summary/` on main, or from the open PR named in the row)
 
 The pre-registered success criterion of MRS (protocol, section 7.5) is **NOT MET**: not at
 1%, not on all six conditions, and not on the four conditions not seen at the freeze
@@ -105,23 +105,23 @@ rounding. 17 of 504 MRS arms now decide later, and 7.5 stays NOT MET everywhere.
 unseen conditions fine-tuning closes 42% -> 45% of the gap and NegGrad+ 87% -> 89%, both with
 more compute than the fixed budget; on all six conditions fine-tuning goes from 41.2% to
 49.7%, below the 50% bar and over the compute limit too; at 1%, NegGrad+ goes from -370% to
--295%. E5 at 1% is re-run (#49); until the five E2 cells are re-run on the timing laptop (in
-progress), the E2 and pooled E5 summaries show the pre-0020 numbers and `arms_replay.md` lists
-the 8 arms that differ.
+-295%. Both re-runs are on main: E5 at 1% in the cloud (#49) and the five E2 cells on the
+timing laptop (#53). `arms_replay.md` lists no arm that decides differently, and every
+summary shows the post-0020 numbers; 0020 gives both versions.
 
 | Question | Finding | Where |
 | --- | --- | --- |
 | Do the methods reach retraining? (E1, E2) | Closest: NegGrad+ at random 1%, W1 log1p 0.021 against a floor of 0.015 (1.6x); its paired excess contains 0 on 3 of 3 timing-laptop seeds but excluded 0 on 2 of 3 cloud seeds (raw W1). SCRUB's contains 0 on one seed, where it loses 2.65 points of retained accuracy. Beyond 1%, NegGrad+ is 14-27x the floor; SCRUB diverges in 12 of 12 runs at 5% and 10% (0015) | `mvp.md`, `e2_grid.md` |
 | Close on average = forgotten? (E4, RQ4) | By the LRT, NegGrad+ removes 38% (random) and 42% (atypical) of the original's excess; fine-tuning and SCRUB remove nothing measurable at random. By KLoM no method is measurably closer than the original, and every method also moves retained or never-seen points. E4 is not paired with E1 | `e4_intervals.md` |
 | Does MRS stop well? (E5, H7c) | NOT MET. Beyond 1% the transferred budget is too short, so improving on it costs compute; at 1% the utility guard binds first for NegGrad+ and SCRUB; SCRUB diverges at 5% and 10% | `e5_unseen_conditions.md`, `arms_replay.md` |
-| Is the indicator calibrated and valid? (H7a, H7b) | In review (#31, #30). H7a: the primary variant accepts 34 of 36 retrains (95% CP 81-99%) and rejects 18 of 18 originals when diverged runs' bands are left out (0019, proposed, post-data); with them kept it accepts 28 of 36 (not met). Met as a point estimate, not with confidence. H7b, descriptive (0017): \|g\| is positively correlated with the distance in 49 of 51 trajectories, a step counter in 45 of 51 | `h7a_calibration.md` (#31), `h7b_validity.md` (#30) |
-| Does difficulty matching matter? (H7d) | Yes, on atypical sets: without it MRS stops every atypical run at its first check | `e5_unseen_conditions.md` |
+| Is the indicator calibrated and valid? (H7a, H7b) | H7a in review (#31); H7b on main (#30). H7a: the primary variant accepts 34 of 36 retrains (95% CP 81-99%) and rejects 18 of 18 originals when diverged runs' bands are left out (0019, proposed, post-data); with them kept it accepts 28 of 36 (not met). Met as a point estimate, not with confidence. H7b, descriptive (0017): \|g\| is positively correlated with the distance in 49 of 51 trajectories, a step counter in 45 of 51 | `h7a_calibration.md` (#31), `h7b_validity.md` |
+| Does difficulty matching matter? (H7d) | Yes, on atypical sets: without it MRS stops every atypical run at its first check; with it, NegGrad+'s MRS closes 92% of the gap on atypical 5% and 10% (89% before 0020) | `e5_unseen_conditions.md` |
 | Atypical deletions (RQ6) | The original is 4-5x farther from retraining on atypical than on random sets of the same size | `e2_grid.md` |
 | Positive control (E3, convex) | One Newton step closes 89-96% of the distance to the exact optimum; its cost grows with the request | `e3_sizes.md` |
-| Longer budget (0016, exploratory) | In review (#42): with a 4x cap NegGrad+ still improves up to the cap, and \|g\| never enters the band; its 4x oracle is still 4.8-19.7 noise floors from retraining, at 32.8% of a retrain; two atypical 10% runs are re-run under 0020 before #42 merges | `x0016_exploratory.md` (#42) |
+| Longer budget (0016, exploratory) | In review (#42): with a 4x cap NegGrad+ still improves up to the cap (the oracle is censored), and the primary variant's \|g\| never enters its band; the 4x oracle is still 4.8-19.7 noise floors from retraining, at 32.8% of a retrain. MRS is ended by the cap on random sets and by the guards on atypical sets (the two atypical 10% runs re-decided under 0020 on 2 Nov) | `x0016_exploratory.md` (#42) |
 | Stretch method SSD (0018) | In review (#48): cost 5.1-6.1% of a retrain, as predicted. At random 1%, 3.2x the floor (fine-tuning 5.4x), but its retained accuracy drops more than 1 point below the original's on 3 of 3 seeds (15 of 18 runs overall). On every atypical set it collapses the model (test accuracy 0.11-0.34, 9 of 9 runs). Diagnosed after the result: alpha 2, tuned on random dev, selects 38-62% of the weights on atypical sets against 6% at random 5%, a transfer failure of the tuned setting, not an implementation bug | `e2_grid.md` (#48) |
 
-Failed, interrupted and superseded runs will be listed in `docs/runs-log.md` (#44, in review); every
+Failed, interrupted and superseded runs are listed in `docs/runs-log.md` (#44, in review); every
 rule changed after seeing data is a decision record marked as such (`docs/decisions/`).
 No result here is a formal guarantee of forgetting for a neural network.
 
@@ -130,14 +130,14 @@ No result here is a formal guarantee of forgetting for a neural network.
 | Item | Owner | State |
 | --- | --- | --- |
 | Report: introduction, methods, cost, evaluation, privacy, MRS validation, related work, limitations, conclusion | both (proposal 9.5) | drafts in `docs/report/`; in review: evaluation and privacy (#34), MRS validation (#33), related work and conclusion (#38) |
-| G4 first (20 Dec): the 0020 re-runs (#49 done; E2 cells on the timing laptop, until `arms_replay.md` lists none); merge #30, #31 (0019 signed by both), #42, #44 and #48 | both | in progress |
+| G4 first (20 Dec): merge #31 (0019 signed by both), #42, #44 and #48; the 0020 re-runs are done (#49, #53) and #30 is merged | both | in progress |
 | Final figures (`reporting/figures.py`) | Nourhane | #43 |
 | Same-model population attacks and H7b's E4 half (cloud, cached E4 models) | Nourhane, run by Hiba | #35 |
 | SSD as the stretch method on the E2 cells (0018) | Hiba (code), Nourhane (laptop run) | done; in review (#48) |
-| Reproduction from a fresh clone (proposal 10, 12.2) | both | tables met (`docs/gates.md`); figures byte-identical on the same machine only; re-check after #43 and the 0020 re-runs, and record the environment |
+| Reproduction from a fresh clone (proposal 10, 12.2) | both | tables met (`docs/gates.md`); figures byte-identical on the same machine only; re-check after #43, and record the environment (each E0-E3 row already stores Python, torch, OS and threads) |
 | Claims checklist (proposal 12.2, `docs/report/README.md`) | both | 1 of 10 ticked |
-| Demo rehearsed twice, offline (`docs/demo.md`) | both | to do |
-| Slides (proposal 9.5: each presents her half and rehearses questions on the other's) | both | draft deck ready, numbers to update after the 0020 re-runs |
+| Demo rehearsed twice, offline (`docs/demo.md`) | Nourhane (timing laptop) | to do |
+| Slides (proposal 9.5: each presents her half and rehearses questions on the other's) | both | draft deck ready, with the post-0020 numbers (2 Nov); cover (supervisor, date) to fill |
 
 ## Rules that the tests enforce
 
