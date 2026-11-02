@@ -62,11 +62,11 @@ retrained model at deployment.
    models (Yang & Yeung 2026). To our knowledge, after screening the papers citing SCRUB,
    Hayes et al. and Zhao et al. (`docs/literature/novelty-check.md`), MRS is the first
    rule that combines four properties: one rule for several iterative methods
-   (fine-tuning, NegGrad+, SCRUB as tuned); per-example losses compared with never-seen references
-   matched on class and difficulty, by a stratified AUC rather than one aggregate error; a
-   tolerance from a permutation test, held for two checks; and an evaluation of every stop
-   against retraining oracles. A retrain-free stopping rule is not new by itself; this
-   combination is the claim.
+   (fine-tuning, NegGrad+, SCRUB as tuned); an online decision without a retrained model
+   at deployment; never-seen references matched on class and difficulty, compared by a
+   stratified AUC rather than one aggregate error; and every stop audited against
+   retraining oracles, on a testbed small enough to retrain for every condition. A
+   retrain-free stopping rule is not new by itself; this combination is the claim.
 2. **An oracle-audited comparison at small scale.** Fine-tuning, NegGrad+ and SCRUB
    against retraining on random and atypical forget sets of 1-10%, with population
    and per-example ensemble membership tests on the same models (E4), costs counted in
@@ -107,8 +107,9 @@ compliance is made (`limitations.md`).
   (`e4_intervals.md`).
 - **Beyond 1%, no method gets close at its transferred budget** (E2, five cells, timing
   laptop). At random 5% NegGrad+ leaves the primary distance at 0.083 against the
-  original's 0.095; the budgets tuned at 1% are fixed numbers of steps, so each forget
-  example is seen 15 and 7.5 times at 5% and 10% instead of 75. SCRUB as tuned diverged
+  original's 0.095, with a noise floor of 0.006 (14.3 and 16.4 floors, `e2_grid.md`);
+  the budgets tuned at 1% are fixed numbers of steps, so each forget example is seen 15
+  and 7.5 times at 5% and 10% instead of 75. SCRUB as tuned diverged
   in every run at 5% and 10% (decision 0015). On atypical sets the original is 4-5 times
   farther from retraining than on random ones of the same size (`e2_grid.md`).
 - **The positive control works, and its cost grows with the request.** Newton removal

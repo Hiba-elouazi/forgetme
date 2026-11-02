@@ -126,9 +126,10 @@ and H7a 17-30% on random sets [pending #31].
 
 To our knowledge, MRS is the first stopping rule that combines four properties:
 
-1. one rule for several iterative methods;
+1. one rule for several iterative methods (fine-tuning, NegGrad+, SCRUB as tuned);
 2. an online decision without a retrained model at deployment;
-3. never-seen references matched on class and difficulty;
+3. never-seen references matched on class and difficulty, compared by a stratified AUC
+   rather than one aggregate error;
 4. every stop audited against retraining oracles, on a testbed small enough to retrain for
    every condition.
 

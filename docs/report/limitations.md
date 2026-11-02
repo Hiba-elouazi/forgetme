@@ -43,8 +43,8 @@ are disclosed with their records:
 - SCRUB's max pass (0013, after E1 and E5 at 1%);
 - the reporting rule for diverged runs (0015, after one E2 row);
 - H7b's descriptive reading (0017, after the curves);
-- how H7a's bands combine and that diverged runs have none (0019, after the laptop
-  re-run);
+- how H7a's bands combine and that diverged runs have none (0019, proposed, #31, after
+  the laptop re-run);
 - the utility guard corrected to the written rule, "more than 1 point" (0020, after every
   E2 and E5 result; both versions reported).
 

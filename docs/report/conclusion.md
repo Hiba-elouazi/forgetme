@@ -51,7 +51,7 @@ was added after the core results under the proposal's stretch clause (0018).
    runs, and MRS uses more compute.
 
    Where MRS stops when the cap no longer binds is the exploratory question of 0016
-   [pending #42].
+   (`x0016_exploratory.md`).
 2. **The indicator behind MRS does part of its job** [H7a pending #31; H7b on main, #30].
    - It puts all 18 untouched originals on the "still a member" side and 34 of 36
      retrained draws inside its band. That meets H7a's 90% as a point estimate, not
