@@ -13,6 +13,7 @@ first, as the risk table asks.
 | `cost.md` | Cost results (RQ5): E1 and E3 at 1%; E2 expectations from the frozen budgets | Hiba | first draft, before E2 |
 | `evaluation.md` | Evaluation protocol: oracles, noise floor, metrics, attacks, ensemble tests | Nourhane | first draft |
 | `privacy.md` | Privacy and utility results: RQ1-RQ4, RQ6 (E1, E2, E4) | Nourhane | first draft, after E2 and E4 (#28, #29 and #35 merged) |
+| `mrs_validation.md` | MRS validation: H7a-H7d and the pre-registered criterion (7.5) | Nourhane | first draft, after E2 and the 0020 re-runs (#28, #30, #49, #53); H7a pending #31 |
 | `related_work.md` | Related work (section 2), from the novelty check | both | first draft (Nourhane side) |
 | `conclusion.md` | Conclusion and future work | both | first draft (Nourhane side), with pending items marked |
 
