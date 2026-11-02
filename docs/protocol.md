@@ -160,7 +160,8 @@ seeds. Paired comparisons: every method starts from the same original and forget
   draws and rejects the original model; report rejection power as a function of
   forget-set size.
 - **H7b, validity.** Across checkpoints, |g_t| rank-correlates with oracle distance:
-  loss-distribution distance to the retrained model in E2, KLoM-lite in E4.
+  loss-distribution distance to the retrained model in E2, KLoM-lite in E4. Reported
+  descriptively next to a step-counter baseline; the E4 half is specified in 0017.
 - **H7c, usefulness.** MRS with difficulty matching ends closer to retraining than the
   transferred fixed budget at no more compute, and matches rewind at less compute.
 - **H7d, why difficulty matters.** On atypical forget sets, class-only matching stops too
