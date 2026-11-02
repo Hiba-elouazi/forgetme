@@ -1,10 +1,11 @@
 # MRS validation (H7a-H7d) and the pre-registered criterion (first draft, Nourhane)
 
 Draft of 31 Oct, revised 1 and 2 Nov after Hiba's reviews of #29-#33. Every number comes
-from a generated summary, cited next to it. Sources: E2 and E5 on main (#28, and #49 for E5
-at 1% under 0020); H7b in #30 (decision 0017); H7a in #31 (decision 0019, proposed); E4's H7b
-half in #35; E2's arms under 0020 in #53; the 4x-cap run of 0016 in #42. Results from open
-PRs are marked [pending #n].
+from a generated summary, cited next to it. On main: E2 and E5 (#28), both 0020 re-runs (#49
+for E5 at 1%, #53 for the E2 arms), H7b (#30, decision 0017) and its E4 half (#35). Open:
+H7a (#31, decision 0019, proposed) and the 4x-cap run of 0016 (#42), marked [pending #n].
+Where decision 0020 moved a number, the post-0020 value comes first and the old one follows
+in parentheses.
 
 **What was seen before the freeze.** E5 at random and atypical 1% (`e5_random`,
 `e5_atypical`) were run and read before the protocol was frozen, and two rules the verdict
@@ -19,9 +20,9 @@ timing laptop, after the freeze, of a condition seen before it.
 | Hypothesis | Verdict | Evidence |
 | --- | --- | --- |
 | H7a, calibration | [pending #31] **met as a point estimate, not with confidence**, for the primary variant: 34 of 36 retrains accepted (94%; 95% CI 81-99%), 18 of 18 originals rejected, under a band rule set after seeing the data (0019; 28 of 36 otherwise). **Not met** for class-only matching on atypical sets | `h7a_calibration.md` |
-| H7b, validity | [pending #30] **descriptive** (0017): the primary |g| is positive in 49 of 51 trajectories, but a step counter is positive in 45; |g| adds ordering information mainly where NegGrad+ overshoots. E4 half pending #35 | `h7b_validity.md` |
+| H7b, validity | **descriptive** (0017): the primary |g| is positive in 49 of 51 trajectories, but a step counter is positive in 45; |g| adds ordering information mainly where NegGrad+ overshoots. E4 half: mixed, positive on the atypical set and negative on the random one, mostly as the clock | `h7b_validity.md`, `e4_ensembles_h7b.md` |
 | H7c, usefulness (criterion 7.5) | **not supported**: NOT MET on all conditions and on the unseen ones; MRS also uses more compute than rewinding | `e5_unseen_conditions.md`, `e5_all_conditions.md` |
-| H7d, why difficulty matters | **supported by E5's decisions** (confirmatory); the H7a and H7b angles agree [pending #31, #30] | `e5_unseen_conditions.md`, `h7a_calibration.md`, `h7b_validity.md` |
+| H7d, why difficulty matters | **supported by E5's decisions** (confirmatory); the H7a and H7b angles agree [H7a pending #31] | `e5_unseen_conditions.md`, `h7a_calibration.md`, `h7b_validity.md` |
 
 ## H7a: does the indicator accept retrained models and reject the original? [pending #31]
 
@@ -60,7 +61,7 @@ g below minus the band means overshoot (MRS would rewind, not reject).
   which included those bands and gave the primary variant **28 of 36** (78%, not met). Both
   numbers are reported.
 
-## H7b: |g| tracks the distance to retraining, and so does the clock [pending #30]
+## H7b: |g| tracks the distance to retraining, and so does the clock
 
 This is the Spearman correlation, across the checks of each stored trajectory, between
 |g_t| and the primary distance (W1 of log(1 + loss) to the retrained model). The reading
@@ -88,9 +89,14 @@ checkpoints are closer").
   with the tail), inside the band, on models at chance accuracy.** The indicator reads
   "matched"; only the utility guard stops MRS (96 of 96 arms). A non-finite-loss check
   belongs before the indicator: a limitation of the frozen rule, reported, not changed.
-- The E4 half (|g| against KLoM-lite per checkpoint) was specified in 0017 before any E4
-  checkpoint was scored, since seen (disclosed in 0017), and runs on the cached E4
-  checkpoints. E4 half pending #35.
+- **The E4 half** (|g| against KLoM-lite per checkpoint, `e4_ensembles_h7b.md`, #35) was
+  specified in 0017 before any E4 checkpoint was scored, and seen since (disclosed in 0017).
+  Across each method's ensemble checkpoints (4-8 points), |g| and KLoM are positively
+  rank-correlated on the atypical set (fine-tuning +0.90, NegGrad+ +1.00, SCRUB +0.12) and
+  negatively on the random one (-0.90, -0.20, -0.36). The clock gives the same coefficients
+  except for fine-tuning at random (-0.80). Pooled over both sets the coefficient is +0.75
+  against -0.15 for the clock, but that mostly reflects the gap between the two forget sets.
+  Descriptive, as 0017 specifies; with so few points per method it adds little either way.
 
 ## H7c and the pre-registered criterion: NOT MET
 
@@ -105,7 +111,9 @@ Which runs each verdict uses:
   `e5_atypical`, cloud, seen before the freeze);
 - the "all six conditions" verdict (`e5_all_conditions.md`) uses `e5_random` and the five E2
   cells, including `e2_atypical_01`, the laptop's own atypical 1% run, whose arms differ
-  from `e5_atypical` by up to 0.109 in the primary distance;
+  from `e5_atypical` by up to 0.109 in the primary distance. There fine-tuning closes 49.7%
+  (41.2%), below the 50% bar, and NegGrad+ 46.5% (44.4%), both with more compute than the
+  fixed budget;
 - the unseen verdict uses the four E2 cells at 5% and 10% (`e5_unseen_conditions.md`).
 
 Decomposed per method, without changing the criterion. "Closes" is a ratio of means over
@@ -113,26 +121,27 @@ runs; the per-run values follow the table.
 
 | Method | 1% (seen, 6 runs) | 5% and 10% (unseen, 12 runs) | What decides it |
 | --- | --- | --- | --- |
-| Fine-tuning | closes 59%, more compute | closes 42%, more compute | Little to close: the fixed-to-oracle gap is below the seed's own noise floor in 7 of 12 unseen runs |
-| NegGrad+ | -295%, more compute | **closes 87%**, more compute (18.9% vs 8.3% of a retrain) | 1%: the utility guard stops MRS before NegGrad+ reaches the oracle (4 of 6 runs). 5-10%: the transferred budget is too short (oracle at the 2x cap in 7 of 12 runs), so improving on it costs compute |
+| Fine-tuning | closes 59%, more compute | closes 44.9% (42.1%), more compute (17.1% (16.0%) vs 6.2% of a retrain) | Little to close: the fixed-to-oracle gap is below the seed's own noise floor in 7 of 12 unseen runs |
+| NegGrad+ | -295% (-370%), more compute | **closes 89.1% (86.7%)**, more compute (19.2% (18.9%) vs 8.3% of a retrain) | 1%: the utility guard stops MRS before NegGrad+ reaches the oracle (4 of 6 runs). 5-10%: the transferred budget is too short (oracle at the 2x cap in 7 of 12 runs), so improving on it costs compute |
 | SCRUB (max_epochs 1) | -179%, within compute | diverged in 12 of 12 runs | Its max pass diverges beyond 1% (0015) |
 
-- **Per run, on the unseen conditions:** NegGrad+ closes 78% on average (median 99%, range
-  -47% to 100%); fine-tuning -11% on average (median 38%, range -613% to 91%). A large
-  negative share comes from a fixed-to-oracle gap smaller than the noise floor.
+- **Per run, on the unseen conditions:** NegGrad+ closes 80% (78%) on average (median 100%
+  (99%), range -47% to 100%); fine-tuning -8% (-11%) on average (median 38%, range -613% to
+  100% (91%)). A large negative share comes from a fixed-to-oracle gap smaller than the
+  noise floor.
 - **Against the noise floors** (`e2_grid.md`: 0.005-0.006 at random and 0.014-0.018 at
-  atypical 5% and 10%): NegGrad+'s MRS ends 0.0045 above its oracle on average, within its
-  seed's floor in 10 of 12 runs (2.5 floors at atypical 5% seed 1, 1.07 at random 5% seed
-  2), but the oracle itself is 12-18 floors from retraining (0.072-0.315). MRS gets close
+  atypical 5% and 10%): NegGrad+'s MRS ends 0.0037 (0.0045) above its oracle on average,
+  within its seed's floor in 10 of 12 runs (2.5 floors at atypical 5% seed 1, 1.07 at
+  random 5% seed 2), but the oracle itself is 12-18 floors from retraining (0.072-0.315). MRS gets close
   to the best checkpoint the capped run offers, and that checkpoint is still far from
   retraining.
 - **Against rewinding** (H7c's second half, "matches rewind at less compute"; not part of
   criterion 7.5): on the unseen conditions MRS uses more compute than SCRUB+R-style
-  rewinding in 10 of 12 runs, for both methods. NegGrad+: MRS 0.186 at 18.9% against rewind
-  0.211 at 18.4%, closer by 0.025, beyond the seed's noise floor on all six atypical runs
-  and within it on five of six random runs. Fine-tuning: MRS 0.226 at 16.0% against rewind
-  0.221 at 15.1%: the same distance within the noise floor (10 of 12 runs), at more compute.
-  This half of H7c is not met either.
+  rewinding in 11 (10) of 12 runs, for both methods. NegGrad+: MRS 0.185 (0.186) at 19.2%
+  (18.9%) against rewind 0.211 at 18.4%, closer by 0.026 (0.025), beyond the seed's noise
+  floor on all six atypical runs and within it on five of six random runs. Fine-tuning: MRS
+  0.225 (0.226) at 17.1% (16.0%) against rewind 0.221 at 15.1%: the same distance within the
+  noise floor (10 of 12 runs), at more compute. This half of H7c is not met either.
 
 At 5% and 10%, the indicator keeps reporting the forget set as member-like while the model
 is still far from retraining. MRS continues to the cap in 8 of 12 NegGrad+ runs, and the
@@ -150,21 +159,24 @@ in 12 of 12 runs, and the primary variant's |g| never enters the band (lowest g/
 **Decision 0020** (#47, signed by both) corrects the utility guard to the written rule (it
 fires on a drop of more than 1 point; float rounding made it fire on exactly 1). It was
 found after every E2 and E5 result had been seen, and it re-decides 17 of 504 MRS arms from
-their stored curves. The 1% column above already includes it (#49). On the unseen
-conditions, the E2 re-run [pending #53] moves fine-tuning to 44.9% and NegGrad+ to 89.1%,
-MRS's compute to 17.1% and 19.2% of a retrain, and MRS uses more compute than rewinding in
-11 of 12 runs for both methods. No verdict changes.
+their stored curves: 9 at 1% (re-run in the cloud, #49) and 8 in E2 (re-run on the timing
+laptop, #53). Every one decides later and at higher cost; `arms_replay.md` now lists none.
+The numbers above are post-0020, with the pre-0020 value in parentheses. No verdict
+changes.
 
 ## H7d: difficulty matching matters on atypical sets, and only there
 
 **Supported by E5's decisions** (confirmatory, on main); the H7a and H7b angles agree
-[pending #31, #30]. The three come from the same models, so they are not independent
+[H7a pending #31]. The three come from the same models, so they are not independent
 evidence, but they measure different things:
 
 1. **Decisions (E5, unseen conditions).** On random sets, class-only and class x difficulty
-   matching stop at identical steps in all 12 runs. On atypical sets, class-only matching
-   stops at the first check on overshoot in **12 of 12** runs and closes -65% (NegGrad+) and
-   -187% (fine-tuning). Class x difficulty matching keeps going and closes 89% for NegGrad+.
+   matching decide at the same check in all 12 runs and return the same checkpoint in 11
+   (12 before 0020; fine-tuning at random 5% seed 1 rewinds to step 600 under class-only and
+   750 under class x difficulty). On atypical sets, class-only matching stops at the first
+   check on overshoot in **12 of 12** runs and closes -65% (NegGrad+) and -187%
+   (fine-tuning). Class x difficulty matching keeps going and closes 91.6% (88.9%) for
+   NegGrad+.
 2. **Calibration (H7a, atypical 1%, 5% and 10%; 1% was seen before the freeze).** Class-only
    matching accepts none of the 18 atypical retrains (about -25 band widths) and reads all 9
    atypical originals as overshoot, i.e. as already forgotten.
@@ -181,10 +193,11 @@ removes that confound.
 
 - **Supported (on main):** matching on difficulty was necessary here for atypical deletions,
   for fine-tuning and NegGrad+. Without it, MRS stops every atypical run at its first check.
-- **Pending #31 and #30:** the indicator with difficulty matching puts all 18 originals on
-  the "member" side and 34 of 36 retrained draws inside its band (H7a met as a point
-  estimate, not with confidence, under 0019; 28 of 36 otherwise). Its |g| shrinks as checkpoints approach retraining on 49 of 51
-  trajectories, but most of that ordering is also given by the step count. It adds
+- **Pending #31:** the indicator with difficulty matching puts all 18 originals on the
+  "member" side and 34 of 36 retrained draws inside its band (H7a met as a point estimate,
+  not with confidence, under 0019; 28 of 36 otherwise).
+- **Descriptive (H7b, on main):** its |g| shrinks as checkpoints approach retraining on 49
+  of 51 trajectories, but most of that ordering is also given by the step count. It adds
   information mainly where a method overshoots, and it reads a diverged model as matched;
   only the utility guard catches that.
 - **Not supported:** MRS as a stopping rule that beats a transferred fixed budget at no more
