@@ -44,7 +44,13 @@ are disclosed with their records:
 - the reporting rule for diverged runs (0015, after one E2 row);
 - H7b's descriptive reading (0017, after the curves);
 - how H7a's bands combine and that diverged runs have none (0019, after the laptop
-  re-run).
+  re-run);
+- the utility guard corrected to the written rule, "more than 1 point" (0020, after every
+  E2 and E5 result; both versions reported).
+
+Two more records were written after the core results: the exploratory 4x-cap run of
+NegGrad+ (0016, post hoc, outside every verdict) and SSD as the stretch method (0018, under
+the proposal's clause for G3 met early).
 
 The protocol was frozen after E1, E3 and E5 at 1% had been seen; only E2 at 5%/10% and E4
 are confirmatory (docs/protocol.md).
@@ -99,19 +105,21 @@ retraining by about 0.02 AUC. The paired difference excludes 0 on all three timi
 seeds (`mvp.md`), but it is too small to tell the methods apart, so a null population result
 says little. TPR at 1% FPR stays at or below chance throughout (0.000 on atypical sets).
 
-**The indicator's validity is descriptive** [pending #30, #31]. H7b's reading ("positive")
+**The indicator's validity is descriptive** [H7a pending #31; H7b on main, #30]. H7b's reading ("positive")
 was fixed after the curves were seen (0017). A step counter is as good on most trajectories.
 H7a's band for E1 comes from E5 at random 1%, which ran in the cloud: the band is set by the
 permutation tolerance, which for the AUC depends on stratum sizes rather than on the model.
 Power at 50-250 examples uses the scored model's own tolerance, since E5 has no run at those
 sizes.
 
-**The indicator reads a broken model as matched** [pending #30]. On the 12 diverged SCRUB
+**The indicator reads a broken model as matched** (`h7b_validity.md`). On the 12 diverged SCRUB
 runs, its gap is 0 to float precision with the AUC and exactly the band with the tail
 statistic, both inside the band; only the utility guard stops MRS. This is a limitation of
 the frozen rule, reported rather than changed.
 
 **Machines.** E1, E2 and E3 ran on the timing laptop, and E4 and E5 at 1% in the cloud.
+E5 at 5% and 10% ran with E2 on the timing laptop, so the all-conditions E5 verdict mixes
+machines (random 1% from the cloud, the five E2 cells from the laptop).
 Per-seed verdicts at 1% differ between machines (NegGrad+'s raw-W1 interval excludes 0 on
 two cloud seeds and on none of the laptop's), so per-seed results are reported with their
 machine. Figures are byte-identical only on the same machine.

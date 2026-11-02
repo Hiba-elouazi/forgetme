@@ -1,11 +1,14 @@
 # Conclusion (first draft, Nourhane; both own it, proposal 9.5)
 
-Draft of 31 Oct, revised 1 Nov after Hiba's review of #38. Items marked [pending] wait for
-an open PR or a run that needs no training:
+Draft of 31 Oct, revised 1 and 2 Nov after Hiba's reviews of #38. Items marked [pending]
+wait for an open PR or a run that needs no training:
 - H7a under the frozen band (#31, decision 0019 proposed);
-- H7b, descriptive (#30, decision 0017 proposed);
 - population attacks and H7b's E4 half on the cached E4 models (#35, cloud);
-- the exploratory 4x cap of decision 0016 (run on 1 Nov; results in review).
+- the exploratory 4x cap of decision 0016 (run on 1 Nov; results in review, #42);
+- E2's MRS arms re-run under decision 0020 (#53);
+- SSD, the stretch method, on the E2 grid (#48).
+
+H7b's E2/E5 half is on main (#30, decision 0017, signed by both).
 
 ## What we set out to do
 
@@ -17,8 +20,9 @@ and drift guard are calibrated once on a development condition, which does use a
 model; nothing in the rule uses one afterwards. We chose a testbed small enough to retrain
 for every condition, so that every stop could be audited. The protocol, the hypotheses and
 the success criterion were written down before the confirmatory runs. Some rules were
-changed later, recorded with their timing, several after seeing data (0004-0009, 0013,
-0015, 0017, 0019).
+changed later, recorded with their timing, several after seeing data (0004-0007, 0009,
+0013, 0015, 0017, 0019, 0020). The 4x-cap run is post hoc and exploratory (0016), and SSD
+was added after the core results under the proposal's stretch clause (0018).
 
 ## What we found
 
@@ -33,32 +37,38 @@ changed later, recorded with their timing, several after seeing data (0004-0009,
    - **NegGrad+ at 1%:** the utility guard ends most runs before the method reaches
      retraining.
    - **NegGrad+ beyond 1%:** MRS recovers 87% of the oracle's improvement (a ratio of
-     means; per run 78% [-47%, 100%]), but not within the fixed budget's compute. The
-     budget transferred from 1% is far too short, and any rule that improves on it must
-     spend more.
-   - **Against rewinding** (SCRUB+R style, the criterion's second half), MRS uses more
-     compute for both methods on the unseen conditions, and for fine-tuning it also ends
-     farther from retraining.
+     means; per run 78% on average, range -47% to 100%; 89% after 0020's E2 re-run
+     [pending #53]), but not within the fixed budget's compute. The budget transferred
+     from 1% is far too short, and any rule that improves on it must spend more.
+
+   Rewinding (SCRUB+R style) is H7c's second half, not part of the criterion. On the
+   unseen conditions, NegGrad+'s MRS ends closer to retraining than rewinding (0.186
+   against 0.211) at slightly more compute (18.9% against 18.4% of a retrain). For
+   fine-tuning, MRS and rewinding are within the noise floor of each other in 10 of 12
+   runs, and MRS uses more compute.
 
    Where MRS stops when the cap no longer binds is the exploratory question of 0016
-   [pending].
-2. **The indicator behind MRS does part of its job** [pending #31 and #30].
+   [pending #42].
+2. **The indicator behind MRS does part of its job** [H7a pending #31; H7b on main, #30].
    - It puts all 18 untouched originals on the "still a member" side and 34 of 36
-     independent retrains inside its band. That meets H7a's 90% as a point estimate, not
+     retrained draws inside its band. That meets H7a's 90% as a point estimate, not
      with confidence (95% CI 81-99%), and only once the bands of diverged runs are left
      out, a rule set after seeing the data (0019; 28 of 36 otherwise).
-   - Its power falls with the size of a random request: about a quarter of originals are
-     caught at 50 examples, against all of them at 500 or more.
+   - Its power falls with the size of a random request: 17-30% of originals are caught
+     at 50 examples, against all of them at 500 or more.
    - Its gap shrinks as checkpoints approach retraining on 49 of 51 trajectories. But a
      step counter orders most trajectories as well; the indicator adds ordering
      information mainly where a method overshoots (descriptive, 0017).
    - It reads a diverged model as matched; only the utility guard stops MRS there.
 3. **Here, for fine-tuning and NegGrad+, matching on difficulty was necessary on atypical
    deletions.** Without it, the indicator compares hard forget examples with typical
-   never-seen ones. It then stops every atypical run at its first check (E5, confirmatory)
-   and, in H7a [pending #31], reads the untouched model as already forgotten and accepts
-   no retrained model. With it, MRS keeps going and closes 89% of NegGrad+'s gap. This was
-   predicted before any data (H7d).
+   never-seen ones. It then stops every atypical run at its first check (E5, confirmatory:
+   the 12 runs at atypical 5% and 10%) and, in H7a [pending #31], reads the untouched model
+   as already forgotten and accepts no retrained model. With it, MRS keeps going at atypical
+   5% and 10% and closes 89% of NegGrad+'s gap there (92% after 0020's E2 re-run [pending
+   #53]). At atypical 1%, seen before the freeze, the utility guard ends NegGrad+'s
+   difficulty-matched arm before the oracle (-580% as a ratio of means, `e5_atypical.md`).
+   This was predicted before any data (H7d).
 4. **Close on average is not forgotten.** At random 1%, NegGrad+ is within the
    retrain-vs-retrain noise floor on the population-level loss distribution on all three
    timing-laptop seeds. A per-example ensemble test still detects it on the forget set,
@@ -70,6 +80,10 @@ changed later, recorded with their timing, several after seeing data (0004-0009,
 5. **The pipeline recognises near-exact unlearning when it happens.** For logistic
    regression, one Newton step closes 89-96% of the distance to the exact retrained
    optimum. Its cost grows with the request, as predicted (E3).
+6. **SSD, the stretch method (0018), is cheap but breaks the model on hard deletions**
+   [pending #48]. At the dev-selected setting it costs 5.1-6.1% of a retrain, as predicted
+   before the runs, but it collapses the model on all 9 atypical runs (test accuracy
+   0.11-0.34). It is outside MRS and criterion 7.5.
 
 ## What this means
 
@@ -81,8 +95,9 @@ version should be evaluated against a budget-free baseline as well. Whether the 
 is calibrated enough to stop well on its own is pending #31.
 
 Small random deletion requests are rarely told apart from retraining by this indicator
-(statistical power; Yang & Yeung 2026 give a related, combinatorial limit for exact rank
-tests). Population-level tests understate what remains, which is why we audited every
+(statistical power: 42% of originals at 50 examples in the dev study, 0007; 17-30% on
+random sets in H7a [pending #31]; Yang & Yeung 2026 give a related, combinatorial limit
+for exact rank tests). Population-level tests understate what remains, which is why we audited every
 stop against retraining. These are empirical results on Fashion-MNIST, one small CNN and
 three methods. No result here is a formal guarantee of forgetting for a neural network,
 and nothing here is a statement about legal compliance.

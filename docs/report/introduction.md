@@ -35,7 +35,7 @@ models from fresh seeds, and every similarity number is shown next to the
 retrain-vs-retrain noise floor, since two retrains are not identical either. The
 protocol, hypotheses and success criterion were written down before the confirmatory
 runs (`docs/protocol.md`); every rule changed after a measurement is recorded and
-disclosed (decisions 0004-0019).
+disclosed (decisions 0004-0020; 0019 is still proposed, #31).
 
 On this testbed we propose and test **matched-reference stopping (MRS)**. At every check,
 the unlearning model's losses on the forget set are compared with its losses on
@@ -62,7 +62,7 @@ retrained model at deployment.
    models (Yang & Yeung 2026). To our knowledge, after screening the papers citing SCRUB,
    Hayes et al. and Zhao et al. (`docs/literature/novelty-check.md`), MRS is the first
    rule that combines four properties: one rule for several iterative methods
-   (fine-tuning, NegGrad+, SCRUB); per-example losses compared with never-seen references
+   (fine-tuning, NegGrad+, SCRUB as tuned); per-example losses compared with never-seen references
    matched on class and difficulty, by a stratified AUC rather than one aggregate error; a
    tolerance from a permutation test, held for two checks; and an evaluation of every stop
    against retraining oracles. A retrain-free stopping rule is not new by itself; this

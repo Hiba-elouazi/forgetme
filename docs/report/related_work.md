@@ -1,12 +1,13 @@
 # Related work (first draft, Nourhane; both own it, proposal 9.5)
 
-Draft of 31 Oct, revised 1 Nov after Hiba's review of #38, from the novelty check and the
+Draft of 31 Oct, revised 1 and 2 Nov after Hiba's reviews of #38, from the novelty check and the
 full-text reading of 29 Oct (`docs/literature/novelty-check.md`). Quotes are the ones checked
 against the texts. How each paper was read is marked:
 - (a) read from its abstract only: MASC, HAMU, CUD and the memorization study;
 - (n) MU-Mis's stopping rule as described by a third-party notes page;
 - (p) cited from the proposal, not re-read for this section: Hayes et al., Georgiev et al.,
-  Watson et al., Zhao et al.
+  Carlini et al., Zhao et al.;
+- (c) cited from the novelty check, not re-read for this section: Watson et al.
 
 Every other paper was read in full.
 
@@ -21,7 +22,7 @@ against, and the measurement is harder than it looks.
 - **Georgiev et al. (2024)** (p) compare ensembles of unlearned and retrained models example
   by example through their margins (KLoM). Our E4 uses a Gaussian ("lite") version of KLoM
   and a size-matched leave-one-out likelihood-ratio test in the spirit of U-LiRA and of
-  Carlini et al. (2022).
+  Carlini et al. (2022) (p).
 - **Mavrothalassitis et al. (2025)** find that gradient-ascent methods fail to forget, name
   the missing "stopping criterion", and warn that MNIST and Fashion-MNIST are close to
   degenerate for this evaluation, because original and retrained models stay "too similar on
@@ -97,13 +98,13 @@ gap, used post hoc rather than online. Their Proposition 1 bounds what an exact 
 rank test with Holm correction over several candidates can reject ("the smallest attainable
 p-value is 1/C(m+n, m)"); in their words "the constraint is combinatorial rather than
 statistical", and at m = n = 40 it is "satisfied by a wide margin". It is related to, but
-not the same as, the limit we measure on small forget sets, which is statistical power (H7a,
-power by size; decision 0007): at 50 random forget examples, about a quarter of originals
-are told apart from retraining.
+not the same as, the limit we measure on small forget sets, which is statistical power: at 50
+forget examples, the dev study told 42% of originals apart from retraining (decision 0007),
+and H7a 17-30% on random sets [pending #31].
 
 ## Difficulty, memorization and matched references
 
-- **Watson et al. (2022)** (p) calibrate membership scores by per-example difficulty and
+- **Watson et al. (2022)** (c) calibrate membership scores by per-example difficulty and
   show that this mainly cuts false positives: easy never-seen examples look like members
   under an uncalibrated score. MRS's difficulty strata apply the same idea to the reference
   side, and H7d tests it.
