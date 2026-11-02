@@ -91,6 +91,27 @@ was added after the core results under the proposal's stretch clause (0018).
    before the runs, but it collapses the model on all 9 atypical runs (test accuracy
    0.11-0.34). It is outside MRS and criterion 7.5.
 
+## Every pre-registered hypothesis
+
+The protocol's research questions and hypotheses, each with its verdict as the section that
+measures it gives it (claims checklist, item 1). "Not supported" and "inconclusive" are
+results, reported with the same weight.
+
+| Hypothesis | Verdict | Where |
+| --- | --- | --- |
+| RQ1: at random 1%, NegGrad+ and SCRUB bring population membership to the retrained level, fine-tuning does not | **not supported** on E4's 16-model ensembles (no method reaches the retrained AUC); **inconclusive** on single models (E1) | `privacy.md` |
+| RQ2: on test data the methods are inside the noise floor, on the forget set they are not | **supported on the forget set** (exceptions at random 1%); **inconclusive on test data**, except SCRUB at random 1% | `privacy.md` |
+| RQ3: test-accuracy loss grows with size and is largest for ascent-based methods | **not supported** for fine-tuning and NegGrad+ at the transferred budgets; SCRUB collapses at 5% and 10% (0015) | `privacy.md` |
+| RQ4: population attacks report less residual signal than per-example ensemble tests | **not supported** on the same E4 models | `privacy.md` |
+| RQ5: small cost at 1%, shrinking advantage; Newton pays only with a precomputed Hessian | **supported**, both halves | `cost.md` |
+| RQ6: atypical sets leave more residual signal than random ones | **supported** in the paired excess on every seed; smaller in noise-floor units | `privacy.md` |
+| RQ7: MRS ends closer to the oracle than a transferred budget, most on atypical sets | **mixed**: yes beyond 1%, most on atypical sets for NegGrad+; no at 1% for NegGrad+ and SCRUB | `mrs_validation.md` |
+| H3: one Newton step closes at least 90% of the distance and cuts the gradient 10x at random 1% | **met** on seeds 0-2 (93.9-97.9%, 22.5-34.0x); thresholds revised post hoc (0004) | `e3_sizes.md` |
+| H7a: the indicator accepts at least 90% of retrained draws and rejects the original | **met as a point estimate, not with confidence**, under a band rule set after the data (0019) [pending #31] | `mrs_validation.md` |
+| H7b: \|g\| rank-correlates with the distance to retraining | **descriptive** (0017): yes on 49 of 51 trajectories, but a step counter does almost as well | `mrs_validation.md` |
+| H7c: MRS beats the transferred budget at no more compute (criterion 7.5) | **not supported**: NOT MET at 1%, on all six conditions and on the four unseen ones | `mrs_validation.md` |
+| H7d: class-only matching stops too early on atypical sets; difficulty matching fixes it | **supported** by E5's decisions on unseen data | `mrs_validation.md` |
+
 ## What this means
 
 A retrain-free stopping rule needs more than an indicator that orders checkpoints. On this
