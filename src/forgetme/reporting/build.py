@@ -19,7 +19,8 @@ with one command. Rebuilt from the store, with no model and no training:
   four conditions not seen at the freeze), as the protocol reports both;
 * E5 arms re-decided from their stored curves (decision 0020): arms_replay.md, empty once
   the stored arms match the current controller;
-* E5 curves: e5_curves_1pct.png, and e2_curves.png once E2 has run.
+* E5 curves: e5_curves_1pct.png, and e2_curves.png once E2 has run;
+* H7b (N8) from the E5 and E2 curves only: results/summary/h7b_validity.md.
 
 A summary's hand-written `## Reading` section is kept across rebuilds. Kept as written
 (HISTORICAL): summaries that record a run under the rules of its time.
@@ -131,6 +132,15 @@ def build(results: str | Path) -> list[Path]:
             out = summary / f"{name}.png"
             e5_figure.figure([r for s in names for r in rows[s]], out)
             written.append(out)
+    from forgetme.evaluation.validity import curve_sources
+    from forgetme.evaluation.validity import report as h7b_report
+
+    h7b = curve_sources(curves)
+    if h7b:  # H7b (N8): does |g| track the distance to retraining, check by check?
+        out = summary / "h7b_validity.md"
+        out.write_text(mvp.keep_notes(out, h7b_report([r for s in h7b for r in rows[s]])),
+                       encoding="utf-8")
+        written.append(out)
     return written
 
 
