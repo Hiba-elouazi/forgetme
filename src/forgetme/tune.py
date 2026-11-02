@@ -4,7 +4,8 @@
 
 Each method entry may list values (`lr: [0.01, 0.03]`); every combination is one run
 to the budget cap, checkpointed every `check_every` steps, and EVERY checkpoint is
-scored, so the run also tunes the stopping budget. Selection: the smallest primary
+scored, so the run also tunes the stopping budget; a one-shot method (SSD) gives one row
+per setting, at step 0. Selection: the smallest primary
 metric (`primary_metric`, W1 by default; decision 0006) between the forget-set losses
 of the unlearned and the retrained dev model, subject to at most `max_retain_drop` (1 point) of accuracy lost on a
 fixed retained probe. The retrained oracle is allowed here and only here; H_eval and the
@@ -32,6 +33,7 @@ from typing import Any
 
 import numpy as np
 
+from forgetme.calibrate.controller import drop_exceeds
 from forgetme.config import ExperimentConfig, load_config, stable_hash
 from forgetme.data.datasets import normalization_stats, to_dataset
 from forgetme.evaluation.similarity import PRIMARY, ks_distance, wasserstein1
@@ -66,7 +68,7 @@ def expand(params: dict[str, Any]) -> list[dict[str, Any]]:
 
 def select(rows: list[dict[str, Any]], orig_probe_acc: float, metric: str = "w1",
            max_drop: float = MAX_RETAIN_DROP) -> dict[str, Any] | None:
-    ok = [r for r in rows if r["probe_acc"] >= orig_probe_acc - max_drop]
+    ok = [r for r in rows if not drop_exceeds(orig_probe_acc, r["probe_acc"], max_drop)]
     return min(ok, key=lambda r: (r[metric], r["step"])) if ok else None
 
 
@@ -74,7 +76,7 @@ def tuning_run_id(cfg: ExperimentConfig, method: str, params: dict[str, Any], se
                   forget_ids: np.ndarray) -> str:
     """Id of one tuning run (one setting, every checkpoint). A method's version is part of
     it from version 2 on (decision 0013), so rows of a fixed bug are never selected."""
-    version = ITERATIVE[method].version
+    version = ITERATIVE[method].version if method in ITERATIVE else 1
     return stable_hash({"method": method, "params": params, "seed": seed,
                         "forget": stable_hash(forget_ids.tolist()), "model": vars(cfg.model),
                         # version 1 left out, so rows recorded before it stay valid
@@ -150,9 +152,14 @@ def run(cfg: ExperimentConfig) -> Path:
                 folder = Path(cfg.artifacts_dir) / "tuning" / run_id
                 res = unlearn(cfg, method.name, params, req, folder)
                 model = build_model(cfg.model.arch)
+                # a one-shot method (SSD) has no checkpoints: its result is one row, step 0
+                scored = res.checkpoints or [None]
                 with out.open("a", encoding="utf-8") as f:
-                    for i, path in enumerate(res.checkpoints):
-                        blob = load_checkpoint(path, model)
+                    for i, path in enumerate(scored):
+                        if path is None:
+                            model, blob = res.model, {"step": 0, "passes": res.cost.passes}
+                        else:
+                            blob = load_checkpoint(path, model)
                         model.eval()
                         loss = per_example_loss(model, forget).numpy()
                         row = {"run_id": run_id, "method": method.name, "params": params,
