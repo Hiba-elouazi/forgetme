@@ -1,13 +1,10 @@
 # Conclusion (first draft, Nourhane; both own it, proposal 9.5)
 
-Draft of 31 Oct, revised 1 and 2 Nov after Hiba's reviews of #38. Items marked [pending]
-wait for an open PR:
-- H7a under the frozen band (#31, decision 0019 proposed);
-- the exploratory 4x cap of decision 0016 (run on 1 Nov; results in review, #42);
-- SSD, the stretch method, on the E2 grid (#48).
-
-On main: H7b (#30, decision 0017, signed by both), the same-model population attacks and
-H7b's E4 half (#35), and both re-runs of decision 0020 (#49, #53). Where 0020 moved a
+Draft of 31 Oct, revised 1 and 2 Nov after Hiba's reviews of #38. Everything cited is on
+main: H7a under the frozen band (#31, decision 0019, signed by both), the exploratory 4x cap
+of decision 0016 (#42), SSD on the E2 grid (#48), H7b (#30, decision 0017, signed by
+both), the same-model population attacks and H7b's E4 half (#35), and both re-runs of
+decision 0020 (#49, #53). Where 0020 moved a
 number, the post-0020 value comes first and the old one follows in parentheses.
 
 ## What we set out to do
@@ -52,7 +49,7 @@ was added after the core results under the proposal's stretch clause (0018).
 
    Where MRS stops when the cap no longer binds is the exploratory question of 0016
    (`x0016_exploratory.md`).
-2. **The indicator behind MRS does part of its job** [H7a pending #31; H7b on main, #30].
+2. **The indicator behind MRS does part of its job** [H7a, #31; H7b, #30].
    - It puts all 18 untouched originals on the "still a member" side and 34 of 36
      retrained draws inside its band. That meets H7a's 90% as a point estimate, not
      with confidence (95% CI 81-99%), and only once the bands of diverged runs are left
@@ -66,7 +63,7 @@ was added after the core results under the proposal's stretch clause (0018).
 3. **Here, for fine-tuning and NegGrad+, matching on difficulty was necessary on atypical
    deletions.** Without it, the indicator compares hard forget examples with typical
    never-seen ones. It then stops every atypical run at its first check (E5, confirmatory:
-   the 12 runs at atypical 5% and 10%) and, in H7a [pending #31], reads the untouched model
+   the 12 runs at atypical 5% and 10%) and, in H7a, reads the untouched model
    as already forgotten and accepts no retrained model. With it, MRS keeps going at atypical
    5% and 10% and closes 91.6% (88.9%) of NegGrad+'s gap there. At atypical 1%, seen
    before the freeze, the utility guard ends NegGrad+'s difficulty-matched arm before the
@@ -107,7 +104,7 @@ results, reported with the same weight.
 | RQ6: atypical sets leave more residual signal than random ones | **supported** in the paired excess on every seed; smaller in noise-floor units | `privacy.md` |
 | RQ7: MRS ends closer to the oracle than a transferred budget, most on atypical sets | **mixed**: yes beyond 1%, most on atypical sets for NegGrad+; no at 1% for NegGrad+ and SCRUB | `mrs_validation.md` |
 | H3: one Newton step closes at least 90% of the distance and cuts the gradient 10x at random 1% | **met** on seeds 0-2 (93.9-97.9%, 22.5-34.0x); thresholds revised post hoc (0004) | `e3_sizes.md` |
-| H7a: the indicator accepts at least 90% of retrained draws and rejects the original | **met as a point estimate, not with confidence**, under a band rule set after the data (0019) [pending #31] | `mrs_validation.md` |
+| H7a: the indicator accepts at least 90% of retrained draws and rejects the original | **met as a point estimate, not with confidence**, under a band rule set after the data (0019) | `mrs_validation.md` |
 | H7b: \|g\| rank-correlates with the distance to retraining | **descriptive** (0017): yes on 49 of 51 trajectories, but a step counter does almost as well | `mrs_validation.md` |
 | H7c: MRS beats the transferred budget at no more compute (criterion 7.5) | **not supported**: NOT MET at 1%, on all six conditions and on the four unseen ones | `mrs_validation.md` |
 | H7d: class-only matching stops too early on atypical sets; difficulty matching fixes it | **supported** by E5's decisions on unseen data | `mrs_validation.md` |
@@ -118,12 +115,13 @@ A retrain-free stopping rule needs more than an indicator that orders checkpoint
 testbed, the verdict was decided by how budgets transfer across deletion sizes and by a
 utility guard that binds first, more than by the indicator. A rule judged against "no more
 compute than a fixed budget" can only win where that budget is roughly right. Any future
-version should be evaluated against a budget-free baseline as well. Whether the indicator
-is calibrated enough to stop well on its own is pending #31.
+version should be evaluated against a budget-free baseline as well. H7a meets its 90% threshold
+as a point estimate only, under a band rule set after the data (0019), so whether the
+indicator is calibrated enough to stop well on its own stays open.
 
 Small random deletion requests are rarely told apart from retraining by this indicator
 (statistical power: 42% of originals at 50 examples in the dev study, 0007; 17-30% on
-random sets in H7a [pending #31]; Yang & Yeung 2026 give a related, combinatorial limit
+random sets in H7a; Yang & Yeung 2026 give a related, combinatorial limit
 for exact rank tests). A single model's population-level test understates what remains,
 which is why we audited every stop against retraining; averaged over 16-model ensembles,
 the same attack detected every method. These are empirical results on Fashion-MNIST, one small CNN and

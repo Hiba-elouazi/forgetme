@@ -2,8 +2,8 @@
 
 Draft of 31 Oct, revised 1 and 2 Nov after Hiba's reviews of #29-#33. Every number comes
 from a generated summary, cited next to it. On main: E2 and E5 (#28), both 0020 re-runs (#49
-for E5 at 1%, #53 for the E2 arms), H7b (#30, decision 0017) and its E4 half (#35). Open:
-H7a (#31, decision 0019, proposed) and the 4x-cap run of 0016 (#42), marked [pending #n].
+for E5 at 1%, #53 for the E2 arms), H7b (#30, decision 0017) and its E4 half (#35), H7a
+(#31, decision 0019, signed by both) and the 4x-cap run of 0016 (#42).
 Where decision 0020 moved a number, the post-0020 value comes first and the old one follows
 in parentheses.
 
@@ -19,13 +19,13 @@ timing laptop, after the freeze, of a condition seen before it.
 
 | Hypothesis | Verdict | Evidence |
 | --- | --- | --- |
-| H7a, calibration | [pending #31] **met as a point estimate, not with confidence**, for the primary variant: 34 of 36 retrains accepted (94%; 95% CI 81-99%), 18 of 18 originals rejected, under a band rule set after seeing the data (0019; 28 of 36 otherwise). **Not met** for class-only matching on atypical sets | `h7a_calibration.md` |
+| H7a, calibration | **met as a point estimate, not with confidence**, for the primary variant: 34 of 36 retrains accepted (94%; 95% CI 81-99%), 18 of 18 originals rejected, under a band rule set after seeing the data (0019; 28 of 36 otherwise). **Not met** for class-only matching on atypical sets | `h7a_calibration.md` |
 | H7b, validity | **descriptive** (0017): the primary |g| is positive in 49 of 51 trajectories, but a step counter is positive in 45; |g| adds ordering information mainly where NegGrad+ overshoots. E4 half: mixed, positive on the atypical set and negative on the random one, mostly as the clock | `h7b_validity.md`, `e4_ensembles_h7b.md` |
 | RQ7, closer than a transferred budget (distance only, no compute clause) | **mixed**: beyond 1%, MRS ends closer to the oracle than the fixed budget for both methods, and for NegGrad+ most of all on atypical sets (91.6% of the gap against 67.5% on random sets). At 1% it ends farther for NegGrad+ (-295%) and SCRUB (-179%). For fine-tuning the gap is mostly below the noise floor, and beyond 1% it is not larger on atypical sets (41.1% against 52.8%; at 1% it is, 60.1% against 54.5%) | `e5_unseen_conditions.md`, `e5_both_1pct.md`, store |
 | H7c, usefulness (criterion 7.5) | **not supported**: NOT MET on all conditions and on the unseen ones; MRS also uses more compute than rewinding | `e5_unseen_conditions.md`, `e5_all_conditions.md` |
-| H7d, why difficulty matters | **supported by E5's decisions** (confirmatory); the H7a and H7b angles agree [H7a pending #31] | `e5_unseen_conditions.md`, `h7a_calibration.md`, `h7b_validity.md` |
+| H7d, why difficulty matters | **supported by E5's decisions** (confirmatory); the H7a and H7b angles agree | `e5_unseen_conditions.md`, `h7a_calibration.md`, `h7b_validity.md` |
 
-## H7a: does the indicator accept retrained models and reject the original? [pending #31]
+## H7a: does the indicator accept retrained models and reject the original?
 
 Six conditions (E1 and the five E2 cells) x three seeds give 36 retrained draws (the oracle
 and the noise-floor retrain of every seed) and 18 originals, all cached on
@@ -159,10 +159,10 @@ too short for 5,000 forget examples, and any rule that improves on it must spend
 the cap binding, these runs cannot show where MRS would stop on its own.
 
 The exploratory run of decision 0016 (4x cap, NegGrad+, post hoc, outside the verdict)
-measures that [pending #42]. With a 4x cap the oracle is at or within one check of the cap
-in 12 of 12 runs, and the primary variant's |g| never enters the band (lowest g/epsilon
-+1.8). MRS runs to the cap in 5 of 6 random runs and is stopped by the utility (4) or drift
-(2) guard at 550-900 steps on atypical sets, under 0020 [pending #42].
+measures that (`x0016_exploratory.md`). With a 4x cap the oracle is at or within one check
+of the cap in 12 of 12 runs, and the primary variant's |g| never enters the band (lowest
+g/epsilon +1.8). MRS runs to the cap in 5 of 6 random runs and is stopped by the utility (4)
+or drift (2) guard at 550-900 steps on atypical sets, under 0020.
 
 **Decision 0020** (#47, signed by both) corrects the utility guard to the written rule (it
 fires on a drop of more than 1 point; float rounding made it fire on exactly 1). It was
@@ -174,8 +174,8 @@ changes.
 
 ## H7d: difficulty matching matters on atypical sets, and only there
 
-**Supported by E5's decisions** (confirmatory, on main); the H7a and H7b angles agree
-[H7a pending #31]. The three come from the same models, so they are not independent
+**Supported by E5's decisions** (confirmatory, on main); the H7a and H7b angles agree.
+The three come from the same models, so they are not independent
 evidence, but they measure different things:
 
 1. **Decisions (E5, unseen conditions).** On random sets, class-only and class x difficulty
@@ -201,9 +201,9 @@ removes that confound.
 
 - **Supported (on main):** matching on difficulty was necessary here for atypical deletions,
   for fine-tuning and NegGrad+. Without it, MRS stops every atypical run at its first check.
-- **Pending #31:** the indicator with difficulty matching puts all 18 originals on the
-  "member" side and 34 of 36 retrained draws inside its band (H7a met as a point estimate,
-  not with confidence, under 0019; 28 of 36 otherwise).
+- **Met as a point estimate only (H7a, on main):** the indicator with difficulty matching
+  puts all 18 originals on the "member" side and 34 of 36 retrained draws inside its band
+  (H7a met as a point estimate, not with confidence, under 0019; 28 of 36 otherwise).
 - **Descriptive (H7b, on main):** its |g| shrinks as checkpoints approach retraining on 49
   of 51 trajectories, but most of that ordering is also given by the step count. It adds
   information mainly where a method overshoots, and it reads a diverged model as matched;
