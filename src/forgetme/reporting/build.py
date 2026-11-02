@@ -21,6 +21,8 @@ with one command. Rebuilt from the store, with no model and no training:
   the stored arms match the current controller;
 * E5 curves: e5_curves_1pct.png, and e2_curves.png once E2 has run;
 * H7b (N8) from the E5 and E2 curves only: results/summary/h7b_validity.md;
+* E4 on the cached models (#35): e4_ensembles_population.md (RQ4, same models) and
+  e4_ensembles_h7b.md (H7b's E4 half, decision 0017);
 * Report figures (`reporting/figures.py`, `build_all`): fig_e2_floors.png and
   fig_e4_intervals.png, each once its sources are stored.
 
@@ -143,6 +145,16 @@ def build(results: str | Path) -> list[Path]:
         out.write_text(mvp.keep_notes(out, h7b_report([r for s in h7b for r in rows[s]])),
                        encoding="utf-8")
         written.append(out)
+    for source in sorted(rows):  # E4 on the cached models (#35): population attacks, H7b
+        if source.startswith("e4_") and source.endswith(("_population", "_h7b")):
+            from forgetme.reporting.e4 import h7b_report as e4_h7b_report
+            from forgetme.reporting.e4 import population_report
+
+            out = summary / f"{source}.md"
+            text = (population_report(rows[source]) if source.endswith("_population")
+                    else e4_h7b_report(rows[source]))
+            out.write_text(mvp.keep_notes(out, text), encoding="utf-8")
+            written.append(out)
     written += figures.build_all(rows, grid, summary)  # N8, reporting/figures.py
     return written
 

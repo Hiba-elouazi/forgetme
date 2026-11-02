@@ -66,7 +66,7 @@ def _finite(x) -> bool:
 def e2_floors(grid: dict[str, list[dict]], out: Path) -> Path | None:
     """`grid`: E2 sources (E1 as random 1%, `e2ssd_*` for SSD) -> deduplicated runner rows,
     as `build` passes them to `e2.report`. Distance to retraining over the seed's floor."""
-    cells = e2_grid._cells(grid)  # the grid's own grouping: core rows plus SSD's own rows
+    cells = e2_grid.cells(grid)  # the grid's own grouping: core rows plus SSD's own rows
     if not any(cell != ("random", 1) for cell in cells):
         return None  # E1 alone is not a grid
     data = {cell: e2_grid.per_seed(rows)[0] for cell, rows in cells.items()}
