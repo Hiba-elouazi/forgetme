@@ -48,14 +48,14 @@ MRS stop reasons: guard: utility x4, in band x8
 | oracle | 0.045 [0.028, 0.061] | 0.136 [0.090, 0.169] | 0.963 [0.960, 0.968] | 0.981 [0.970, 0.987] | 20.5% [17.3%, 22.5%] | 1183 [1000, 1300] | 100% [100%, 100%] |
 | oracle_w1 | 0.045 [0.028, 0.061] | 0.136 [0.090, 0.169] | 0.963 [0.960, 0.968] | 0.981 [0.970, 0.987] | 20.5% [17.3%, 22.5%] | 1183 [1000, 1300] | 100% [100%, 100%] |
 | scrub_r | 0.050 [0.042, 0.061] | 0.148 [0.126, 0.169] | 0.963 [0.960, 0.968] | 0.981 [0.972, 0.987] | 27.4% [27.4%, 27.4%] | 983 [400, 1300] | 51% [-48%, 100%] |
-| mrs_classdiff_auc | 0.069 [0.052, 0.083] | 0.185 [0.144, 0.213] | 0.983 [0.978, 0.988] | 0.982 [0.976, 0.989] | 1.9% [1.1%, 3.3%] | 67 [50, 100] | -107% [-155%, -83%] |
+| mrs_classdiff_auc | 0.069 [0.052, 0.083] | 0.185 [0.144, 0.213] | 0.983 [0.978, 0.988] | 0.982 [0.976, 0.989] | 2.9% [1.1%, 6.6%] | 67 [50, 100] | -107% [-155%, -83%] |
 | mrs_classdiff_tail | 0.069 [0.052, 0.083] | 0.185 [0.144, 0.213] | 0.983 [0.978, 0.988] | 0.982 [0.976, 0.989] | 1.5% [1.1%, 2.2%] | 67 [50, 100] | -107% [-155%, -83%] |
-| mrs_class_auc | 0.069 [0.052, 0.083] | 0.185 [0.144, 0.213] | 0.983 [0.978, 0.988] | 0.982 [0.976, 0.989] | 1.9% [1.1%, 3.3%] | 67 [50, 100] | -107% [-155%, -83%] |
-| mrs_class_tail | 0.068 [0.052, 0.083] | 0.183 [0.144, 0.213] | 0.982 [0.978, 0.988] | 0.980 [0.976, 0.984] | 1.9% [1.1%, 3.3%] | 83 [50, 150] | -97% [-155%, -54%] |
-| mrs_classdiff_auc_guard2 | 0.065 [0.052, 0.081] | 0.180 [0.144, 0.212] | 0.980 [0.978, 0.984] | 0.983 [0.976, 0.989] | 12.3% [1.1%, 22.8%] | 217 [50, 350] | -79% [-155%, -15%] |
-| mrs_classdiff_tail_guard2 | 0.071 [0.052, 0.088] | 0.187 [0.144, 0.220] | 0.982 [0.978, 0.986] | 0.983 [0.976, 0.989] | 2.2% [1.1%, 3.3%] | 100 [50, 150] | -121% [-155%, -84%] |
-| mrs_class_auc_guard2 | 0.065 [0.052, 0.081] | 0.180 [0.144, 0.212] | 0.980 [0.978, 0.984] | 0.983 [0.976, 0.989] | 12.3% [1.1%, 22.8%] | 217 [50, 350] | -79% [-155%, -15%] |
-| mrs_class_tail_guard2 | 0.063 [0.051, 0.086] | 0.173 [0.144, 0.218] | 0.979 [0.970, 0.988] | 0.978 [0.967, 0.990] | 12.3% [1.1%, 22.8%] | 533 [50, 1050] | -63% [-155%, 75%] |
+| mrs_class_auc | 0.069 [0.052, 0.083] | 0.185 [0.144, 0.213] | 0.983 [0.978, 0.988] | 0.982 [0.976, 0.989] | 2.9% [1.1%, 6.6%] | 67 [50, 100] | -107% [-155%, -83%] |
+| mrs_class_tail | 0.068 [0.052, 0.083] | 0.183 [0.144, 0.213] | 0.985 [0.978, 0.988] | 0.980 [0.976, 0.983] | 2.9% [1.1%, 6.6%] | 133 [50, 300] | -98% [-155%, -55%] |
+| mrs_classdiff_auc_guard2 | 0.063 [0.046, 0.081] | 0.176 [0.134, 0.212] | 0.978 [0.972, 0.984] | 0.985 [0.983, 0.989] | 14.8% [8.7%, 22.8%] | 317 [250, 350] | -57% [-88%, -15%] |
+| mrs_classdiff_tail_guard2 | 0.073 [0.058, 0.088] | 0.191 [0.156, 0.220] | 0.985 [0.982, 0.986] | 0.984 [0.981, 0.989] | 3.7% [2.2%, 5.5%] | 167 [100, 250] | -142% [-219%, -84%] |
+| mrs_class_auc_guard2 | 0.069 [0.062, 0.081] | 0.185 [0.160, 0.212] | 0.985 [0.978, 0.992] | 0.987 [0.983, 0.989] | 12.7% [2.2%, 22.8%] | 233 [100, 350] | -114% [-259%, -15%] |
+| mrs_class_tail_guard2 | 0.064 [0.051, 0.086] | 0.174 [0.149, 0.218] | 0.979 [0.970, 0.988] | 0.981 [0.967, 0.990] | 14.8% [8.7%, 22.8%] | 583 [200, 1050] | -75% [-191%, 75%] |
 
 MRS stop reasons: guard: utility x11, in band x1
 
@@ -65,59 +65,59 @@ Primary MRS variant (0007) under the primary distance (0010).
 
 **mrs_classdiff_auc (w1_log1p): NOT MET**
 
-- finetune: w1_log1p fixed 0.080, oracle 0.074, mrs_classdiff_auc 0.077 -> gap closed 54% (3 runs), compute ABOVE the fixed budget -> does not meet
-- neggrad_plus: w1_log1p fixed 0.037, oracle 0.020, mrs_classdiff_auc 0.045 -> gap closed -49% (3 runs), compute ABOVE the fixed budget -> does not meet
-- scrub: w1_log1p fixed 0.057, oracle 0.045, mrs_classdiff_auc 0.069 -> gap closed -103% (3 runs), compute within the fixed budget -> does not meet
+- finetune: w1_log1p fixed 0.080, oracle 0.074, mrs_classdiff_auc 0.077 -> gap closed 54.5% (3 runs), compute ABOVE the fixed budget -> does not meet
+- neggrad_plus: w1_log1p fixed 0.037, oracle 0.020, mrs_classdiff_auc 0.045 -> gap closed -49.2% (3 runs), compute ABOVE the fixed budget -> does not meet
+- scrub: w1_log1p fixed 0.057, oracle 0.045, mrs_classdiff_auc 0.069 -> gap closed -102.8% (3 runs), compute within the fixed budget -> does not meet
 
 ## Sensitivity (declared in 0012; never changes the verdict)
 
 **mrs_classdiff_auc (w1): NOT MET**
 
-- finetune: w1 fixed 0.200, oracle 0.190, mrs_classdiff_auc 0.196 -> gap closed 44% (3 runs), compute ABOVE the fixed budget -> does not meet
-- neggrad_plus: w1 fixed 0.093, oracle 0.052, mrs_classdiff_auc 0.110 -> gap closed -40% (3 runs), compute ABOVE the fixed budget -> does not meet
-- scrub: w1 fixed 0.164, oracle 0.136, mrs_classdiff_auc 0.185 -> gap closed -76% (3 runs), compute within the fixed budget -> does not meet
+- finetune: w1 fixed 0.200, oracle 0.190, mrs_classdiff_auc 0.196 -> gap closed 44.4% (3 runs), compute ABOVE the fixed budget -> does not meet
+- neggrad_plus: w1 fixed 0.093, oracle 0.052, mrs_classdiff_auc 0.110 -> gap closed -40.2% (3 runs), compute ABOVE the fixed budget -> does not meet
+- scrub: w1 fixed 0.164, oracle 0.136, mrs_classdiff_auc 0.185 -> gap closed -75.7% (3 runs), compute within the fixed budget -> does not meet
 
 **mrs_classdiff_tail (w1_log1p): NOT MET**
 
-- finetune: w1_log1p fixed 0.080, oracle 0.074, mrs_classdiff_tail 0.080 -> gap closed 3% (3 runs), compute within the fixed budget -> does not meet
-- neggrad_plus: w1_log1p fixed 0.037, oracle 0.020, mrs_classdiff_tail 0.073 -> gap closed -220% (3 runs), compute within the fixed budget -> does not meet
-- scrub: w1_log1p fixed 0.057, oracle 0.045, mrs_classdiff_tail 0.069 -> gap closed -103% (3 runs), compute within the fixed budget -> does not meet
+- finetune: w1_log1p fixed 0.080, oracle 0.074, mrs_classdiff_tail 0.080 -> gap closed 3.0% (3 runs), compute within the fixed budget -> does not meet
+- neggrad_plus: w1_log1p fixed 0.037, oracle 0.020, mrs_classdiff_tail 0.073 -> gap closed -219.6% (3 runs), compute within the fixed budget -> does not meet
+- scrub: w1_log1p fixed 0.057, oracle 0.045, mrs_classdiff_tail 0.069 -> gap closed -102.8% (3 runs), compute within the fixed budget -> does not meet
 
 **mrs_class_auc (w1_log1p): NOT MET**
 
-- finetune: w1_log1p fixed 0.080, oracle 0.074, mrs_class_auc 0.077 -> gap closed 54% (3 runs), compute ABOVE the fixed budget -> does not meet
-- neggrad_plus: w1_log1p fixed 0.037, oracle 0.020, mrs_class_auc 0.044 -> gap closed -45% (3 runs), compute ABOVE the fixed budget -> does not meet
-- scrub: w1_log1p fixed 0.057, oracle 0.045, mrs_class_auc 0.069 -> gap closed -103% (3 runs), compute within the fixed budget -> does not meet
+- finetune: w1_log1p fixed 0.080, oracle 0.074, mrs_class_auc 0.077 -> gap closed 54.5% (3 runs), compute ABOVE the fixed budget -> does not meet
+- neggrad_plus: w1_log1p fixed 0.037, oracle 0.020, mrs_class_auc 0.044 -> gap closed -45.1% (3 runs), compute ABOVE the fixed budget -> does not meet
+- scrub: w1_log1p fixed 0.057, oracle 0.045, mrs_class_auc 0.069 -> gap closed -102.8% (3 runs), compute within the fixed budget -> does not meet
 
 **mrs_class_tail (w1_log1p): NOT MET**
 
-- finetune: w1_log1p fixed 0.080, oracle 0.074, mrs_class_tail 0.077 -> gap closed 54% (3 runs), compute ABOVE the fixed budget -> does not meet
-- neggrad_plus: w1_log1p fixed 0.037, oracle 0.020, mrs_class_tail 0.037 -> gap closed -1% (3 runs), compute ABOVE the fixed budget -> does not meet
-- scrub: w1_log1p fixed 0.057, oracle 0.045, mrs_class_tail 0.068 -> gap closed -91% (3 runs), compute within the fixed budget -> does not meet
+- finetune: w1_log1p fixed 0.080, oracle 0.074, mrs_class_tail 0.077 -> gap closed 54.5% (3 runs), compute ABOVE the fixed budget -> does not meet
+- neggrad_plus: w1_log1p fixed 0.037, oracle 0.020, mrs_class_tail 0.037 -> gap closed -0.8% (3 runs), compute ABOVE the fixed budget -> does not meet
+- scrub: w1_log1p fixed 0.057, oracle 0.045, mrs_class_tail 0.068 -> gap closed -91.6% (3 runs), compute within the fixed budget -> does not meet
 
 **mrs_classdiff_auc_guard2 (w1_log1p): NOT MET**
 
-- finetune: w1_log1p fixed 0.080, oracle 0.074, mrs_classdiff_auc_guard2 0.080 -> gap closed 1% (3 runs), compute ABOVE the fixed budget -> does not meet
-- neggrad_plus: w1_log1p fixed 0.037, oracle 0.020, mrs_classdiff_auc_guard2 0.038 -> gap closed -9% (3 runs), compute ABOVE the fixed budget -> does not meet
-- scrub: w1_log1p fixed 0.057, oracle 0.045, mrs_classdiff_auc_guard2 0.065 -> gap closed -71% (3 runs), compute ABOVE the fixed budget -> does not meet
+- finetune: w1_log1p fixed 0.080, oracle 0.074, mrs_classdiff_auc_guard2 0.080 -> gap closed 0.6% (3 runs), compute ABOVE the fixed budget -> does not meet
+- neggrad_plus: w1_log1p fixed 0.037, oracle 0.020, mrs_classdiff_auc_guard2 0.038 -> gap closed -9.2% (3 runs), compute ABOVE the fixed budget -> does not meet
+- scrub: w1_log1p fixed 0.057, oracle 0.045, mrs_classdiff_auc_guard2 0.063 -> gap closed -52.6% (3 runs), compute ABOVE the fixed budget -> does not meet
 
 **mrs_classdiff_tail_guard2 (w1_log1p): NOT MET**
 
-- finetune: w1_log1p fixed 0.080, oracle 0.074, mrs_classdiff_tail_guard2 0.083 -> gap closed -51% (3 runs), compute ABOVE the fixed budget -> does not meet
-- neggrad_plus: w1_log1p fixed 0.037, oracle 0.020, mrs_classdiff_tail_guard2 0.074 -> gap closed -229% (3 runs), compute within the fixed budget -> does not meet
-- scrub: w1_log1p fixed 0.057, oracle 0.045, mrs_classdiff_tail_guard2 0.071 -> gap closed -116% (3 runs), compute within the fixed budget -> does not meet
+- finetune: w1_log1p fixed 0.080, oracle 0.074, mrs_classdiff_tail_guard2 0.083 -> gap closed -51.0% (3 runs), compute ABOVE the fixed budget -> does not meet
+- neggrad_plus: w1_log1p fixed 0.037, oracle 0.020, mrs_classdiff_tail_guard2 0.074 -> gap closed -228.6% (3 runs), compute within the fixed budget -> does not meet
+- scrub: w1_log1p fixed 0.057, oracle 0.045, mrs_classdiff_tail_guard2 0.073 -> gap closed -133.8% (3 runs), compute within the fixed budget -> does not meet
 
 **mrs_class_auc_guard2 (w1_log1p): NOT MET**
 
-- finetune: w1_log1p fixed 0.080, oracle 0.074, mrs_class_auc_guard2 0.080 -> gap closed -10% (3 runs), compute ABOVE the fixed budget -> does not meet
-- neggrad_plus: w1_log1p fixed 0.037, oracle 0.020, mrs_class_auc_guard2 0.045 -> gap closed -54% (3 runs), compute ABOVE the fixed budget -> does not meet
-- scrub: w1_log1p fixed 0.057, oracle 0.045, mrs_class_auc_guard2 0.065 -> gap closed -71% (3 runs), compute ABOVE the fixed budget -> does not meet
+- finetune: w1_log1p fixed 0.080, oracle 0.074, mrs_class_auc_guard2 0.080 -> gap closed -10.0% (3 runs), compute ABOVE the fixed budget -> does not meet
+- neggrad_plus: w1_log1p fixed 0.037, oracle 0.020, mrs_class_auc_guard2 0.045 -> gap closed -54.1% (3 runs), compute ABOVE the fixed budget -> does not meet
+- scrub: w1_log1p fixed 0.057, oracle 0.045, mrs_class_auc_guard2 0.069 -> gap closed -98.9% (3 runs), compute ABOVE the fixed budget -> does not meet
 
 **mrs_class_tail_guard2 (w1_log1p): NOT MET**
 
-- finetune: w1_log1p fixed 0.080, oracle 0.074, mrs_class_tail_guard2 0.080 -> gap closed 1% (3 runs), compute ABOVE the fixed budget -> does not meet
-- neggrad_plus: w1_log1p fixed 0.037, oracle 0.020, mrs_class_tail_guard2 0.020 -> gap closed 100% (3 runs), compute ABOVE the fixed budget -> does not meet
-- scrub: w1_log1p fixed 0.057, oracle 0.045, mrs_class_tail_guard2 0.063 -> gap closed -50% (3 runs), compute ABOVE the fixed budget -> does not meet
+- finetune: w1_log1p fixed 0.080, oracle 0.074, mrs_class_tail_guard2 0.080 -> gap closed 0.6% (3 runs), compute ABOVE the fixed budget -> does not meet
+- neggrad_plus: w1_log1p fixed 0.037, oracle 0.020, mrs_class_tail_guard2 0.020 -> gap closed 100.0% (3 runs), compute ABOVE the fixed budget -> does not meet
+- scrub: w1_log1p fixed 0.057, oracle 0.045, mrs_class_tail_guard2 0.064 -> gap closed -59.9% (3 runs), compute ABOVE the fixed budget -> does not meet
 
 ## Reading (28 Oct)
 
@@ -144,3 +144,9 @@ Primary MRS variant (0007) under the primary distance (0010).
   raw-W1 numbers in the notes above are the raw-W1 sensitivity analysis, unchanged. With
   the 2-point guard the primary variant stops at the utility guard in 3 of 9 runs
   instead of 5, and still meets for no method.
+- **Re-decided under decision 0020 (1 Nov):** the utility guard now fires on a drop of
+  *more than* 1 point, as written (it fired on exactly 1 point through float rounding).
+  Re-run from the stored trajectories, which are unchanged. Every number above stands; only
+  SCRUB moves: seed 2's guard now decides at step 300 instead of 150 (same rewind
+  target and distance; cost 3.3% -> 6.6%, still within the fixed budget), and seed 1's
+  2-point-guard arms stop later (steps 100-350, two of them in band).
