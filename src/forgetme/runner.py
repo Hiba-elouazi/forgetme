@@ -46,6 +46,7 @@ from forgetme.unlearning.neggrad import NegGradPlus
 from forgetme.unlearning.newton_lr import NewtonRemoval
 from forgetme.unlearning.retrain import Retrain
 from forgetme.unlearning.scrub import Scrub
+from forgetme.unlearning.ssd import SSD
 
 if TYPE_CHECKING:
     from forgetme.calibrate.controller import StopMonitor
@@ -197,6 +198,10 @@ def unlearn(cfg: ExperimentConfig, name: str, params: dict[str, Any], req: Unlea
         if cfg.model.arch != "logreg" or newton is None:
             raise ValueError("newton needs model.arch: logreg")
         return newton.unlearn(req)
+    if name == "ssd":  # one shot, no checkpoints (stretch, proposal 9.2)
+        kwargs = {k: v for k, v in params.items() if k != "seeds"}
+        kwargs.setdefault("batch_size", cfg.model.batch_size)
+        return SSD(threads=cfg.threads, **kwargs).unlearn(req)
     raise NotImplementedError(f"Method {name!r} arrives in week 5 or later")
 
 

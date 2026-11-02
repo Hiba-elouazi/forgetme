@@ -81,7 +81,7 @@ def criterion(rows: list[dict], arm: str, key: str = "primary") -> tuple[bool, l
         runs = f"{len(seeds)} runs" + (f"; {len(diverged)} of {len(seeds)} runs diverged, "
                                        "means over the others" if diverged else "")
         lines.append(f"- {method}: {label} fixed {d['fixed']:.3f}, oracle {d['oracle']:.3f}, "
-                     f"{arm} {d[arm]:.3f} -> gap closed {closed:.0%} ({runs}), "
+                     f"{arm} {d[arm]:.3f} -> gap closed {closed:.1%} ({runs}), "
                      f"compute {'within' if cost_ok else 'ABOVE'} the fixed budget "
                      f"-> {'meets' if ok else 'does not meet'}")
     return passed >= 2, lines
