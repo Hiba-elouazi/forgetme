@@ -30,7 +30,8 @@ first, as the risk table asks.
       (`python -m forgetme.reporting.build`, from the tracked `results/results.parquet`):
       tables are identical on any machine; figures are byte-identical on the same machine
       only, since fonts differ across systems. The environment of every row that records
-      one (OS, processor, Python, torch, threads) is in `results/summary/environments.md`.
+      one (OS, processor, Python, torch, threads) is in `results/summary/environments.md`,
+      and the timing laptop's package versions in `results/environment/timing-laptop.txt`.
 - [ ] No "guaranteed", "certified" or "compliant" about a neural network. Enforced on
       the report drafts, summaries, protocol and README by `tests/test_report_language.py`
       (a sentence passes only if it negates the word or is about the convex track); tick
