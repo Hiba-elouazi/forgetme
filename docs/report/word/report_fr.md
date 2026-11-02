@@ -12,7 +12,8 @@ Les méthodes de désapprentissage approché sont itératives, et le moment de l
 généralement réglé par rapport à un modèle réentraîné, c'est-à-dire l'oracle même qu'elles
 sont censées éviter. Nous étudions cette question sur un banc d'essai assez petit pour
 permettre un réentraînement dans chaque condition. Il utilise Fashion-MNIST, un CNN de
-421 642 paramètres et une régression logistique L2, le tout sur des CPU de portables.
+421 642 paramètres et une régression logistique L2, le tout sur des CPU (deux portables et
+un conteneur dans le cloud).
 Chaque valeur de similarité est rapportée à la distance entre deux modèles réentraînés (le
 plancher de bruit), et le protocole, les hypothèses et le critère de succès ont été gelés
 avant les runs confirmatoires.
@@ -23,11 +24,11 @@ set (0,8-2,2 selon les graines). Sur des ensembles de 16 modèles, un test du ra
 vraisemblance par exemple le distingue encore du réentraînement (+0,046 [+0,024 ; +0,071]),
 de même qu'une attaque de population sur les pertes appliquée aux mêmes modèles
 (+0,021 [+0,013 ; +0,029] d'AUC) ; aucune méthode n'atteint le réentraînement selon l'un ou
-l'autre test. À 5 % et 10 %, avec des budgets réglés à 1 %, les méthodes restent à 14-29
-planchers de distance, contre 16-32 pour le modèle non modifié, et SCRUB tel que réglé
+l'autre test. À 5 % et 10 %, avec des budgets réglés à 1 %, les méthodes restent en moyenne
+à 14-29 planchers de distance, contre 16-32 pour le modèle non modifié, et SCRUB tel que réglé
 diverge dans 12 runs sur 12. Sur des suppressions atypiques, le modèle non modifié est
 quatre à cinq fois plus loin du réentraînement que sur des suppressions aléatoires de même
-taille, et chaque méthode laisse davantage de traces.
+taille en distance absolue (1,3 à 3,3 fois en planchers de bruit), et chaque méthode laisse davantage de traces.
 
 **Une règle d'arrêt sans réentraînement.** L'arrêt par références appariées (MRS) compare
 les pertes du forget set à celles d'exemples jamais vus de la même classe et de la même
@@ -40,8 +41,8 @@ une règle fixée après avoir vu les données (28 sur 36 sinon). L'appariement 
 difficulté était nécessaire : sans lui, MRS arrête chaque run atypique non vu dès sa
 première vérification.
 
-**Un contrôle positif.** Pour la régression logistique, un pas de Newton comble 89-96 % de
-la distance à l'optimum exact réentraîné, pour 2,2-12,5 % d'un réentraînement par requête
+**Un contrôle positif.** Pour la régression logistique, un pas de Newton comble en moyenne
+89-96 % de la distance à l'optimum exact réentraîné (83,5 % sur la pire graine), pour 2,2-12,5 % d'un réentraînement par requête
 une fois la hessienne précalculée, laquelle coûte environ un réentraînement.
 
 Aucun résultat n'est une garantie formelle d'oubli pour un réseau de neurones.
