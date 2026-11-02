@@ -87,7 +87,7 @@ was added after the core results under the proposal's stretch clause (0018).
    regression, one Newton step closes 89-96% of the distance to the exact retrained
    optimum. Its cost grows with the request, as predicted (E3).
 6. **SSD, the stretch method (0018), is cheap but breaks the model on hard deletions**
-   [pending #48]. At the dev-selected setting it costs 5.1-6.1% of a retrain, as predicted
+   (`e2_grid.md`). At the dev-selected setting it costs 5.1-6.1% of a retrain, as predicted
    before the runs, but it collapses the model on all 9 atypical runs (test accuracy
    0.11-0.34). It is outside MRS and criterion 7.5.
 
