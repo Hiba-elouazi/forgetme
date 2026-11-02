@@ -23,6 +23,7 @@ from typing import Any
 
 import numpy as np
 
+from forgetme.calibrate.controller import drop_exceeds  # one rule for "more than 1 point" (0020)
 from forgetme.config import ExperimentConfig, load_config
 from forgetme.data.datasets import normalization_stats, to_dataset
 from forgetme.evaluation.cost import environment
@@ -69,7 +70,7 @@ def compare(rows: list[dict[str, Any]], reference: np.ndarray, orig_probe_acc: f
             continue
         best_by_setting: dict[str, float] = {}
         for r in rs:
-            if r["probe_acc"] >= orig_probe_acc - MAX_RETAIN_DROP:
+            if not drop_exceeds(orig_probe_acc, r["probe_acc"], MAX_RETAIN_DROP):
                 key = json.dumps(setting(r["params"]), sort_keys=True)
                 best_by_setting[key] = min(best_by_setting.get(key, np.inf), r[new])
         ranked = sorted(best_by_setting, key=best_by_setting.__getitem__)
@@ -84,7 +85,8 @@ def compare(rows: list[dict[str, Any]], reference: np.ndarray, orig_probe_acc: f
                       and all(r["params"].get(k) == v for k, v in params.items())), None)
             res["frozen"] = f
             if f is not None:
-                res["frozen_feasible"] = f["probe_acc"] >= orig_probe_acc - MAX_RETAIN_DROP
+                res["frozen_feasible"] = not drop_exceeds(orig_probe_acc, f["probe_acc"],
+                                                         MAX_RETAIN_DROP)
                 res["frozen_new_gap"], res["frozen_old_gap"] = gap(new, f, b), gap(old, f, a)
         out[method] = res
     return out
