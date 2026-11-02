@@ -10,16 +10,16 @@ Conditions: e2_atypical_01 (500 forget examples), e2_atypical_05 (2500 forget ex
 | oracle | 0.219 [0.060, 0.397] | 0.589 [0.156, 1.102] | 0.961 [0.920, 0.994] | 0.993 [0.977, 0.999] | 9.1% [0.6%, 12.1%] | 672 [50, 900] | 100% [100%, 100%] |
 | oracle_w1 | 0.219 [0.060, 0.399] | 0.589 [0.156, 1.099] | 0.961 [0.920, 0.994] | 0.993 [0.977, 1.000] | 9.1% [0.6%, 12.1%] | 672 [50, 900] | 85% [-164%, 100%] |
 | scrub_r | 0.220 [0.060, 0.398] | 0.592 [0.156, 1.099] | 0.961 [0.922, 0.992] | 0.993 [0.977, 0.999] | 14.1% [12.1%, 16.3%] | 656 [50, 900] | 77% [0%, 100%] |
-| mrs_classdiff_auc | 0.225 [0.060, 0.402] | 0.601 [0.156, 1.109] | 0.967 [0.930, 0.992] | 0.994 [0.977, 1.000] | 14.5% [0.9%, 20.1%] | 728 [50, 900] | 4% [-613%, 100%] |
-| mrs_classdiff_tail | 0.226 [0.060, 0.402] | 0.603 [0.156, 1.109] | 0.968 [0.930, 0.996] | 0.994 [0.977, 1.000] | 13.0% [0.9%, 20.1%] | 636 [50, 900] | -13% [-613%, 100%] |
-| mrs_class_auc | 0.238 [0.060, 0.429] | 0.625 [0.156, 1.155] | 0.978 [0.958, 0.992] | 0.993 [0.977, 1.000] | 6.7% [0.9%, 20.1%] | 339 [50, 900] | -294% [-4588%, 100%] |
-| mrs_class_tail | 0.239 [0.060, 0.429] | 0.626 [0.156, 1.155] | 0.979 [0.958, 0.994] | 0.994 [0.977, 1.000] | 6.7% [0.9%, 20.1%] | 336 [50, 900] | -300% [-4588%, 100%] |
+| mrs_classdiff_auc | 0.224 [0.060, 0.402] | 0.599 [0.156, 1.109] | 0.966 [0.920, 0.992] | 0.993 [0.977, 1.000] | 15.8% [0.9%, 20.1%] | 800 [50, 900] | 9% [-613%, 100%] |
+| mrs_classdiff_tail | 0.225 [0.060, 0.402] | 0.601 [0.156, 1.109] | 0.967 [0.920, 0.996] | 0.994 [0.977, 1.000] | 14.2% [0.9%, 20.1%] | 672 [50, 900] | -10% [-613%, 100%] |
+| mrs_class_auc | 0.238 [0.060, 0.429] | 0.626 [0.156, 1.155] | 0.979 [0.958, 0.992] | 0.994 [0.977, 1.000] | 7.4% [0.9%, 20.1%] | 367 [50, 900] | -297% [-4588%, 100%] |
+| mrs_class_tail | 0.238 [0.060, 0.429] | 0.625 [0.156, 1.155] | 0.978 [0.958, 0.992] | 0.993 [0.977, 1.000] | 7.4% [0.9%, 20.1%] | 375 [50, 900] | -292% [-4588%, 100%] |
 | mrs_classdiff_auc_guard2 | 0.225 [0.069, 0.402] | 0.600 [0.170, 1.109] | 0.967 [0.920, 0.996] | 0.996 [0.988, 1.000] | 17.7% [15.6%, 20.1%] | 900 [900, 900] | -1% [-613%, 100%] |
 | mrs_classdiff_tail_guard2 | 0.225 [0.069, 0.402] | 0.601 [0.170, 1.109] | 0.968 [0.920, 0.996] | 0.996 [0.988, 1.000] | 16.2% [1.7%, 20.1%] | 811 [100, 900] | -12% [-613%, 100%] |
 | mrs_class_auc_guard2 | 0.239 [0.070, 0.429] | 0.626 [0.171, 1.155] | 0.979 [0.958, 0.992] | 0.996 [0.990, 1.000] | 8.6% [0.9%, 20.1%] | 431 [50, 900] | -303% [-4588%, 76%] |
 | mrs_class_tail_guard2 | 0.239 [0.069, 0.429] | 0.626 [0.170, 1.155] | 0.980 [0.958, 0.996] | 0.996 [0.990, 1.000] | 9.4% [0.9%, 20.1%] | 475 [50, 900] | -302% [-4588%, 76%] |
 
-MRS stop reasons: budget x38, guard: utility x14, in band x2, overshoot x18
+MRS stop reasons: budget x40, guard: utility x12, in band x2, overshoot x18
 
 ## neggrad_plus
 
@@ -29,8 +29,8 @@ MRS stop reasons: budget x38, guard: utility x14, in band x2, overshoot x18
 | oracle | 0.141 [0.009, 0.332] | 0.410 [0.021, 0.961] | 0.900 [0.730, 0.989] | 0.990 [0.979, 0.997] | 13.6% [7.8%, 17.1%] | 497 [300, 600] | 100% [100%, 100%] |
 | oracle_w1 | 0.143 [0.009, 0.335] | 0.391 [0.021, 0.946] | 0.906 [0.754, 0.989] | 0.990 [0.978, 0.997] | 13.1% [6.5%, 17.1%] | 481 [250, 600] | 99% [94%, 100%] |
 | scrub_r | 0.204 [0.045, 0.373] | 0.579 [0.165, 1.051] | 0.941 [0.892, 0.987] | 0.993 [0.990, 0.997] | 17.6% [15.9%, 19.5%] | 394 [50, 600] | 5% [-331%, 100%] |
-| mrs_classdiff_auc | 0.155 [0.032, 0.332] | 0.424 [0.075, 0.961] | 0.914 [0.754, 0.989] | 0.990 [0.978, 0.997] | 14.8% [1.5%, 22.0%] | 433 [50, 600] | 54% [-152%, 100%] |
-| mrs_classdiff_tail | 0.167 [0.059, 0.332] | 0.455 [0.154, 0.961] | 0.923 [0.754, 0.989] | 0.991 [0.978, 0.997] | 14.1% [1.5%, 22.0%] | 397 [50, 600] | -14% [-777%, 100%] |
+| mrs_classdiff_auc | 0.155 [0.032, 0.332] | 0.421 [0.075, 0.961] | 0.914 [0.754, 0.989] | 0.989 [0.978, 0.997] | 15.1% [1.5%, 22.0%] | 439 [50, 600] | 55% [-152%, 100%] |
+| mrs_classdiff_tail | 0.165 [0.059, 0.332] | 0.449 [0.154, 0.961] | 0.921 [0.754, 0.989] | 0.990 [0.978, 0.997] | 14.3% [1.5%, 22.0%] | 406 [50, 600] | -9% [-777%, 100%] |
 | mrs_class_auc | 0.223 [0.030, 0.422] | 0.593 [0.101, 1.144] | 0.966 [0.928, 0.989] | 0.993 [0.979, 0.999] | 8.1% [1.5%, 22.0%] | 242 [50, 600] | -9% [-152%, 100%] |
 | mrs_class_tail | 0.222 [0.025, 0.422] | 0.590 [0.071, 1.144] | 0.965 [0.928, 0.989] | 0.993 [0.979, 0.999] | 8.2% [1.5%, 22.0%] | 244 [50, 600] | 0% [-152%, 100%] |
 | mrs_classdiff_auc_guard2 | 0.146 [0.032, 0.332] | 0.436 [0.075, 0.961] | 0.902 [0.692, 0.989] | 0.990 [0.973, 0.997] | 17.0% [7.6%, 22.0%] | 503 [250, 600] | 71% [-52%, 100%] |
@@ -65,33 +65,33 @@ Primary MRS variant (0007) under the primary distance (0010).
 
 **mrs_classdiff_auc (w1_log1p): NOT MET**
 
-- finetune: w1_log1p fixed 0.229, oracle 0.219, mrs_classdiff_auc 0.225 -> gap closed 41.2% (18 runs), compute ABOVE the fixed budget -> does not meet
-- neggrad_plus: w1_log1p fixed 0.166, oracle 0.141, mrs_classdiff_auc 0.155 -> gap closed 44.4% (18 runs), compute ABOVE the fixed budget -> does not meet
+- finetune: w1_log1p fixed 0.229, oracle 0.219, mrs_classdiff_auc 0.224 -> gap closed 49.7% (18 runs), compute ABOVE the fixed budget -> does not meet
+- neggrad_plus: w1_log1p fixed 0.166, oracle 0.141, mrs_classdiff_auc 0.155 -> gap closed 46.5% (18 runs), compute ABOVE the fixed budget -> does not meet
 - scrub: w1_log1p fixed 0.182, oracle 0.152, mrs_classdiff_auc 0.211 -> gap closed -97.5% (18 runs; 12 of 18 runs diverged, means over the others), compute within the fixed budget -> does not meet
 
 ## Sensitivity (declared in 0012; never changes the verdict)
 
 **mrs_classdiff_auc (w1): NOT MET**
 
-- finetune: w1 fixed 0.609, oracle 0.589, mrs_classdiff_auc 0.601 -> gap closed 39.6% (18 runs), compute ABOVE the fixed budget -> does not meet
-- neggrad_plus: w1 fixed 0.470, oracle 0.391, mrs_classdiff_auc 0.424 -> gap closed 58.4% (18 runs), compute ABOVE the fixed budget -> does not meet
+- finetune: w1 fixed 0.609, oracle 0.589, mrs_classdiff_auc 0.599 -> gap closed 51.7% (18 runs), compute ABOVE the fixed budget -> does not meet
+- neggrad_plus: w1 fixed 0.470, oracle 0.391, mrs_classdiff_auc 0.421 -> gap closed 61.8% (18 runs), compute ABOVE the fixed budget -> does not meet
 - scrub: w1 fixed 0.529, oracle 0.462, mrs_classdiff_auc 0.581 -> gap closed -77.9% (18 runs; 12 of 18 runs diverged, means over the others), compute within the fixed budget -> does not meet
 
 **mrs_classdiff_tail (w1_log1p): NOT MET**
 
-- finetune: w1_log1p fixed 0.229, oracle 0.219, mrs_classdiff_tail 0.226 -> gap closed 31.4% (18 runs), compute ABOVE the fixed budget -> does not meet
-- neggrad_plus: w1_log1p fixed 0.166, oracle 0.141, mrs_classdiff_tail 0.167 -> gap closed -2.3% (18 runs), compute ABOVE the fixed budget -> does not meet
+- finetune: w1_log1p fixed 0.229, oracle 0.219, mrs_classdiff_tail 0.225 -> gap closed 38.4% (18 runs), compute ABOVE the fixed budget -> does not meet
+- neggrad_plus: w1_log1p fixed 0.166, oracle 0.141, mrs_classdiff_tail 0.165 -> gap closed 7.0% (18 runs), compute ABOVE the fixed budget -> does not meet
 - scrub: w1_log1p fixed 0.182, oracle 0.152, mrs_classdiff_tail 0.211 -> gap closed -97.5% (18 runs; 12 of 18 runs diverged, means over the others), compute within the fixed budget -> does not meet
 
 **mrs_class_auc (w1_log1p): NOT MET**
 
-- finetune: w1_log1p fixed 0.229, oracle 0.219, mrs_class_auc 0.238 -> gap closed -82.6% (18 runs), compute ABOVE the fixed budget -> does not meet
+- finetune: w1_log1p fixed 0.229, oracle 0.219, mrs_class_auc 0.238 -> gap closed -85.3% (18 runs), compute ABOVE the fixed budget -> does not meet
 - neggrad_plus: w1_log1p fixed 0.166, oracle 0.141, mrs_class_auc 0.223 -> gap closed -224.3% (18 runs), compute ABOVE the fixed budget -> does not meet
 - scrub: w1_log1p fixed 0.182, oracle 0.152, mrs_class_auc 0.213 -> gap closed -107.1% (18 runs; 12 of 18 runs diverged, means over the others), compute within the fixed budget -> does not meet
 
 **mrs_class_tail (w1_log1p): NOT MET**
 
-- finetune: w1_log1p fixed 0.229, oracle 0.219, mrs_class_tail 0.239 -> gap closed -88.0% (18 runs), compute ABOVE the fixed budget -> does not meet
+- finetune: w1_log1p fixed 0.229, oracle 0.219, mrs_class_tail 0.238 -> gap closed -81.1% (18 runs), compute ABOVE the fixed budget -> does not meet
 - neggrad_plus: w1_log1p fixed 0.166, oracle 0.141, mrs_class_tail 0.222 -> gap closed -219.5% (18 runs), compute ABOVE the fixed budget -> does not meet
 - scrub: w1_log1p fixed 0.182, oracle 0.152, mrs_class_tail 0.213 -> gap closed -104.9% (18 runs; 12 of 18 runs diverged, means over the others), compute within the fixed budget -> does not meet
 
