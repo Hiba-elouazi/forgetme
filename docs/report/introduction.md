@@ -92,15 +92,16 @@ compliance is made (`limitations.md`).
 - **The membership signal at 1% is small.** The original model's loss AUC on the forget
   set is 0.517-0.545 against 0.501-0.530 for the retrained model, so gate G1 as written
   failed on every machine; the restated tail-share statistic (decision 0005, post hoc)
-  separates them on every seed. Small deletion requests are hard to audit with
-  population attacks, the regime RQ4 asks about.
+  separates them on every seed. Small deletion requests are hard to audit with a single
+  model's population attack; averaged over E4's 16-model ensembles, the same attack
+  separates every method from retraining (`e4_ensembles_population.md`, #35).
 - **Close on average is not the same as forgotten** (E4, 16 models per side, 8 vs 8,
   cloud; #25). A per-example likelihood-ratio test still detects NegGrad+ on the forget
   set: accuracy 0.556 at random 1% and 0.636 at atypical 1%, against 0.510 and 0.503 for
   retrained models compared with each other (paired excess +0.046 [+0.024, +0.071] and
   +0.133 [+0.108, +0.159]), although NegGrad+ is within the single-model noise floor
-  above. Population-level closeness to retraining is not sufficient, which is the reason
-  for auditing against retraining oracles. No method reaches retraining example by
+  above. A single model's population-level closeness to retraining is not sufficient,
+  which is the reason for auditing against retraining oracles. No method reaches retraining example by
   example; against the original on the same points, NegGrad+ removes a measurable part
   (about 40% of the original's excess), fine-tuning and SCRUB nothing measurable at random
   (`e4_intervals.md`).
@@ -118,13 +119,14 @@ compliance is made (`limitations.md`).
 - **MRS does not meet its pre-registered criterion at 1%** (E5, random and atypical 1%,
   6 runs per method): with the primary variant it closes 59% of the fixed-to-oracle gap
   for fine-tuning but at more compute than the fixed budget, and ends farther from
-  retraining than the fixed budget for NegGrad+ (-370%) and SCRUB (-179%). The utility
-  guard ends all 6 SCRUB runs and 4 of 6 NegGrad+ runs, before they have moved far from
-  the original; fine-tuning runs to the cap in 5 of 6. **On the four conditions not seen at
-  the freeze, the criterion is not met either** (`e5_unseen_conditions.md`): NegGrad+
-  recovers 87% of the oracle's improvement but at more compute than its too-short
-  transferred budget (18.9% against 8.3% of a retrain), fine-tuning has almost nothing to
-  close, and SCRUB diverged. Difficulty matching behaves as predicted (H7d): without it,
+  retraining than the fixed budget for NegGrad+ (-295%, -370% before decision 0020) and
+  SCRUB (-179%). The utility guard ends all 6 SCRUB runs and 4 of 6 NegGrad+ runs, before
+  they have moved far from the original; fine-tuning runs to the cap in 5 of 6. **On the
+  four conditions not seen at the freeze, the criterion is not met either**
+  (`e5_unseen_conditions.md`): NegGrad+ recovers 89.1% (86.7% before 0020) of the
+  oracle's improvement but at more compute than its too-short transferred budget (19.2%
+  (18.9%) against 8.3% of a retrain), fine-tuning has almost nothing to close, and SCRUB
+  diverged. Difficulty matching behaves as predicted (H7d): without it,
   MRS stops every atypical run at its first check. It is reported as a negative result,
   with the indicator's calibration and validity measured (`mrs_validation.md`, pending
   #33).

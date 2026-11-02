@@ -100,10 +100,11 @@ not (NegGrad+ on atypical never-seen points), and its difference of medians can 
 where the median of per-example differences does not. Both are reported. LRT accuracy is
 also fooled by a broken model, so it is always read next to utility.
 
-**Population attacks are weak here.** At 1% the loss attack separates the original from
-retraining by about 0.02 AUC. The paired difference excludes 0 on all three timing-laptop
-seeds (`mvp.md`), but it is too small to tell the methods apart, so a null population result
-says little. TPR at 1% FPR stays at or below chance throughout (0.000 on atypical sets).
+**Single-model population attacks are weak here.** At 1% the loss attack separates the
+original from retraining by about 0.02 AUC. The paired difference excludes 0 on all three
+timing-laptop seeds (`mvp.md`), but it is too small to tell the methods apart, so a null
+population result on one model says little. Averaged over E4's 16-model ensembles, the
+same attack separates every method from retraining (#35). TPR at 1% FPR stays at or below chance throughout (0.000 on atypical sets).
 
 **The indicator's validity is descriptive** [H7a pending #31; H7b on main, #30]. H7b's reading ("positive")
 was fixed after the curves were seen (0017). A step counter is as good on most trajectories.

@@ -1,14 +1,14 @@
 # Conclusion (first draft, Nourhane; both own it, proposal 9.5)
 
 Draft of 31 Oct, revised 1 and 2 Nov after Hiba's reviews of #38. Items marked [pending]
-wait for an open PR or a run that needs no training:
+wait for an open PR:
 - H7a under the frozen band (#31, decision 0019 proposed);
-- population attacks and H7b's E4 half on the cached E4 models (#35, cloud);
 - the exploratory 4x cap of decision 0016 (run on 1 Nov; results in review, #42);
-- E2's MRS arms re-run under decision 0020 (#53);
 - SSD, the stretch method, on the E2 grid (#48).
 
-H7b's E2/E5 half is on main (#30, decision 0017, signed by both).
+On main: H7b (#30, decision 0017, signed by both), the same-model population attacks and
+H7b's E4 half (#35), and both re-runs of decision 0020 (#49, #53). Where 0020 moved a
+number, the post-0020 value comes first and the old one follows in parentheses.
 
 ## What we set out to do
 
@@ -28,7 +28,9 @@ was added after the core results under the proposal's stretch clause (0018).
 
 1. **MRS does not meet its pre-registered criterion.** It is not met at 1%, on all six
    conditions, or on the four conditions not seen at the freeze
-   (`e5_unseen_conditions.md`). The reasons differ by method and by size:
+   (`e5_unseen_conditions.md`). On all six, fine-tuning closes 49.7% (41.2%) of the gap,
+   just below the 50% bar, and NegGrad+ 46.5% (44.4%), both with more compute than the
+   fixed budget. The reasons differ by method and by size:
    - **SCRUB, as tuned** (its max pass is inert at 1% and diverges beyond, 0013, 0015):
      diverged in all 12 runs at 5% and 10%, so beyond 1% the rule was exercised on two
      methods.
@@ -36,14 +38,15 @@ was added after the core results under the proposal's stretch clause (0018).
      seed's noise floor in 7 of 12 unseen runs.
    - **NegGrad+ at 1%:** the utility guard ends most runs before the method reaches
      retraining.
-   - **NegGrad+ beyond 1%:** MRS recovers 87% of the oracle's improvement (a ratio of
-     means; per run 78% on average, range -47% to 100%; 89% after 0020's E2 re-run
-     [pending #53]), but not within the fixed budget's compute. The budget transferred
-     from 1% is far too short, and any rule that improves on it must spend more.
+   - **NegGrad+ beyond 1%:** MRS recovers 89.1% (86.7%) of the oracle's improvement (a
+     ratio of means; per run 80% (78%) on average, range -47% to 100%), but at 19.2%
+     (18.9%) of a retrain against 8.3% for the fixed budget. The budget transferred from
+     1% is far too short, and any rule that improves on it must spend more.
 
    Rewinding (SCRUB+R style) is H7c's second half, not part of the criterion. On the
-   unseen conditions, NegGrad+'s MRS ends closer to retraining than rewinding (0.186
-   against 0.211) at slightly more compute (18.9% against 18.4% of a retrain). For
+   unseen conditions, NegGrad+'s MRS ends closer to retraining than rewinding (0.185
+   (0.186) against 0.211) at slightly more compute (19.2% (18.9%) against 18.4% of a
+   retrain). For
    fine-tuning, MRS and rewinding are within the noise floor of each other in 10 of 12
    runs, and MRS uses more compute.
 
@@ -65,18 +68,21 @@ was added after the core results under the proposal's stretch clause (0018).
    never-seen ones. It then stops every atypical run at its first check (E5, confirmatory:
    the 12 runs at atypical 5% and 10%) and, in H7a [pending #31], reads the untouched model
    as already forgotten and accepts no retrained model. With it, MRS keeps going at atypical
-   5% and 10% and closes 89% of NegGrad+'s gap there (92% after 0020's E2 re-run [pending
-   #53]). At atypical 1%, seen before the freeze, the utility guard ends NegGrad+'s
-   difficulty-matched arm before the oracle (-580% as a ratio of means, `e5_atypical.md`).
+   5% and 10% and closes 91.6% (88.9%) of NegGrad+'s gap there. At atypical 1%, seen
+   before the freeze, the utility guard ends NegGrad+'s difficulty-matched arm before the
+   oracle (-580% (-742%) as a ratio of means, `e5_atypical.md`).
    This was predicted before any data (H7d).
-4. **Close on average is not forgotten.** At random 1%, NegGrad+ is within the
-   retrain-vs-retrain noise floor on the population-level loss distribution on all three
-   timing-laptop seeds. A per-example ensemble test still detects it on the forget set,
-   and no method reaches retraining example by example (E4, `e4_intervals.md`).
-   Population-level closeness is therefore not sufficient evidence of forgetting [the same
-   comparison on the same E4 models: pending #35]. On atypical sets the original is 4-5
-   times farther from retraining than on random sets of the same size, and every method
-   leaves more behind there.
+4. **Close on average is not forgotten.** At random 1%, NegGrad+'s single model is within
+   the retrain-vs-retrain noise floor on the forget set's loss distribution on all three
+   timing-laptop seeds. On 16-model ensembles, a per-example test still detects it, and
+   no method reaches retraining example by example (E4, `e4_intervals.md`). A single
+   model's closeness is therefore not sufficient evidence of forgetting. On the same
+   ensembles, the population loss attack also separates every method from retraining
+   and leaves a similar share of the original's gap for fine-tuning and NegGrad+, so
+   RQ4's prediction (population attacks report less) is not supported here
+   (`e4_ensembles_population.md`). On atypical sets the original is 4-5 times farther
+   from retraining than on random sets of the same size, and every method leaves more
+   behind there.
 5. **The pipeline recognises near-exact unlearning when it happens.** For logistic
    regression, one Newton step closes 89-96% of the distance to the exact retrained
    optimum. Its cost grows with the request, as predicted (E3).
@@ -97,8 +103,9 @@ is calibrated enough to stop well on its own is pending #31.
 Small random deletion requests are rarely told apart from retraining by this indicator
 (statistical power: 42% of originals at 50 examples in the dev study, 0007; 17-30% on
 random sets in H7a [pending #31]; Yang & Yeung 2026 give a related, combinatorial limit
-for exact rank tests). Population-level tests understate what remains, which is why we audited every
-stop against retraining. These are empirical results on Fashion-MNIST, one small CNN and
+for exact rank tests). A single model's population-level test understates what remains,
+which is why we audited every stop against retraining; averaged over 16-model ensembles,
+the same attack detected every method. These are empirical results on Fashion-MNIST, one small CNN and
 three methods. No result here is a formal guarantee of forgetting for a neural network,
 and nothing here is a statement about legal compliance.
 
