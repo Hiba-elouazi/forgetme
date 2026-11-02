@@ -12,10 +12,10 @@ noise floor), and the protocol, hypotheses and success criterion were frozen bef
 confirmatory runs.
 
 **Methods against retraining.** At a random 1% deletion, NegGrad+ ends 1.6 noise floors
-from retraining on the forget set's loss distribution (0.8-2.2 across seeds). A
-per-example likelihood-ratio test on 16-model ensembles still separates it from
-retraining (+0.046 [+0.024, +0.071]), and no method reaches retraining example by
-example. At 5% and 10%, with budgets tuned at 1%, the methods stay 14-29 floors away,
+from retraining on the forget set's loss distribution (0.8-2.2 across seeds). On
+16-model ensembles, a per-example likelihood-ratio test still separates it from
+retraining (+0.046 [+0.024, +0.071]), and so does a population loss attack on the same
+models (+0.021 [+0.013, +0.029] AUC); no method reaches retraining by either. At 5% and 10%, with budgets tuned at 1%, the methods stay 14-29 floors away,
 against 16-32 for the untouched model, and SCRUB as tuned diverges in 12 of 12 runs. On
 atypical deletions the untouched model is four to five times farther from retraining
 than on random ones of the same size, and every method leaves more behind.
