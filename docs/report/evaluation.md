@@ -78,14 +78,17 @@ proposal.
     over examples (#29). Each method is also compared with the original and with the other
     methods on the same points, and KLoM is given both as a difference of medians and as
     the median of per-example differences.
-  - The population attacks are also run on the same cached E4 models (#35), so the two
-    audits of RQ4 can be compared model for model.
-- **Indicator validity and calibration (H7a, H7b):** H7a scores cached originals and
-  retrains against the band of the frozen rule, read from the E5 curves, with a signed
-  verdict, and measures power on subsets of each forget set. H7b correlates |g| with the
-  distance to retraining across checks, next to a step-counter baseline. It is descriptive
-  (0017) and has an E4 half (|g| against KLoM-lite per checkpoint) specified before
-  measurement.
+  - The population attacks are run on the same cached E4 models [unmerged PR #35], so the
+    two audits of RQ4 can be compared model for model.
+- **Indicator validity and calibration (H7a, H7b):**
+  - H7a scores cached originals and retrains against the band of the frozen rule, read from
+    the E5 curves, with a signed verdict, and measures power on subsets of each forget set.
+    How a condition's bands combine, and that a diverged run has none, were set after
+    seeing data (0019, proposed) [unmerged PR #31].
+  - H7b correlates |g| with the distance to retraining across checks, next to a
+    step-counter baseline. It is descriptive (0017, #30). Its E4 half (|g| against
+    KLoM-lite per checkpoint) was specified before measurement and seen since (0017)
+    [unmerged PR #35].
 - **Cost:** example passes (a forward-only pass counts 1/3); FLOPs for logistic
   regression; wall-clock (the median of 3 timed runs, H4) and peak memory on one
   designated timing laptop (0002).
@@ -96,8 +99,14 @@ proposal.
   forget set per kind and 16 models per side, and the dev condition one seed. Every
   individual seed is shown, and no significance test is run on three seeds.
 - **Timing.** E1, E2 and E3 timings come from the timing laptop. E4 measures privacy and ran
-  in the cloud. E1 was replicated on three machines (Hiba's laptop with an earlier code
-  version, #9): the ranking of the methods agrees, the per-seed verdicts do not (`mvp.md`).
+  in the cloud.
+- **Replication.** E1 ran on the cloud and on the timing laptop. The per-seed verdicts
+  differ: NegGrad+ is within the noise floor on all three laptop seeds, but on the cloud its
+  raw-W1 interval excluded 0 on two seeds (`mvp.md`). A third run, on Hiba's laptop
+  [unmerged PR #9], used an earlier code version: raw W1 as the primary metric and SCRUB v1
+  at 550 steps, before 0013. By mean raw W1, fine-tuning is the farthest from retraining
+  and NegGrad+ the closest on all three machines. SCRUB sits between them everywhere, but
+  the replication tool flags its column on Hiba's laptop rather than comparing it.
 - **Diverged runs.** A run whose weights become non-finite is counted as diverged in every
   column and never averaged or dropped (0015, #27).
 - **Changes after seeing data.** Each one is listed in the protocol's deviations, with when
