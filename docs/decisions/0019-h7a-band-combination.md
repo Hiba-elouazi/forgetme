@@ -1,10 +1,10 @@
 # 0019: H7a's band: how a condition's method-run bands combine, and a diverged run has none
 
 Status: **proposed** (1 Nov) by Nourhane, prepared with Claude Code, from Hiba's review of
-#31. Signed: Nourhane ☑ (1 Nov) Hiba ☐. Written **after** H7a's re-run on the timing
-laptop had been seen: both rules below are post-data and are disclosed as such, and the
-result is reported under both versions of the second rule. Nothing in MRS, E5, criterion
-7.5 or H7b changes.
+#31. Signed: Nourhane ☑ (1 Nov) Hiba ☑ (2 Nov, review of #31). Written **after** H7a's
+re-run on the timing laptop had been seen: both rules below are post-data and are disclosed
+as such, and the result is reported under both versions of the second rule. Nothing in MRS,
+E5, criterion 7.5 or H7b changes.
 
 ## Question
 
