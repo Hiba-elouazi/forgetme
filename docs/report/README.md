@@ -7,6 +7,7 @@ first, as the risk table asks.
 
 | File | Section | Owner | State |
 | --- | --- | --- | --- |
+| `abstract.md` | Abstract | both | first draft (Nourhane side), after the 0020 re-runs |
 | `introduction.md` | Introduction and contribution framing | both | first draft (Hiba side) |
 | `limitations.md` | Limitations | both | first draft (Hiba side) |
 | `methods.md` | Models, unlearning methods, cost accounting, MRS controller, E5 arms | Hiba | first draft |
@@ -34,3 +35,24 @@ first, as the risk table asks.
       the report drafts, summaries, protocol and README by `tests/test_report_language.py`
       (a sentence passes only if it negates the word or is about the convex track); tick
       once the final sections exist.
+
+## Assembly order (proposal, for the final report)
+
+The sections are drafted in separate files and assembled in this order once every draft
+is merged. Each file keeps its own owner line.
+
+1. Abstract (`abstract.md`)
+2. Introduction and contribution (`introduction.md`)
+3. Related work (`related_work.md`, #38)
+4. Evaluation protocol (`evaluation.md`, #34)
+5. Methods: models, unlearning methods, cost accounting, MRS controller (`methods.md`)
+6. Results
+   1. Privacy and utility: RQ1-RQ4, RQ6 (`privacy.md`, #34)
+   2. Cost: RQ5 (`cost.md`)
+   3. MRS validation: H7a-H7d and the pre-registered criterion (`mrs_validation.md`, #33)
+7. Limitations (`limitations.md`)
+8. Conclusion and future work (`conclusion.md`, #38)
+
+Appendices: the decision records (`docs/decisions/`), the runs log (`docs/runs-log.md`,
+#44), where every result ran (`results/summary/environments.md`, #54), and how to rebuild
+every table and figure (`python -m forgetme.reporting.build`).
