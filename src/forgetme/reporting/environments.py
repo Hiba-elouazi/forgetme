@@ -1,11 +1,12 @@
-"""Where each stored result ran (proposal 12.2: "the environment is recorded"). Owner: Nourhane (N8).
+"""Where each stored result ran (proposal 12.2: "the environment is recorded").
+
+Owner: Nourhane (proposal 12.2).
 
 Runner, timing and rescore rows carry an `env` record written by
 `evaluation.cost.environment` (OS, processor, Python, torch, threads). This summary groups
-the stored rows by that record, so every table can be traced to the machine and software
-that produced it. Rows without a record (stopping arms and curves, per-example E4 rows,
-H7a) are listed by source rather than hidden: their machine is stated in the summary or
-PR that produced them.
+the stored rows by that record and says how many rows carry one. Rows without a record
+(stopping arms and curves, per-example E4 rows, dev tuning) are listed by source rather
+than hidden.
 """
 
 from __future__ import annotations
@@ -48,10 +49,13 @@ def report(rows: dict[str, list[dict]]) -> str:
         for s in counts:
             machines[s].add(key)
     split = sorted(s for s, keys in machines.items() if len(keys) > 1)
-    lines.append("")
+    recorded = sum(sum(c.values()) for c in by_env.values())
+    total = recorded + sum(without.values())
+    lines += ["", f"{recorded:,} of {total:,} rows carry an environment record; the historical "
+              "sources that `build` sets aside are not counted."]
     if split:
-        lines.append("Sources whose rows come from more than one environment: " + ", ".join(split)
-                     + ".")
+        lines.append("Sources whose rows come from more than one environment record: "
+                     + ", ".join(split) + ".")
     if without:
         n = len(without)
         lines.append(f"No environment record ({n} source{'s' if n != 1 else ''}, "

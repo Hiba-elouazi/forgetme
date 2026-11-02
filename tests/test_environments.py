@@ -40,7 +40,14 @@ def test_sources_without_a_record_are_listed_not_hidden():
 def test_a_source_split_across_environments_is_named():
     from forgetme.reporting.environments import report
 
-    assert "Sources whose rows come from more than one environment: e1_mvp." in report(_rows())
+    assert ("Sources whose rows come from more than one environment record: e1_mvp."
+            in report(_rows()))
+
+
+def test_the_share_of_rows_with_a_record_is_stated():
+    from forgetme.reporting.environments import report
+
+    assert "5 of 7 rows carry an environment record" in report(_rows())
 
 
 def test_build_writes_the_environment_summary(tmp_path):

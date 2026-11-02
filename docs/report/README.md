@@ -32,6 +32,8 @@ first, as the risk table asks.
       only, since fonts differ across systems. The environment of every row that records
       one (OS, processor, Python, torch, threads) is in `results/summary/environments.md`,
       and the timing laptop's package versions in `results/environment/timing-laptop.txt`.
+      Only runner, timing and rescore rows record one, a small share of the store (the
+      summary gives the count); arms, curves, E4's per-example rows and dev rows carry none.
 - [ ] No "guaranteed", "certified" or "compliant" about a neural network. Enforced on
       the report drafts, summaries, protocol and README by `tests/test_report_language.py`
       (a sentence passes only if it negates the word or is about the convex track); tick
