@@ -154,7 +154,7 @@ def test_clopper_pearson_matches_the_exact_interval():
 
 
 def test_a_diverged_run_has_no_band():
-    """Its tau comes from a NaN model (about 1e-16): epsilon would be the dev term only."""
+    """Its tau comes from a NaN model (0 to 1.1e-16): epsilon would be the dev term only."""
     from forgetme.calibrate.h7a import bands
 
     curves = _curves("e2_random_05", eps=(0.014, 0.014, 0.0109))
@@ -175,3 +175,20 @@ def test_report_reads_the_bands_again_from_the_curves():
         c["w1_log1p"] = [float("nan")] if c["method"] == "scrub" else [0.1]
     assert "| e2_random_05 | 2500 | 0 of 1 (0%) |" in report(rows, [])  # the stored band
     assert "| e2_random_05 | 2500 | 1 of 1 (100%) |" in report(rows, [], curves)
+
+
+def test_the_headline_gives_both_versions_of_0019():
+    """0019 reports H7a with the diverged runs' bands left out and included: the 'All
+    conditions' line carries both, so the first is never quoted alone."""
+    from forgetme.calibrate.h7a import bands, report
+
+    rows = [{"experiment": "e2_random_05", "n_forget": 2500, "seed": 0, "role": "retrain-oracle",
+             "variant": "mrs_classdiff_auc", "g": 0.012, "epsilon": {}}]
+    curves = _curves("e2_random_05", eps=(0.014, 0.014, 0.0109), seeds=(0,))
+    for c in curves:
+        c["w1_log1p"] = [float("nan")] if c["method"] == "scrub" else [0.1]
+    assert "scrub" in bands("e2_random_05", curves, keep_diverged=True)[1][
+        (0, "mrs_classdiff_auc")]
+    md = report(rows, [], curves)
+    assert "retrained accepted 1 of 1 (100.0%" in md
+    assert "with the diverged runs' bands included (0019): 0 of 1" in md

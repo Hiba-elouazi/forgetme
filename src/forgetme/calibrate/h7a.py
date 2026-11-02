@@ -129,17 +129,19 @@ def diverged(curve: dict) -> bool:
     return not np.all(np.isfinite(np.asarray(series, dtype=float)))
 
 
-def bands(experiment: str, curves: list[dict]) -> tuple[str, dict[tuple[int, str], dict]]:
+def bands(experiment: str, curves: list[dict],
+          keep_diverged: bool = False) -> tuple[str, dict[tuple[int, str], dict]]:
     """(source, {(seed, variant): {method: epsilon}}) from a condition's E5 curve rows.
 
-    A diverged run (decision 0015) has no band: its tau comes from the permutation null of
-    a model with NaN weights (about 1e-16), so its epsilon is only the dev term. Such runs
-    (SCRUB at 5% and 10%) are left out, never averaged in.
+    A diverged run (decision 0015, read from its `w1_log1p` series by `diverged`) has no
+    band: its tau comes from the permutation null of a model with NaN weights (0 to
+    1.1e-16), so its epsilon is only the dev term. Such runs (SCRUB at 5% and 10%) are left
+    out (0019, point 2); `keep_diverged` gives the other version 0019 also reports.
     """
     source = BANDS_FROM.get(experiment, experiment)
     out: dict[tuple[int, str], dict[str, float]] = {}
     for c in curves:
-        if c.get("experiment") != source or diverged(c):
+        if c.get("experiment") != source or (diverged(c) and not keep_diverged):
             continue
         for name, _, _ in VARIANTS:
             if name in c:
@@ -251,6 +253,17 @@ def _count(sel: pd.DataFrame, what: str) -> str:
     return f"{k} of {len(sel)} ({k / len(sel):.0%})" if len(sel) else "–"
 
 
+def _kept_line(kept: pd.DataFrame | None, variant: str) -> str:
+    """The same counts with the diverged runs' bands included (0019 reports both)."""
+    if kept is None or kept.empty:
+        return ""
+    k = kept[kept.variant == variant]
+    rt, og = k[k.role != "original"], k[k.role == "original"]
+    return (f"; with the diverged runs' bands included (0019): "
+            f"{int((rt.verdict == 'accepted').sum())} of {len(rt)} accepted, "
+            f"{int((og.verdict == 'rejected').sum())} of {len(og)} rejected")
+
+
 def report(rows: list[dict], power: list[dict], curves: list[dict] | None = None) -> str:
     """Markdown: acceptance of retrained models, signed rejection of the original, the
     retrained draws not accepted, and power by forget-set size.
@@ -258,8 +271,13 @@ def report(rows: list[dict], power: list[dict], curves: list[dict] | None = None
     With `curves`, every row's band is read again from them (`bands`), so a row stored
     before a fix to the band (diverged runs left out) is scored by the current rule.
     """
+    kept = None  # the version with the diverged runs' bands included (0019, point 3)
     if curves is not None:
         cache = {e: bands(e, curves)[1] for e in {r["experiment"] for r in rows}}
+        full = {e: bands(e, curves, keep_diverged=True)[1] for e in cache}
+        kept = pd.DataFrame([{**r, "verdict": verdict(r["g"], full[r["experiment"]][key])}
+                             for r in rows
+                             if (key := (r["seed"], r["variant"])) in full[r["experiment"]]])
         rows = [{**r, "epsilon": cache[r["experiment"]][(r["seed"], r["variant"])]}
                 for r in rows if (r["seed"], r["variant"]) in cache[r["experiment"]]]
     t = pd.DataFrame(rows)
@@ -293,7 +311,8 @@ def report(rows: list[dict], power: list[dict], curves: list[dict] | None = None
                + (f" ({a / len(rt):.1%}; 95% Clopper-Pearson {ci[0]:.0%}-{ci[1]:.0%})"
                   if len(rt) else "")
                + f"; original rejected {int((og.verdict == 'rejected').sum())} of {len(og)}, "
-               f"overshoot {int((og.verdict == 'overshoot').sum())} of {len(og)}.", ""]
+               f"overshoot {int((og.verdict == 'overshoot').sum())} of {len(og)}"
+               + _kept_line(kept, variant) + ".", ""]
         miss = rt[rt.verdict != "accepted"]
         if 0 < len(miss) <= 8:
             md += ["Retrained draws not accepted:", "",

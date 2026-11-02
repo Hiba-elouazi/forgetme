@@ -16,8 +16,9 @@ NegGrad+, SCRUB). Neither the protocol nor 0008 says:
 
 1. how those bands combine into one verdict;
 2. what the band of a diverged run is. SCRUB diverged in all 12 runs at 5% and 10% (0015).
-   Its tau then comes from the permutation null of a model with NaN weights, about 1e-16,
-   so its epsilon is the dev term alone (0.0109 for the primary variant).
+   Its tau then comes from the permutation null of a model with NaN weights (0 to
+   1.1e-16), so its epsilon is the dev term alone (0.0109 for the primary variant). The
+   indicator itself cannot see the divergence: its g on those models is 0 to ±1.1e-16.
 
 ## Decision
 
@@ -25,11 +26,19 @@ NegGrad+, SCRUB). Neither the protocol nor 0008 says:
    method run of its condition and seed. It is *rejected* if g is above every band, and
    *overshoot* if g is below minus every band. Anything else is *mixed*: reported, and
    counted as not accepted. A favourable method's band can therefore never make a draw
-   look calibrated. This rule was written into #31's code before the laptop re-run;
-   recording it here is post-data only in that the protocol had not defined it.
+   look calibrated. It is post-data too: it was written into #31's code (07f675a, 31 Oct)
+   after the 30 Oct run (c031fbc, 34 of 36 with the scored model's own tau in each band)
+   and Hiba's first review (30 Oct) had been seen, and before the re-run (8416354).
 2. **A diverged run has no band.** A run whose distances are not finite (0015) is left out
-   of the combination. This was decided **after** the first table of the re-run (commit
+   of the combination. "Diverged" is read from the run's `w1_log1p` series (`h7a.diverged`),
+   not from the indicator. This was decided **after** the first table of the re-run (commit
    8416354) had been seen with those bands included.
+   - **Direction.** Rule 1 can only make acceptance harder. Rule 2 works the other way: it
+     removes the strictest band (0.0109), and that is what moves the primary result from 28
+     of 36 (not met) to 34 of 36 (met as a point estimate).
+   - **Relation to 0015.** This amends 0015 point 2 for H7a only: H7a scores no diverged
+     model, the 12 SCRUB runs stay counted as diverged in E2, E5 and 7.5, and only their
+     bands are unused.
 3. **Both versions are reported** (`h7a_calibration.md`, reading):
 
    | Variant | Retrained accepted, diverged bands left out | Included (8416354) | Originals rejected, left out | Included |
@@ -50,6 +59,7 @@ NegGrad+, SCRUB). Neither the protocol nor 0008 says:
 ## Consequences
 
 - `docs/protocol.md`, H7a: a pointer to this record.
+- 0015 point 2 ("counted, never dropped"): amended for H7a's bands only (point 2 above).
 - `forgetme.calibrate.h7a`: `verdict` (point 1) and `bands` (point 2). The report reads
   the bands again from the stored curves.
 - The H7a verdict for the primary variant, "met as a point estimate, not with confidence"

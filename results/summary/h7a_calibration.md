@@ -118,7 +118,7 @@ float32 losses, each scored model's own tau, and |g| for rejection (Hiba, review
 
 **A fix made after seeing a table, disclosed (decision 0019, proposed).** The first table of
 this re-run (commit 8416354) also used the bands of the 12 diverged SCRUB runs at 5% and
-10%. Their tau comes from a model with NaN weights (about 1e-16), so their epsilon was the
+10%. Their tau comes from a model with NaN weights (0 to 1.1e-16), so their epsilon was the
 dev term alone, 0.0109. Because a draw counted as accepted only inside every run's band,
 that table gave the primary variant 28 of 36. A band computed on a broken model is not a
 band, so they are now left out (`h7a.bands`, tested); the stored rows are unchanged and the
@@ -126,13 +126,13 @@ report reads the bands again from the curves. With them left out, no verdict dep
 which method's band is used (no "mixed" case). 0019 reports both versions: with the diverged
 bands included, the primary variant accepts 28 of 36 (78%) and H7a is not met.
 
-1. **The primary variant (class x difficulty, AUC) accepts 34 of 36 retrained draws and puts
-   18 of 18 originals on the member side** (g > epsilon). 94% meets H7a's 90% as a point
-   estimate, but its 95% Clopper-Pearson interval (81-99%) includes values below 90%, and
-   the two draws of a seed share its forget set. **H7a is met as a point estimate, not with
-   confidence.** The two draws not accepted sit just outside the band, on opposite sides:
-   atypical 1% seed 0's noise-floor retrain at -1.04 band widths, and random 10% seed 0's
-   oracle at +1.10.
+1. **The primary variant (class x difficulty, AUC) accepts 34 of 36 retrained draws (28 of
+   36 with the diverged bands, 0019) and puts 18 of 18 originals on the member side**
+   (g > epsilon). 94% meets H7a's 90% as a point estimate, but its 95% Clopper-Pearson
+   interval (81-99%) includes values below 90%, and the two draws of a seed share its
+   forget set. **H7a is met as a point estimate, not with confidence.** The two draws not
+   accepted sit just outside the band, on opposite sides: atypical 1% seed 0's noise-floor
+   retrain at -1.04 band widths, and random 10% seed 0's oracle at +1.10.
 2. **Class-only matching is miscalibrated on atypical sets, in a specific direction.** It
    accepts none of the 18 atypical retrains, which sit at about -25 band widths, and it
    reads every atypical original as overshoot (9 of 9), never as a member. Never-seen
