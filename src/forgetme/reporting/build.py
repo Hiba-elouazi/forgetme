@@ -24,7 +24,9 @@ with one command. Rebuilt from the store, with no model and no training:
 * H7a (N8), once its rows are collected: results/summary/h7a_calibration.md;
 * Decision 0016 (exploratory): x0016_exploratory.md only, with no per-cell 7.5 verdict.
 * E4 on the cached models (#35): e4_ensembles_population.md (RQ4, same models) and
-  e4_ensembles_h7b.md (H7b's E4 half, decision 0017).
+  e4_ensembles_h7b.md (H7b's E4 half, decision 0017);
+* Report figures (`reporting/figures.py`, `build_all`): fig_e2_floors.png and
+  fig_e4_intervals.png, each once its sources are stored.
 
 A summary's hand-written `## Reading` section is kept across rebuilds. Kept as written
 (HISTORICAL): summaries that record a run under the rules of its time.
@@ -39,7 +41,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from forgetme.reporting import arms_replay, e3, e5, e5_figure, mvp, store
+from forgetme.reporting import arms_replay, e3, e5, e5_figure, figures, mvp, store
 from forgetme.reporting import e2 as e2_grid
 
 HISTORICAL = {
@@ -170,6 +172,7 @@ def build(results: str | Path) -> list[Path]:
                     else e4_h7b_report(rows[source]))
             out.write_text(mvp.keep_notes(out, text), encoding="utf-8")
             written.append(out)
+    written += figures.build_all(rows, grid, summary)  # N8, reporting/figures.py
     return written
 
 
