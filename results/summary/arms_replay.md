@@ -1,7 +1,15 @@
 # MRS arms re-decided from their stored curves (decision 0020)
 
-504 MRS arms in the store; 0 decide differently under the current controller. Distance: the run's primary metric to the retrained model; cost: passes over the same seed's retrain.
+600 MRS arms in the store; 4 decide differently under the current controller. Distance: the run's primary metric to the retrained model; cost: passes over the same seed's retrain.
 
+Steps read "decided at / model from": after a guard or an overshoot the model is rewound to the smallest-|g| check, and compute is charged up to the decision.
+
+| Source | Method | Seed | Arm | Stored | Replayed | Distance stored -> replayed | Cost stored -> replayed |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| x0016_atypical_10 | neggrad_plus | 0 | mrs_classdiff_auc | 650 / 650 (guard: utility) | 800 / 800 (guard: utility) | 0.3079 -> 0.2681 | 23.8% -> 29.3% |
+| x0016_atypical_10 | neggrad_plus | 0 | mrs_classdiff_tail | 650 / 650 (guard: utility) | 800 / 800 (guard: utility) | 0.3079 -> 0.2681 | 23.8% -> 29.3% |
+| x0016_atypical_10 | neggrad_plus | 1 | mrs_classdiff_auc | 450 / 450 (guard: utility) | 550 / 550 (guard: utility) | 0.2961 -> 0.2863 | 16.5% -> 20.1% |
+| x0016_atypical_10 | neggrad_plus | 1 | mrs_classdiff_tail | 450 / 400 (guard: utility) | 550 / 550 (guard: utility) | 0.3284 -> 0.2863 | 16.5% -> 20.1% |
 
 ## Criterion 7.5, mrs_classdiff_auc: Unseen conditions (the verdict)
 

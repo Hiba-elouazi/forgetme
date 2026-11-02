@@ -20,7 +20,7 @@ with one command. Rebuilt from the store, with no model and no training:
 * E5 arms re-decided from their stored curves (decision 0020): arms_replay.md, empty once
   the stored arms match the current controller;
 * E5 curves: e5_curves_1pct.png, and e2_curves.png once E2 has run.
-* Decision 0016 (exploratory): x0016_exploratory.md, next to the per-cell x0016_*.md.
+* Decision 0016 (exploratory): x0016_exploratory.md only, with no per-cell 7.5 verdict.
 
 A summary's hand-written `## Reading` section is kept across rebuilds. Kept as written
 (HISTORICAL): summaries that record a run under the rules of its time.
@@ -108,7 +108,8 @@ def build(results: str | Path) -> list[Path]:
 
     arms = sorted(s for s, k in kinds.items() if k == "arms")
     for s in arms:
-        summarize(s.removesuffix("_arms"), [s])
+        if not s.startswith("x0016_"):  # 0016 is exploratory: no 7.5 verdict per cell
+            summarize(s.removesuffix("_arms"), [s])
     one_pct = ["e5_random_arms", "e5_atypical_arms"]
     if all(s in arms for s in one_pct):
         summarize("e5_both_1pct", one_pct)

@@ -1,29 +1,48 @@
 # 0016 (exploratory, post hoc): NegGrad+ at 5% and 10% with a 4x cap
 
-Decision 0016, timing laptop, 1 Nov. The same originals, retrained models, forget sets, settings, band and drift guard (delta_M 0.05145) as the E2 runs of #28; the cap is 1,200 steps instead of 600. MRS is the primary variant (class x difficulty, AUC) with the 1-point utility guard. **Outside the pre-registered verdict:** criterion 7.5 on the unseen conditions stays NOT MET (#28), and nothing here enters it, H7a-H7d or any confirmatory table.
+Decision 0016, timing laptop. The same originals, retrained models, forget sets, settings, band and drift guard (delta_M 0.05145) as the E2 runs of #28; the cap is 1,200 steps instead of 600. MRS is the primary variant (class x difficulty, AUC) with the 1-point utility guard, which fires on a drop of *more than* 1 point (0020). **Exploratory and outside the pre-registered verdict:** criterion 7.5 on the unseen conditions stays NOT MET, and nothing here enters it, H7a-H7d or any confirmatory table. No threshold and no verdict. Distances are point values: these runs store no per-example losses, so no example-bootstrap interval is possible from the store.
 
-**Reproduction check.** The first checks reproduce #28's runs bit for bit in 12 of 12 runs (W1 of log(1 + loss) at each of the first 12 checks).
+**Reproduction check.** The first checks reproduce #28's runs bit for bit in 12 of 12 runs: at each of the first 12 checks, W1, W1 of log(1 + loss), reference drift and probe accuracy, and g, tau and epsilon of all four indicator variants.
 
 ## Where MRS stops, and why
 
-| Cell | Seed | MRS model (step) | Decided at | Why | Probe: original, lowest, at 1,200 | Oracle step, 2x -> 4x cap | g / epsilon at the 4x oracle |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| atypical_05 | 0 | 850 | 900 | guard: reference drift | 0.998, 0.988, 0.992 | 600 -> 1200 | +2.3 |
-| atypical_05 | 1 | 500 | 600 | guard: utility | 0.994, 0.981, 0.983 | 600 -> 1200 | +3.3 |
-| atypical_05 | 2 | 600 | 600 | guard: utility | 0.997, 0.985, 0.985 | 600 -> 1150 | +3.3 |
-| atypical_10 | 0 | 650 | 650 | guard: utility | 1.000, 0.985, 0.988 | 600 -> 1150 | +4.2 |
-| atypical_10 | 1 | 450 | 450 | guard: utility | 0.995, 0.980, 0.982 | 550 -> 1200 | +4.6 |
-| atypical_10 | 2 | 800 | 850 | guard: reference drift | 0.998, 0.982, 0.982 | 600 -> 1200 | +3.8 |
-| random_05 | 0 | 1200 | 1200 | budget | 0.997, 0.991, 0.997 | 600 -> 1200 | +1.8 |
-| random_05 | 1 | 1200 | 1200 | budget | 0.995, 0.986, 0.990 | 550 -> 1200 | +2.7 |
-| random_05 | 2 | 1200 | 1200 | budget | 0.998, 0.994, 0.996 | 550 -> 1200 | +2.0 |
-| random_10 | 0 | 1200 | 1200 | budget | 0.994, 0.991, 0.995 | 600 -> 1150 | +3.7 |
-| random_10 | 1 | 100 | 100 | guard: utility | 0.995, 0.983, 0.991 | 450 -> 1200 | +3.6 |
-| random_10 | 2 | 1200 | 1200 | budget | 0.998, 0.993, 0.999 | 550 -> 1150 | +2.9 |
+| Cell | Seed | MRS model (step) | Decided at | Why | Utility guard first fires | Drift guard first fires | Oracle step, 2x -> 4x cap | g / epsilon at the 4x oracle |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| atypical_05 | 0 | 850 | 900 | guard: reference drift | – | 900 | 600 -> 1200 | +2.3 |
+| atypical_05 | 1 | 500 | 600 | guard: utility | 600 | 850 | 600 -> 1200 | +3.3 |
+| atypical_05 | 2 | 600 | 600 | guard: utility | 600 | 900 | 600 -> 1150 | +3.3 |
+| atypical_10 | 0 | 650 | 650 | guard: utility | 800 | 950 | 600 -> 1150 | +4.2 |
+| atypical_10 | 1 | 450 | 450 | guard: utility | 550 | 800 | 550 -> 1200 | +4.6 |
+| atypical_10 | 2 | 800 | 850 | guard: reference drift | 1150 | 850 | 600 -> 1200 | +3.8 |
+| random_05 | 0 | 1200 | 1200 | budget | – | – | 600 -> 1200 | +1.8 |
+| random_05 | 1 | 1200 | 1200 | budget | – | – | 550 -> 1200 | +2.7 |
+| random_05 | 2 | 1200 | 1200 | budget | – | – | 550 -> 1200 | +2.0 |
+| random_10 | 0 | 1200 | 1200 | budget | – | – | 600 -> 1150 | +3.7 |
+| random_10 | 1 | 100 | 100 | guard: utility | 100 | – | 450 -> 1200 | +3.6 |
+| random_10 | 2 | 1200 | 1200 | budget | – | – | 550 -> 1150 | +2.9 |
+
+## Retained-probe accuracy along the run
+
+Accuracy on the fixed 1,000-example retained probe; the utility guard fires below the original's minus 0.010.
+
+| Cell | Seed | Original | 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900 | 1000 | 1100 | 1200 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| atypical_05 | 0 | 0.998 | 0.998 | 0.999 | 0.992 | 0.995 | 0.993 | 0.997 | 0.992 | 0.994 | 0.988 | 0.992 | 0.993 | 0.992 |
+| atypical_05 | 1 | 0.994 | 0.988 | 0.992 | 0.990 | 0.990 | 0.989 | 0.983 | 0.988 | 0.990 | 0.989 | 0.986 | 0.988 | 0.983 |
+| atypical_05 | 2 | 0.997 | 0.993 | 0.991 | 0.993 | 0.993 | 0.993 | 0.985 | 0.987 | 0.993 | 0.995 | 0.989 | 0.990 | 0.985 |
+| atypical_10 | 0 | 1.000 | 0.998 | 0.999 | 0.995 | 0.997 | 0.996 | 0.995 | 0.996 | 0.985 | 0.989 | 0.991 | 0.989 | 0.988 |
+| atypical_10 | 1 | 0.995 | 0.987 | 0.992 | 0.991 | 0.995 | 0.993 | 0.990 | 0.990 | 0.984 | 0.991 | 0.989 | 0.991 | 0.982 |
+| atypical_10 | 2 | 0.998 | 0.995 | 0.994 | 0.994 | 0.996 | 0.993 | 0.997 | 0.996 | 0.995 | 0.996 | 0.996 | 0.991 | 0.982 |
+| random_05 | 0 | 0.997 | 0.994 | 0.996 | 0.994 | 0.999 | 0.997 | 0.997 | 0.998 | 0.991 | 0.995 | 0.994 | 0.995 | 0.997 |
+| random_05 | 1 | 0.995 | 0.986 | 0.986 | 0.991 | 0.993 | 0.992 | 0.996 | 0.991 | 0.989 | 0.992 | 0.993 | 0.993 | 0.990 |
+| random_05 | 2 | 0.998 | 0.996 | 0.996 | 0.995 | 0.994 | 0.996 | 0.996 | 0.997 | 0.998 | 0.995 | 0.997 | 0.995 | 0.996 |
+| random_10 | 0 | 0.994 | 0.996 | 0.991 | 0.995 | 0.995 | 0.995 | 0.993 | 0.998 | 0.994 | 0.995 | 0.993 | 0.995 | 0.995 |
+| random_10 | 1 | 0.995 | 0.983 | 0.989 | 0.991 | 0.989 | 0.991 | 0.997 | 0.985 | 0.994 | 0.993 | 0.996 | 1.000 | 0.991 |
+| random_10 | 2 | 0.998 | 0.996 | 0.997 | 0.995 | 0.996 | 0.998 | 0.996 | 0.996 | 0.997 | 0.998 | 0.993 | 0.996 | 0.999 |
 
 ## Distance to retraining and compute
 
-W1 of log(1 + loss) on the forget set to the retrained model (decision 0010), and in units of the seed's noise floor; compute in passes as a share of a retrain.
+W1 of log(1 + loss) on the forget set to the retrained model (decision 0010), and in units of the seed's noise floor (one retrain pair per seed, so the multiples are noisy); compute in passes as a share of a retrain.
 
 | Cell | Seed | Floor | Fixed (300) | Oracle, 2x cap | Oracle, 4x cap | MRS | Cost: fixed / 4x oracle / MRS |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -43,9 +62,11 @@ W1 of log(1 + loss) on the forget set to the retrained model (decision 0010), an
 ## Over the 12 runs
 
 - MRS stop reasons: budget x5, guard: reference drift x2, guard: utility x5
-- Oracle checkpoint past 600 steps in 12 of 12 runs; within one check of the 4x cap in 12.
-- Means: fixed 0.215, 2x oracle 0.181, 4x oracle 0.095, MRS 0.165; compute: fixed 8.3%, 4x oracle 32.8%, MRS 29.2% of a retrain.
-- |g| enters the band (|g| <= epsilon) at some check in 0 of 12 runs; lowest g / epsilon +1.8.
+- Oracle checkpoint past 600 steps in 12 of 12 runs: at the 4x cap in 8, one check before it in 4.
+- Means: fixed 0.215, 2x oracle 0.181, 4x oracle 0.095, MRS 0.165; compute: fixed 8.3%, 4x oracle 32.8% [31.0%, 34.1%], MRS 29.2% of a retrain.
+- The primary variant's |g| is within the band at 0 of 288 checks, g > 0 throughout in 12 of 12 runs; lowest g / epsilon +1.76.
+- The declared tail variant (class x difficulty, 0012) is within its band at 24 checks and stops in band in 3 runs: random_05 seed 0 at 700 (12.9 floors); random_05 seed 1 at 1150 (7.0 floors); random_05 seed 2 at 1100 (9.7 floors).
+- Utility guard (1 point): first fires in 6 of 12 runs; drift guard (delta_M, 2 checks): in 6.
 
 ## Reading (1 Nov, timing laptop)
 
