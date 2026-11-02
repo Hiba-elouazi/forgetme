@@ -95,12 +95,13 @@ main after decisions 0013-0015. The atypical 1% cell was seen before the freeze 
 2. **NegGrad+ is the only method that approaches retraining, and only at 1%:** 1.6x the floor
    at random 1% (paired excess within the floor on all three seeds, `mvp.md`) and 4.7x at
    atypical 1%. Fine-tuning stays within 10% of the original everywhere.
-3. **Atypical deletions are harder (RQ6).** The original's distance to retraining is about 5x
-   larger on atypical sets than on random ones of the same size (0.409 against 0.084 at 1%),
-   and NegGrad+ at its 1% budget closes 75% of it (0.409 to 0.101), against 75% of a much smaller
-   distance at random 1% (0.084 to 0.021). Membership AUCs are below 0.5 on atypical sets
-   because their examples have higher losses than typical never-seen ones; the retrained
-   model's AUC is the target, as the table says.
+3. **Atypical deletions are harder (RQ6).** The original's distance to retraining is 4-5x
+   larger on atypical sets than on random ones of the same size. In the confirmatory cells it
+   is 4.2x at 5% (0.394 against 0.095) and 4.4x at 10% (0.420 against 0.095); at 1%, seen
+   before the freeze, 4.9x (0.409 against 0.084). NegGrad+ at its 1% budget closes 75% of it
+   (0.409 to 0.101), against 75% of a much smaller distance at random 1% (0.084 to 0.021).
+   Membership AUCs are below 0.5 on atypical sets because their examples have higher losses
+   than typical never-seen ones; the retrained model's AUC is the target, as the table says.
 4. **SCRUB (max_epochs 1) diverged in every run at 5% and 10%** (12 of 12; decision 0015),
    and is left out of every column there. At 1% it costs 1.1 points of test accuracy, more
    than any other method (RQ3); fine-tuning and NegGrad+ stay within 0.5 point everywhere.

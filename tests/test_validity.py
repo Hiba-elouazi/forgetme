@@ -100,3 +100,12 @@ def test_a_finite_distance_with_a_non_finite_gap_is_counted_as_such():
     row = t[t.variant == "mrs_classdiff_auc"].iloc[0]
     assert math.isnan(row.rho) and row.status == "non-finite gap"
     assert t[t.variant == "clock"].iloc[0].status == "ok"
+
+
+def test_h7b_reads_only_the_e5_and_e2_trajectories():
+    """0016's 4x-cap curves repeat checks already counted from E2 (#42): they stay out."""
+    from forgetme.evaluation.validity import curve_sources
+
+    names = ["e5_random_curves", "e2_atypical_10_curves", "x0016_atypical_10_curves",
+             "e2_atypical_10_arms", "e2_random_05"]
+    assert curve_sources(names) == ["e2_atypical_10_curves", "e5_random_curves"]

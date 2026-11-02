@@ -130,7 +130,9 @@ Raw W1 and KS are reported as secondary. The dev-tuned settings and budgets stay
   under 0013; 0.0476 with SCRUB v1), firing
   only after **2 consecutive checks** (0009, **post hoc** after E5 v1).
 - **Utility guard**: 1 point of accuracy on a fixed 1,000-example retained probe, below
-  the original's; kept unchanged after E5 at 1% (0009 addendum).
+  the original's; kept unchanged after E5 at 1% (0009 addendum). It fires on a drop of
+  **more than** 1 point (proposal 7.3, rule 6); until 0020 the code also fired on exactly
+  1 point (float rounding), found after E2 and E5 had been seen.
 - Charging: passes up to the check where MRS decided, plus F + H_cal + probe forward
   passes per check (1/3 each).
 - **Primary statistic: the stratified AUC with class × difficulty matching** (0007 final,
@@ -194,6 +196,8 @@ log(1 + loss), proposed before E5), 0011 (E4 budgets; comparison design after th
 reference comparisons), 0012 (declared sensitivity analyses), 0013 (SCRUB max pass fixed
 and SCRUB re-tuned on dev, after E1 and E5 at 1%, before E2 and E4), 0014 (E3 at 5% and 10%,
 before any run of them), 0015 (SCRUB diverges at 5% and 10%; diverged runs counted, a
-reporting rule set after one E2 row). Proposal 6.6's "freeze at the end of week 4,
+reporting rule set after one E2 row), 0020 (the utility guard fired on a drop of exactly
+1 point through float rounding; fixed to the written rule after E2 and E5 had been seen,
+both versions reported). Proposal 6.6's "freeze at the end of week 4,
 before the main grid runs" holds for E2 and E4; it does not hold for E1, E3 and the two
 1% E5 conditions, which are labelled above.

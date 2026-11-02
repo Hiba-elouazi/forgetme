@@ -12,8 +12,12 @@ counter (`clock`, -step: "later checkpoints are closer"), which any monotone tra
 satisfies; |g| adds information only where it beats the clock. A trajectory without a
 coefficient is counted with its reason, never dropped: `diverged` (non-finite distance,
 decision 0015), `non-finite gap` (a finite distance but a non-finite |g|), `constant`, or
-`no <metric>` (recorded before the metric existed; another metric is never substituted). The E4 half of H7b (KLoM-lite per checkpoint) is specified in
-0017 and measured by `forgetme.e4 --h7b` on the cached E4 checkpoints.
+`no <metric>` (recorded before the metric existed; another metric is never substituted).
+The E4 half of H7b (KLoM-lite per checkpoint) is specified in 0017 and measured by
+`forgetme.e4 --h7b` on the cached E4 checkpoints.
+
+Only the E5 and E2 trajectories enter (`curve_sources`): other curves, such as 0016's
+exploratory 4x-cap runs, repeat checks already counted from E2.
 """
 
 from __future__ import annotations
@@ -27,6 +31,12 @@ CLOCK = "clock"  # baseline: -step
 # not seen at the freeze (protocol): the confirmatory trajectories
 UNSEEN = ("e2_random_05", "e2_random_10", "e2_atypical_05", "e2_atypical_10")
 WEAK_CLOCK = 0.5  # descriptive cut, chosen after the curves were seen (Hiba, review of #30)
+CURVE_PREFIXES = ("e5_", "e2_")  # the confirmatory and 1% trajectories; not 0016's (#42)
+
+
+def curve_sources(names) -> list[str]:
+    """The `*_curves` sources H7b reads: E5 at 1% and the E2 cells, nothing exploratory."""
+    return sorted(n for n in names if n.startswith(CURVE_PREFIXES) and n.endswith("_curves"))
 
 
 def spearman(x, y) -> float:
@@ -117,6 +127,7 @@ def report(curves: list[dict], metric: str = "w1_log1p") -> str:
           "same coefficient for -step (\"later checkpoints are closer\"): |g| adds information "
           "only where it beats the clock, mostly where the distance overshoots. A trajectory "
           "without a coefficient is counted with its reason: `diverged` (decision 0015), "
+          "`non-finite gap` (a finite distance but a non-finite |g|), "
           f"`constant`, or `no {metric}` (recorded before it existed; no other metric is "
           "substituted).", "",
           "| Condition | Method | " + " | ".join(variants) + " |",

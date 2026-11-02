@@ -2,7 +2,7 @@
 
 63 trajectories: 51 with a coefficient, 12 diverged. Descriptive (decision 0017): the reading "positive" was fixed after the curves were available.
 
-Spearman correlation, across the checks of one trajectory, between |g_t| and the oracle distance (w1_log1p of forget-set losses to the retrained model, decision 0010): median [min, max] over seeds, and how many are positive. A positive correlation means the farther from retraining, the larger |g|. `clock` is the same coefficient for -step ("later checkpoints are closer"): |g| adds information only where it beats the clock, mostly where the distance overshoots. A trajectory without a coefficient is counted with its reason: `diverged` (decision 0015), `constant`, or `no w1_log1p` (recorded before it existed; no other metric is substituted).
+Spearman correlation, across the checks of one trajectory, between |g_t| and the oracle distance (w1_log1p of forget-set losses to the retrained model, decision 0010): median [min, max] over seeds, and how many are positive. A positive correlation means the farther from retraining, the larger |g|. `clock` is the same coefficient for -step ("later checkpoints are closer"): |g| adds information only where it beats the clock, mostly where the distance overshoots. A trajectory without a coefficient is counted with its reason: `diverged` (decision 0015), `non-finite gap` (a finite distance but a non-finite |g|), `constant`, or `no w1_log1p` (recorded before it existed; no other metric is substituted).
 
 | Condition | Method | mrs_classdiff_auc | mrs_classdiff_tail | mrs_class_auc | mrs_class_tail | clock |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -72,14 +72,14 @@ reading "positive" and the clock comparison were fixed after the curves were ava
    is not just time, not that one variant is better. A clock cannot stop a run (it has no
    level and no band); whether |g| sits at the right level is H7a.
 3. **Class-only matching tracks the wrong thing on atypical sets.** On random sets at 5% and
-   10% its medians are positive (+0.39 to +0.75; at random 1%, fine-tune's is -0.01 with AUC
-   and +0.01 with the tail). On atypical sets at 5% and 10% they are negative for
-   fine-tuning and NegGrad+ on every seed (SCRUB diverged; medians -0.52 to -0.96): its |g|
-   grows as the model gets *closer* to retraining. Typical never-seen examples of the same
-   class have lower losses than a retrained model gives atypical ones, so the class-only gap
-   measures difficulty, not membership. This is H7d's mechanism, check by check; it explains
-   why class-only MRS stops at the first check on all 12 atypical runs
-   (`e5_unseen_conditions.md`).
+   10% its medians are positive (AUC +0.39 to +0.75; tail down to +0.32, e2_random_05
+   fine-tune; at random 1%, fine-tune's is -0.01 with AUC and +0.01 with the tail). On
+   atypical sets at 5% and 10% they are negative for fine-tuning and NegGrad+ on every seed
+   (SCRUB diverged; medians -0.52 to -0.96): its |g| grows as the model gets *closer* to
+   retraining. Typical never-seen examples of the same class have lower losses than a
+   retrained model gives atypical ones, so the class-only gap measures difficulty, not
+   membership. This is H7d's mechanism, check by check; it explains why class-only MRS stops
+   at the first check on all 12 atypical runs (`e5_unseen_conditions.md`).
 4. **The weak spot is NegGrad+ at 1%** (medians +0.46 random and +0.08 atypical in E5; +0.52
    in E2 atypical 1%). There NegGrad+ overshoots: its closest checkpoint is at step 250-300
    at atypical 1% and 350-450 at random 1%, against 550-600 (at or near the cap) at 5% and
@@ -89,12 +89,12 @@ reading "positive" and the clock comparison were fixed after the curves were ava
    variant is frozen.
 5. **On the 12 diverged SCRUB runs, the indicator reads "matched".** Their losses are NaN
    and their probe accuracy is 0.07-0.12. With the AUC, |g| is at most 1.1e-16 at every
-   check, inside the band (epsilon 0.011). With the tail statistic, |g| = epsilon = 0.1
-   exactly, which also counts as inside because the controller tests |g| <= epsilon. Without
-   the utility guard, MRS would accept a broken model; with it, every MRS arm stops at the
-   first check on "guard: utility" (96 of 96: four variants, two guards, 12 runs). A
-   non-finite-loss check belongs before the indicator; it is a limitation of the frozen
-   rule, not a change to it.
+   check, inside the band (epsilon 0.011 for the primary variant, 0.013 for class-only AUC).
+   With the tail statistic, |g| = epsilon = 0.1 exactly, which also counts as inside because
+   the controller tests |g| <= epsilon. Without the utility guard, MRS would accept a broken
+   model; with it, every MRS arm stops at the first check on "guard: utility" (96 of 96:
+   four variants, two guards, 12 runs). A non-finite-loss check belongs before the
+   indicator; it is a limitation of the frozen rule, not a change to it.
 
 The E4 half (KLoM-lite per checkpoint) is specified in 0017 before any E4 checkpoint was
 scored, and is measured from the cached E4 checkpoints (`e4_ensembles_h7b.md`, #35).

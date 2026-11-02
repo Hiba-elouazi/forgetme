@@ -24,8 +24,10 @@ unlearning checkpoint (`artifacts/checkpoints/e4`).
 1. **E2/E5 half: descriptive.** Per trajectory and MRS variant, the Spearman coefficient
    between |g_t| and the primary distance (W1 of log(1 + loss), 0010), with the median,
    range, number positive, and every exception named. A trajectory without a coefficient
-   is counted with its reason (`diverged`, `constant`, `no <metric>`), never dropped, and no
-   other metric is substituted for a missing one. No pass or fail threshold: the text says
+   is counted with its reason (`diverged`, `non-finite gap`, `constant`, `no <metric>`;
+   `non-finite gap` listed after both signatures, review of #30: a status the code already
+   reported, no rule change), never dropped, and no other metric is substituted for a
+   missing one. No pass or fail threshold: the text says
    "positive in k of n", not "holds".
 2. **A clock baseline is reported next to it:** the same coefficient for -step, and how
    often each variant's coefficient exceeds the clock's. The comparison where the clock is
