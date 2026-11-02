@@ -1,12 +1,13 @@
 # Privacy and utility results (RQ1-RQ4, RQ6) (first draft, Nourhane)
 
-Draft of 31 Oct, revised 1 and 2 Nov after Hiba's reviews of #29 and #34. The sources are the
-following summaries:
-- E1: `mvp.md` (on main);
-- E2: `e2_grid.md` (#28, on main);
-- E4: `e4_intervals.md` (#29, on main), and the population attacks on the same E4 models
-  [unmerged PR #35, pending the cloud run];
-- the laptop replication of E1 [unmerged PR #9].
+Draft of 31 Oct, revised 1 and 2 Nov after Hiba's reviews of #29 and #34, and on 2 Nov with
+the same-model population attacks (#35). The sources are the following summaries, all on
+main:
+- E1: `mvp.md`;
+- E2: `e2_grid.md` (#28);
+- E4: `e4_intervals.md` (#29), and the population attacks on the same E4 models,
+  `e4_ensembles_population.md` (#35, run by Hiba in the cloud on 1 Nov, no training);
+- the replication of E1 on Hiba's laptop (#9).
 
 The atypical 1% condition was seen before the protocol freeze; pooled statements that
 include it say so.
@@ -18,10 +19,10 @@ transferred dev-tuned budgets: fine-tuning 450 steps, NegGrad+ 300, SCRUB (max_e
 
 | RQ | Prediction (protocol) | Verdict |
 | --- | --- | --- |
-| RQ1 | At random 1%, NegGrad+ and SCRUB bring population membership to the retrained level; fine-tuning does not | **inconclusive**: the original and retraining differ measurably (paired test, 3 of 3 laptop seeds), but by about 0.02 AUC, too little to rank the methods; the E4 part is pending #35 |
+| RQ1 | At random 1%, NegGrad+ and SCRUB bring population membership to the retrained level; fine-tuning does not | **not supported on E4's ensembles**: no method reaches the retrained ensemble's AUC (NegGrad+ +0.021, SCRUB +0.024, fine-tuning +0.028, all intervals excluding 0); **inconclusive on single models** (E1): a 0.02-AUC gap, too small to rank the methods |
 | RQ2 | On test data the methods are inside the noise floor; on the forget set they are not | **supported on the forget set** (exceptions: NegGrad+ on 3 of 3 seeds and SCRUB on 1 of 3 at random 1%); **inconclusive on test data**, except SCRUB at random 1% (2 of 3 seeds) |
 | RQ3 | Test-accuracy loss grows with forget-set size and is largest for ascent-based methods | **not supported for fine-tuning and NegGrad+** at the transferred budgets; SCRUB's ascent pass collapses the model at 5% and 10% (0015) |
-| RQ4 | Population attacks report less residual signal than per-example ensemble tests | **pending #35** (the protocol's test uses the same E4 models); indirect evidence points the same way |
+| RQ4 | Population attacks report less residual signal than per-example ensemble tests | **not supported** on the same E4 models: the population attack also separates every ensemble from retraining, on both forget sets, and leaves a share of the original's gap close to the per-example test's for fine-tuning and NegGrad+ |
 | RQ6 | Atypical forget sets leave more residual signal than random ones at equal utility | **supported** in the paired excess on every seed (4.1-4.7x at 5% and 10%); smaller in noise-floor units, and reversed on one seed |
 
 ## RQ1: population membership attacks
@@ -44,8 +45,23 @@ exclude 0 on all three timing-laptop seeds, and the restated G1 (tail share) pas
 three (`mvp.md`, `gate_g1.csv`). So the attack does see the original, but the difference is
 about 0.02 AUC, too small to tell which method reaches the retrained level; NegGrad+ moves
 the AUC furthest toward it. At random 5% and 10%, every AUC is within 0.02 of the retrained
-model's, for the original as well. RQ1's E4 part, the same attacks on the ensemble models,
-is pending #35.
+model's, for the original as well.
+
+**The same attack on E4's ensembles** (`e4_ensembles_population.md`, random forget set,
+200 points, 16 models per ensemble, loss-attack AUC against the same H_eval sample) has
+the power a single model lacks. Two halves of the retrained ensemble differ by -0.005
+[-0.012, +0.002]. Every other ensemble sits measurably above the retrained one:
+
+| Ensemble | AUC minus the retrained ensemble's [95%, examples] |
+| --- | --- |
+| original | +0.029 [+0.019, +0.040] |
+| fine-tuning | +0.028 [+0.019, +0.038] |
+| NegGrad+ | +0.021 [+0.013, +0.029] |
+| SCRUB (max_epochs 1) | +0.024 [+0.015, +0.032] |
+
+No method, NegGrad+ and SCRUB included, brings population membership to the retrained
+level, so RQ1's prediction is not supported on these models. E4's budgets are transferred
+as epochs on a 20,000-example pool (0011), so these are not E1's models.
 
 ## RQ2: test data vs forget set
 
@@ -90,7 +106,7 @@ ascent (max) pass is inert at 1% and collapses the model at 5% and 10% (0015), s
 loses more than 1 point on two of three E1 seeds (1.86 and 2.65), the other methods less
 than 0.7.
 
-## RQ4: per-example ensemble tests, and what population attacks show [population part pending #35]
+## RQ4: per-example ensemble tests and population attacks, on the same models
 
 E4 compares, example by example, ensembles of 16 unlearned models with 16 retrained ones.
 Each ensemble is reported against the retrain-vs-retrain reference, which sits at chance
@@ -115,13 +131,33 @@ Each ensemble is reported against the retrain-vs-retrain reference, which sits a
     removes -0.058 [-0.073, -0.042] at atypical.
   - KLoM-lite is harsher: by KLoM, no method brings the forget margins measurably closer to
     retraining than the original's.
-- **Indirect evidence, not the protocol's test: population-level closeness is not
-  sufficient.** (It uses the loss distribution's W1, not a membership attack, and different
-  models from E4.) At random 1%, NegGrad+'s single-model loss distribution is within the
-  noise floor on all three timing-laptop seeds, and the loss AUCs overlap; on the cloud
-  machine its raw-W1 interval excluded 0 on two seeds, so even that verdict depends on the
-  weights. The ensemble test detects NegGrad+ in E4. Nothing here shows that passing a
-  population-level test is necessary.
+- **The protocol's test: the population attack on the same models**
+  (`e4_ensembles_population.md`). It separates every ensemble from retraining on both forget sets, against floors of
+  -0.005 [-0.012, +0.002] (random) and -0.001 [-0.008, +0.006] (atypical), e.g. NegGrad+
+  +0.021 [+0.013, +0.029] and +0.045 [+0.034, +0.058]. On a common scale, the share of the
+  original's gap that each method leaves (population: with a 95% interval; per-example
+  LRT: a ratio of the point estimates above, no interval):
+
+  | Forget set | Method | Population attack | Per-example LRT |
+  | --- | --- | --- | --- |
+  | random | fine-tuning | 96% [90%, 103%] | 95% |
+  | random | NegGrad+ | 72% [61%, 81%] | 62% |
+  | random | SCRUB | 81% [65%, 97%] | 115% |
+  | atypical | fine-tuning | 92% [89%, 95%] | 89% |
+  | atypical | NegGrad+ | 59% [50%, 67%] | 57% |
+  | atypical | SCRUB | 83% [76%, 88%] | 75% |
+
+  **RQ4's prediction is not supported here.** On the same 16-model ensembles the population
+  attack detects every method, and both audits find that NegGrad+ removes the most. For
+  fine-tuning and NegGrad+ the two shares are close. Only SCRUB at random
+  differs in the predicted direction: the per-example test finds more left than the
+  original had, the population attack 81%. Hayes et al. found the opposite at larger scale;
+  here the population AUC is averaged over 16 models.
+- **On single models the population picture is weaker** (E1, different models from E4). At
+  random 1%, the original and the retrained model differ by about 0.02 AUC (RQ1), and
+  NegGrad+'s loss distribution is within the noise floor on all three timing-laptop seeds
+  (W1, not a membership attack); on the cloud machine its raw-W1 interval excluded 0 on two
+  seeds. A single-model audit therefore says less than either ensemble test.
 - **Read changes on other points against the original as well.** At atypical, the original
   itself departs from retraining on retained points (KLoM +0.045 [+0.004, +0.081]). Against
   the original, every method changes other points measurably (LRT accuracy, retained and
@@ -141,10 +177,9 @@ Each ensemble is reported against the retrain-vs-retrain reference, which sits a
   0 by chance. The borderline ones carry little weight alone.
 
 Caveat: E4 trains on the pool P (20,000 examples) with 200 forget examples, and budgets are
-transferred as epochs (0011). The population results above (E1, E2) and the per-example
-results therefore come from different models. RQ4 asks for the same models: #35 runs the
-population attacks on every cached E4 model, with no training, and this section is updated
-when it has run.
+transferred as epochs (0011). Its two audits come from the same models, as RQ4 asks; the
+single-model population results (E1, E2) come from other models and are not compared with
+them example by example.
 
 ## RQ6: atypical deletions leave more signal
 
