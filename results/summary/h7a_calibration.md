@@ -13,7 +13,7 @@ Each condition's cached models, scored as E5 scores a checkpoint (float64 losses
 | e2_random_05 | 2500 | 6 of 6 (100%) | 3 of 3 (100%) | 0 of 3 |
 | e2_random_10 | 5000 | 6 of 6 (100%) | 3 of 3 (100%) | 0 of 3 |
 
-All conditions: retrained accepted 18 of 36 (50.0%; 95% Clopper-Pearson 33%-67%); original rejected 8 of 18, overshoot 9 of 18.
+All conditions: retrained accepted 18 of 36 (50.0%; 95% Clopper-Pearson 33%-67%); original rejected 8 of 18, overshoot 9 of 18; with the diverged runs' bands included (0019): 18 of 36 accepted, 8 of 18 rejected.
 
 18 retrained draws not accepted; g / epsilon median -24.92, range -26.73 to -12.97.
 
@@ -28,7 +28,7 @@ All conditions: retrained accepted 18 of 36 (50.0%; 95% Clopper-Pearson 33%-67%)
 | e2_random_05 | 2500 | 5 of 6 (83%) | 3 of 3 (100%) | 0 of 3 |
 | e2_random_10 | 5000 | 6 of 6 (100%) | 3 of 3 (100%) | 0 of 3 |
 
-All conditions: retrained accepted 17 of 36 (47.2%; 95% Clopper-Pearson 30%-65%); original rejected 9 of 18, overshoot 9 of 18.
+All conditions: retrained accepted 17 of 36 (47.2%; 95% Clopper-Pearson 30%-65%); original rejected 9 of 18, overshoot 9 of 18; with the diverged runs' bands included (0019): 17 of 36 accepted, 3 of 18 rejected.
 
 19 retrained draws not accepted; g / epsilon median -22.54, range -29.80 to -1.29.
 
@@ -43,7 +43,7 @@ All conditions: retrained accepted 17 of 36 (47.2%; 95% Clopper-Pearson 30%-65%)
 | e2_random_05 | 2500 | 6 of 6 (100%) | 3 of 3 (100%) | 0 of 3 |
 | e2_random_10 | 5000 | 5 of 6 (83%) | 3 of 3 (100%) | 0 of 3 |
 
-All conditions: retrained accepted 34 of 36 (94.4%; 95% Clopper-Pearson 81%-99%); original rejected 18 of 18, overshoot 0 of 18.
+All conditions: retrained accepted 34 of 36 (94.4%; 95% Clopper-Pearson 81%-99%); original rejected 18 of 18, overshoot 0 of 18; with the diverged runs' bands included (0019): 28 of 36 accepted, 18 of 18 rejected.
 
 Retrained draws not accepted:
 
@@ -63,7 +63,7 @@ Retrained draws not accepted:
 | e2_random_05 | 2500 | 6 of 6 (100%) | 3 of 3 (100%) | 0 of 3 |
 | e2_random_10 | 5000 | 6 of 6 (100%) | 3 of 3 (100%) | 0 of 3 |
 
-All conditions: retrained accepted 35 of 36 (97.2%; 95% Clopper-Pearson 85%-100%); original rejected 17 of 18, overshoot 0 of 18.
+All conditions: retrained accepted 35 of 36 (97.2%; 95% Clopper-Pearson 85%-100%); original rejected 17 of 18, overshoot 0 of 18; with the diverged runs' bands included (0019): 35 of 36 accepted, 5 of 18 rejected.
 
 Retrained draws not accepted:
 

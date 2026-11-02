@@ -17,6 +17,10 @@ retrained model). The runner trains a second retrain for every seed (`runner.ref
 issue #24), so each seed's distance is divided by its own noise floor, as the replication
 tool does; a seed without one falls back to the cell's mean floor. A diverged run (NaN
 losses: SCRUB at 5% and 10%, decision 0015) is counted by `summarize`, never dropped.
+
+SSD, the stretch method (decision 0018), runs as its own sources `e2ssd_<type>_<percent>`
+against the same cached originals and retrained models; only their `ssd` rows join the
+cell, and its row appears only once one has run.
 """
 
 from __future__ import annotations
@@ -27,8 +31,8 @@ import numpy as np
 
 from forgetme.reporting.mvp import LABEL, diverged, summarize
 
-METHODS = ["original", "finetune", "neggrad_plus", "scrub"]
-CELL = re.compile(r"e2_(random|atypical)_(\d+)$")
+METHODS = ["original", "finetune", "neggrad_plus", "scrub", "ssd"]
+CELL = re.compile(r"e2(ssd)?_(random|atypical)_(\d+)$")
 TYPES = ["random", "atypical"]
 PER_CELL = [  # (key, header, format)
     ("forget_acc", "Forget acc", "{:.3f}"), ("retrain_forget_acc", "Retrain's", "{:.3f}"),
@@ -45,7 +49,21 @@ def cell_of(source: str) -> tuple[str, int] | None:
     if source == "e1_mvp":
         return "random", 1
     m = CELL.match(source)
-    return (m.group(1), int(m.group(2))) if m else None
+    return (m.group(2), int(m.group(3))) if m else None
+
+
+def _cells(sources: dict[str, list[dict]]) -> dict[tuple[str, int], list[dict]]:
+    """Rows per cell, ordered by type then size: a core source's rows, plus the `ssd` rows
+    of the cell's SSD source (its other rows repeat the core source's, decision 0018)."""
+    cells: dict[tuple[str, int], list[dict]] = {}
+    for source in sorted(sources, key=lambda s: "ssd" in s):  # core sources first
+        cell = cell_of(source)
+        if cell is not None:
+            rows = sources[source]
+            if source.startswith("e2ssd_"):
+                rows = [r for r in rows if r["method"] == "ssd"]
+            cells.setdefault(cell, []).extend(rows)
+    return dict(sorted(cells.items(), key=lambda c: (TYPES.index(c[0][0]), c[0][1])))
 
 
 def _floor(rows: list[dict], key: str) -> float | None:
@@ -97,9 +115,8 @@ def _n_seeds(recs: dict[str, list[dict]]) -> int:
 
 def report(sources: dict[str, list[dict]]) -> str:
     """Markdown summary of the grid (sources: name -> deduplicated runner rows)."""
-    cells = sorted(((cell_of(s), rows) for s, rows in sources.items() if cell_of(s)),
-                   key=lambda c: (TYPES.index(c[0][0]), c[0][1]))
-    data = {cell: per_seed(rows) for cell, rows in cells}
+    data = {cell: per_seed(rows) for cell, rows in _cells(sources).items()}
+    shown = [m for m in METHODS if m != "ssd" or any(m in recs for recs, _ in data.values())]
     names = [_cell_name(c) for c in data]
     md = ["# E2: methods vs retraining across forget sets (RQ1-RQ3, RQ5, RQ6)", "",
           "Mean [min, max] over seeds, each method paired by seed with the retrained model "
@@ -113,7 +130,7 @@ def report(sources: dict[str, list[dict]]) -> str:
           "| Method | " + " | ".join(names) + " |", "|" + " --- |" * (len(names) + 1)]
     md.append("| Noise floor (W1 log1p) | " + " | ".join(
         "–" if f["w1log"] is None else f"{f['w1log']:.3f}" for _, f in data.values()) + " |")
-    for method in METHODS:
+    for method in shown:
         md.append(f"| {LABEL[method]} | " + " | ".join(
             _fmt(recs.get(method, []), "x_floor", "{:.1f}") for recs, _ in data.values())
             + " |")

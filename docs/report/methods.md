@@ -1,7 +1,7 @@
 # Methods (first draft, Hiba: models, unlearning, cost, MRS controller)
 
 Numbers below come from `results/summary/` and the decision records; seconds are from
-the cloud reference machine until the timing laptop's runs replace them (decision 0002).
+the timing laptop (decision 0002; `cost.md`).
 
 ## Models
 
@@ -46,6 +46,15 @@ A step is one retained mini-batch of 128 (NegGrad+ adds one forget batch per ste
   retained accuracy on the dev condition. With the authors' own configuration (lr 5e-4,
   batches 512 / 256, 3 epochs) SCRUB does not move on our dev condition (W1 0.235, as the
   original's).
+- **SSD**, Selective Synaptic Dampening (Foster et al. 2024), the stretch method
+  (decision 0018), added after gate G3 was met early, under the proposal's clause and
+  after the core results had been seen. No training: two importance passes give, per
+  weight, the mean over mini-batches of the squared gradient of the batch-mean
+  cross-entropy, over D = R + F and over F. A weight whose forget importance exceeds
+  alpha times its full-data importance is multiplied by min(1, lam x imp_D / imp_F), so
+  weights only shrink. Matched bit for bit against the authors' code on synthetic data.
+  SSD makes one decision, not a sequence, so MRS does not apply: it is outside E5 and the
+  criterion.
 - **Newton removal** (convex track; Guo et al. 2020, without loss perturbation): one
   Newton step on the retained objective from the original optimum, with the retained
   Hessian obtained as the precomputed full-data Hessian minus the forget set's. It closes
@@ -62,6 +71,15 @@ transferred unchanged to every condition: fine-tuning lr 0.01 for 450 steps; Neg
 fix to its max pass, decision 0013; a near-tie with 550 steps on a noisy curve). At the
 authors' learning rate (5e-4) SCRUB did not move at this scale.
 
+SSD was tuned the same way on its own grid (alpha 1-50 x lam 0.1-1, 18 settings, fixed
+before any SSD run; decision 0018): alpha 2, lam 1, which closes 35% of the original's
+distance to the dev oracle above the noise floor, 0.0006 inside the 1-point limit. This
+is off the authors' setting (alpha 10, lam 1), which barely moves the model on random
+examples (0.0914 against the original's 0.0932). [pending #48] On atypical forget sets
+the same alpha selects 38-62% of the weights instead of about 6%, because atypical
+examples' gradients are larger than average, and the model collapses: a transfer
+failure of the tuned setting, like SCRUB's at 5-10%.
+
 ## Cost accounting
 
 Compute is counted in example passes: one forward-backward pass of one example counts 1;
@@ -70,9 +88,12 @@ the loop) counts 1/3, since a backward pass costs about two forwards. Logistic
 regression reports FLOPs instead, because its cost is dominated by the Hessian (213
 GFLOP for the full-data Hessian, built once per original model; 4.7 GFLOP per removal
 request). Costs are reported relative to retraining the same seed, which makes them
-hardware-independent: at random 1% the transferred budgets cost 5.8% (fine-tuning) and 7.8%
-(NegGrad+) of one retraining; SCRUB's 9.6% was measured at its former 550-step budget and
-is recomputed at 774 steps (decision 0013). Wall-clock is the median of three
+hardware-independent: at random 1% the transferred budgets cost 5.8% (fine-tuning), 7.8%
+(NegGrad+) and 13.4% (SCRUB at its re-tuned 774 steps, decision 0013) of one retraining.
+SSD's two importance passes cost |D| + |F| example passes, 5.1%, 5.5% and 6.1% of a
+retraining at 1%, 5% and 10%; the full-data pass does not depend on the request, so a
+deployment could compute it once per original model, as Newton removal's Hessian, and a
+request would then cost 0.05-0.56% (decision 0018). Wall-clock is the median of three
 repeated unlearning runs at a fixed thread count on one laptop. Peak memory is the
 largest resident set (Windows: working set) during the job itself, sampled every 10 ms,
 and exact whenever the job sets a new peak for the process; the resident set at the
@@ -94,7 +115,11 @@ rules (proposal 7.3, decisions 0008 and 0009):
 3. Drift guard: if the references' mean loss has risen by more than delta_M above the
    original model's at two consecutive checks, rewind and stop.
 4. Utility guard: if accuracy on a fixed 1,000-example retained probe falls more than 1
-   point below the original's, rewind and stop.
+   point below the original's, rewind and stop. Until decision 0020 the code also fired
+   on a drop of exactly 1 point (10 of 1,000 examples; float rounding made
+   0.995 - 0.985 exceed 0.01); this was found and corrected after E2 and E5 had been
+   seen, 17 of 504 MRS arms moved, the criterion's verdict did not, and both versions are
+   reported.
 5. Hard cap: twice the transferred budget.
 
 **Calibration, on the dev condition only.** epsilon = max(tau of the run's first check,
