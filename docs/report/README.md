@@ -36,23 +36,29 @@ first, as the risk table asks.
       (a sentence passes only if it negates the word or is about the convex track); tick
       once the final sections exist.
 
-## Assembly order (proposal, for the final report)
+## Assembly order (for the final report)
 
 The sections are drafted in separate files and assembled in this order once every draft
-is merged. Each file keeps its own owner line.
+is merged. Each file keeps its own owner line. A first assembled version (English and
+French Word files) was built on 2 Nov from the drafts as they stand in their PRs; it is
+rebuilt once #33, #34 and #38 are merged. Methods come before the evaluation protocol
+because the protocol refers to the methods' runs and to the E5 arms.
 
-1. Abstract (`abstract.md`)
-2. Introduction and contribution (`introduction.md`)
-3. Related work (`related_work.md`, #38)
+- Abstract (`abstract.md`), unnumbered
+1. Introduction and contribution (`introduction.md`)
+2. Related work (`related_work.md`, #38)
+3. Methods: models, unlearning methods, cost accounting, MRS controller, E5 arms
+   (`methods.md`)
 4. Evaluation protocol (`evaluation.md`, #34)
-5. Methods: models, unlearning methods, cost accounting, MRS controller (`methods.md`)
-6. Results
+5. Results
    1. Privacy and utility: RQ1-RQ4, RQ6 (`privacy.md`, #34)
    2. Cost: RQ5 (`cost.md`)
    3. MRS validation: H7a-H7d and the pre-registered criterion (`mrs_validation.md`, #33)
-7. Limitations (`limitations.md`)
-8. Conclusion and future work (`conclusion.md`, #38)
-
-Appendices: the decision records (`docs/decisions/`), the runs log (`docs/runs-log.md`,
-#44), where every result ran (`results/summary/environments.md`, #54), and how to rebuild
-every table and figure (`python -m forgetme.reporting.build`).
+6. Limitations (`limitations.md`)
+7. Conclusion and future work (`conclusion.md`, #38)
+- References: every cited work, with three entries whose details are still to confirm
+- Appendix A, where every number comes from: the summaries in `results/summary/`, the
+  protocol and decision records, the runs log (`docs/runs-log.md`, #44), where every
+  result ran (`results/summary/environments.md`, #54), and how to rebuild every table
+  and figure (`python -m forgetme.reporting.build`)
+- Appendix B, the decision records (`docs/decisions/`), one line each
