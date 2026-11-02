@@ -12,36 +12,45 @@ first, as the risk table asks.
 | `limitations.md` | Limitations | both | first draft (Hiba side) |
 | `methods.md` | Models, unlearning methods, cost accounting, MRS controller, E5 arms | Hiba | first draft |
 | `cost.md` | Cost results (RQ5): E1 and E3 at 1%; E2 expectations from the frozen budgets | Hiba | first draft, before E2 |
+| `evaluation.md` | Evaluation protocol: oracles, noise floor, metrics, attacks, ensemble tests | Nourhane | first draft |
+| `privacy.md` | Privacy and utility results: RQ1-RQ4, RQ6 (E1, E2, E4) | Nourhane | first draft, after E2 and E4 (#28, #29 and #35 merged) |
+| `mrs_validation.md` | MRS validation: H7a-H7d and the pre-registered criterion (7.5) | Nourhane | first draft, after E2 and the 0020 re-runs (#28, #30, #49, #53); H7a pending #31 |
+| `related_work.md` | Related work (section 2), from the novelty check | both | first draft (Nourhane side) |
+| `conclusion.md` | Conclusion and future work | both | first draft (Nourhane side), with pending items marked |
 
 ## Claims checklist (proposal 12.2): check before any section is final
 
-- [ ] Every pre-registered hypothesis marked supported, not supported or inconclusive.
-- [ ] Every similarity number shown against the retrain-vs-retrain noise floor.
-- [ ] Membership results from population attacks AND per-example ensemble tests, with
-      utility next to them.
-- [ ] Intervals over seeds and every individual point; failed runs disclosed.
+- [x] Every pre-registered hypothesis marked supported, not supported or inconclusive
+      (`conclusion.md`, one table: RQ1-RQ7, H3, H7a-H7d).
+- [x] Every similarity number shown against the retrain-vs-retrain noise floor (E2 and
+      0016 in floors, E4 against the retrain-vs-retrain reference, H7a in band widths).
+- [x] Membership results from population attacks AND per-example ensemble tests, with
+      utility next to them (`privacy.md`: both on the same E4 models since #35).
+- [ ] Intervals over seeds and every individual point; failed runs disclosed. Intervals
+      and per-seed points are in every summary; tick when the runs log (#44) merges.
 - [ ] Costs in gradient evaluations (passes) and seconds, hardware stated, no
-      extrapolation to large models.
-- [ ] The logistic-regression check shows the pipeline recognises near-exact unlearning.
-- [ ] The contribution claim scoped to what was tested, positioned against SCRUB+R, RUM,
+      extrapolation to large models. Passes and seconds are in `cost.md`; tick when the
+      environment record (#54) merges.
+- [x] The logistic-regression check shows the pipeline recognises near-exact unlearning.
+- [x] The contribution claim scoped to what was tested, positioned against SCRUB+R, RUM,
       Hayes et al., Yang & Yeung, Reference-Guided MU and MU-Mis; negative results kept.
-- [ ] Limitations: small models and data, CPU scale, empirical not formal evidence, no
+- [x] Limitations: small models and data, CPU scale, empirical not formal evidence, no
       legal-compliance claim, why parameter distance is excluded as evidence.
 - [x] A fresh clone reproduces every figure from cached results with one command
       (`python -m forgetme.reporting.build`, from the tracked `results/results.parquet`):
       tables are identical on any machine; figures are byte-identical on the same machine
       only, since fonts differ across systems.
-- [ ] No "guaranteed", "certified" or "compliant" about a neural network. Enforced on
+- [x] No "guaranteed", "certified" or "compliant" about a neural network. Enforced on
       the report drafts, summaries, protocol and README by `tests/test_report_language.py`
-      (a sentence passes only if it negates the word or is about the convex track); tick
-      once the final sections exist.
+      (a sentence passes only if it negates the word or is about the convex track); every
+      section is now drafted and passes.
 
 ## Assembly order (for the final report)
 
 The sections are drafted in separate files and assembled in this order once every draft
 is merged. Each file keeps its own owner line. A first assembled version (English and
-French Word files) was built on 2 Nov from the drafts as they stand in their PRs; it is
-rebuilt once #33, #34 and #38 are merged. Methods come before the evaluation protocol
+French Word files) was built on 2 Nov and rebuilt the same day once #33, #34 and #38 had
+merged. Methods come before the evaluation protocol
 because the protocol refers to the methods' runs and to the E5 arms.
 
 - Abstract (`abstract.md`), unnumbered

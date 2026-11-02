@@ -1,6 +1,6 @@
 # MRS arms re-decided from their stored curves (decision 0020)
 
-504 MRS arms in the store; 0 decide differently under the current controller. Distance: the run's primary metric to the retrained model; cost: passes over the same seed's retrain.
+600 MRS arms in the store; 0 decide differently under the current controller. Distance: the run's primary metric to the retrained model; cost: passes over the same seed's retrain.
 
 
 ## Criterion 7.5, mrs_classdiff_auc: Unseen conditions (the verdict)
