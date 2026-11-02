@@ -61,7 +61,7 @@ def _first_drift(c: dict) -> int | None:
     return None
 
 
-def _cell_rows(rows: dict[str, list[dict]], cell: str) -> list[dict]:
+def cell_rows(rows: dict[str, list[dict]], cell: str) -> list[dict]:
     """One record per seed of a cell, joining the 4x run with #28's run of the same seed."""
     arms = {(r["seed"], r["arm"]): r for r in rows[f"x0016_{cell}_arms"]}
     curves = {c["seed"]: c for c in rows[f"x0016_{cell}_curves"]}
@@ -114,7 +114,7 @@ def _f(x, fmt: str) -> str:
 def report(rows: dict[str, list[dict]]) -> str:
     cells = sorted({s.removeprefix("x0016_").removesuffix("_arms")
                     for s in rows if s.startswith("x0016_") and s.endswith("_arms")})
-    t = [r for cell in cells for r in _cell_rows(rows, cell)]
+    t = [r for cell in cells for r in cell_rows(rows, cell)]
     md = ["# 0016 (exploratory, post hoc): NegGrad+ at 5% and 10% with a 4x cap", "",
           "Decision 0016, timing laptop. The same originals, retrained models, forget sets, "
           "settings, band and drift guard (delta_M 0.05145) as the E2 runs of #28; the cap is "

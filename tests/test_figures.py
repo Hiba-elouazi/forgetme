@@ -61,3 +61,36 @@ def test_build_writes_only_the_settled_figures(tmp_path):
     (tmp_path / "e2_random_05.jsonl").unlink()
     written = {p.name for p in build(tmp_path)}
     assert written == {"e2_grid.md", "fig_e2_floors.png"}
+
+
+def test_only_a_nan_distance_counts_as_diverged():
+    """`e2.per_seed` writes NaN for a diverged run and None for a seed with no floor."""
+    runs = [{"x_floor": 2.0}, {"x_floor": float("nan")}, {"x_floor": None}]
+    assert figures._n_diverged(runs) == 1
+
+
+def _x0016(cell="random_05"):
+    """One seed of a 0016 cell: the 4x run's curve and arms, and the E2 floor."""
+    steps = [50 * (i + 1) for i in range(8)]
+    curve = {"experiment": f"x0016_{cell}", "seed": 0, "method": "neggrad_plus", "steps": steps,
+             "w1_log1p": [0.09, 0.08, 0.07, 0.06, 0.05, 0.045, 0.044, 0.043],
+             "probe_acc": [0.99] * 8, "orig_probe_acc": 0.995, "ref_drift": [0.0] * 8,
+             "mrs_classdiff_auc": {"g": [0.1, 0.09, 0.08, 0.07, 0.06, 0.05, 0.04, 0.03],
+                                   "epsilon": 0.02, "tau": [0.02] * 8, "delta_m": 0.05},
+             "mrs_classdiff_tail": {"g": [0.1] + [0.0] * 7, "epsilon": 0.02,
+                                    "tau": [0.02] * 8, "delta_m": 0.05}}
+    arm = {"experiment": f"x0016_{cell}", "seed": 0, "method": "neggrad_plus"}
+    arms = [{**arm, "arm": "fixed", "step": 100, "w1_log1p": 0.08, "cost_fraction": 0.08},
+            {**arm, "arm": "oracle", "step": 400, "w1_log1p": 0.043, "cost_fraction": 0.3},
+            {**arm, "arm": "mrs_classdiff_auc", "step": 400, "decided_at": 7,
+             "reason": "budget", "w1_log1p": 0.043, "cost_fraction": 0.31}]
+    floor = {"experiment": f"e2_{cell}", "seed": 0, "method": "neggrad_plus",
+             "w1log_forget_noise_floor": 0.005}
+    return {f"x0016_{cell}_arms": arms, f"x0016_{cell}_curves": [curve], f"e2_{cell}": [floor]}
+
+
+def test_x0016_draws_its_cells_and_skips_without_its_sources(tmp_path):
+    rows = {**_x0016("random_05"), **_x0016("atypical_10")}
+    out = figures.x0016_runs(rows, tmp_path / "x0016.png")
+    assert out is not None and out.stat().st_size > 0
+    assert figures.x0016_runs({}, tmp_path / "none.png") is None
