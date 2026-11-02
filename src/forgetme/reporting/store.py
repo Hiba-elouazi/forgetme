@@ -1,6 +1,7 @@
 """The tracked results store, results/results.parquet (proposal 8.3, 8.4 rule 6). Owner: Hiba (H7).
 
     python -m forgetme.reporting.store            # fold results/*.jsonl into the store
+    python -m forgetme.reporting.store --only e4_ensembles_h7b   # just these sources
 
 Every run appends JSON lines to results/<name>.jsonl, which stays local (git-ignored).
 The store keeps them in one tracked file, so a fresh clone can rebuild every summary and
@@ -25,11 +26,18 @@ import pandas as pd
 STORE = "results.parquet"
 
 
-def collect(results: str | Path) -> Path:
-    """Write results/<STORE> from results/*.jsonl and the sources only the store has."""
+def collect(results: str | Path, only: list[str] | None = None) -> Path:
+    """Write results/<STORE> from results/*.jsonl and the sources only the store has.
+
+    `only`: fold in just these sources (file stems), e.g. on a machine whose other local
+    files must not replace the store's rows from the timing laptop.
+    """
     results = Path(results)
     store = results / STORE
-    local = sorted(results.glob("*.jsonl"))
+    local = sorted(p for p in results.glob("*.jsonl") if only is None or p.stem in only)
+    if only is not None and len(local) < len(set(only)):
+        found = {p.stem for p in local}
+        raise FileNotFoundError(f"no results/<source>.jsonl for {sorted(set(only) - found)}")
     frames = []
     if store.exists():
         old = pd.read_parquet(store)
@@ -68,8 +76,10 @@ def read(results: str | Path, source: str) -> list[dict]:
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--results", default="results")
+    p.add_argument("--only", nargs="+", default=None,
+                   help="fold in only these sources (jsonl stems); the rest stays as stored")
     args = p.parse_args(argv)
-    store = collect(args.results)
+    store = collect(args.results, args.only)
     for s in sources(args.results):
         print(f"{s:<28} {len(read(args.results, s)):>5} rows")
     print(f"-> {store}")
