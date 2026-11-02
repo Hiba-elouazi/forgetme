@@ -21,6 +21,7 @@ timing laptop, after the freeze, of a condition seen before it.
 | --- | --- | --- |
 | H7a, calibration | [pending #31] **met as a point estimate, not with confidence**, for the primary variant: 34 of 36 retrains accepted (94%; 95% CI 81-99%), 18 of 18 originals rejected, under a band rule set after seeing the data (0019; 28 of 36 otherwise). **Not met** for class-only matching on atypical sets | `h7a_calibration.md` |
 | H7b, validity | **descriptive** (0017): the primary |g| is positive in 49 of 51 trajectories, but a step counter is positive in 45; |g| adds ordering information mainly where NegGrad+ overshoots. E4 half: mixed, positive on the atypical set and negative on the random one, mostly as the clock | `h7b_validity.md`, `e4_ensembles_h7b.md` |
+| RQ7, closer than a transferred budget (distance only, no compute clause) | **mixed**: beyond 1%, MRS ends closer to the oracle than the fixed budget for both methods, and for NegGrad+ most of all on atypical sets (91.6% of the gap against 67.5% on random sets). At 1% it ends farther for NegGrad+ (-295%) and SCRUB (-179%). For fine-tuning the gap is mostly below the noise floor, and it is not larger on atypical sets (41.1% against 52.8%) | `e5_unseen_conditions.md`, `e5_both_1pct.md`, store |
 | H7c, usefulness (criterion 7.5) | **not supported**: NOT MET on all conditions and on the unseen ones; MRS also uses more compute than rewinding | `e5_unseen_conditions.md`, `e5_all_conditions.md` |
 | H7d, why difficulty matters | **supported by E5's decisions** (confirmatory); the H7a and H7b angles agree [H7a pending #31] | `e5_unseen_conditions.md`, `h7a_calibration.md`, `h7b_validity.md` |
 
@@ -125,6 +126,11 @@ runs; the per-run values follow the table.
 | NegGrad+ | -295% (-370%), more compute | **closes 89.1% (86.7%)**, more compute (19.2% (18.9%) vs 8.3% of a retrain) | 1%: the utility guard stops MRS before NegGrad+ reaches the oracle (4 of 6 runs). 5-10%: the transferred budget is too short (oracle at the 2x cap in 7 of 12 runs), so improving on it costs compute |
 | SCRUB (max_epochs 1) | -179%, within compute | diverged in 12 of 12 runs | Its max pass diverges beyond 1% (0015) |
 
+- **By forget-set type (RQ7, distance only):** NegGrad+'s MRS closes 91.6% of the
+  fixed-to-oracle gap on atypical 5% and 10% and 67.5% on random ones; fine-tuning 41.1%
+  and 52.8%. RQ7 predicted the largest gain on atypical sets: it holds for NegGrad+ beyond
+  1%, not for fine-tuning, and at 1% NegGrad+'s MRS ends farther than the fixed budget on
+  both types (-49% random, -580% atypical, `e5_random.md`, `e5_atypical.md`).
 - **Per run, on the unseen conditions:** NegGrad+ closes 80% (78%) on average (median 100%
   (99%), range -47% to 100%); fine-tuning -8% (-11%) on average (median 38%, range -613% to
   100% (91%)). A large negative share comes from a fixed-to-oracle gap smaller than the
