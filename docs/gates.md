@@ -78,7 +78,7 @@ Exploratory, outside the verdict: NegGrad+ with a 4x cap at 5% and 10% (0016, de
 **Stretch after G3 met early.** The proposal (section 5) allows SSD "only if gate G3 in week
 6 is met early". G3 was met in week 1, so SSD is added as the stretch method (decision 0018,
 signed by both and merged with #41 on 1 Nov), outside E5, MRS and criterion 7.5: dev tuning
-selected alpha 2, lam 1. Its E2 runs (timing laptop, 1 Nov) are approved (#48, 2 Nov).
+selected alpha 2, lam 1. Its E2 runs (timing laptop, 1 Nov) are merged (#48, 2 Nov).
 
 ## M5: delivered (week 10)
 
