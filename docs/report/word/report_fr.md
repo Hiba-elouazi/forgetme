@@ -831,8 +831,10 @@ appariés à 95 % sur 200 exemples :
   **La prédiction de RQ4 n'est pas étayée ici.** Sur les mêmes ensembles de 16 modèles,
   l'attaque de population détecte chaque méthode, et les deux audits trouvent que NegGrad+
   est celle qui retire le plus. Pour le fine-tuning et NegGrad+, les deux parts sont
-  proches. Seul SCRUB en aléatoire diffère dans le sens prédit : le test par exemple trouve
-  qu'il en reste plus que l'original n'en avait, l'attaque de population 81 %. Hayes et al.
+  proches. Seul SCRUB en aléatoire diffère dans le sens prédit : le rapport par exemple
+  dépasse 100 % (115 %), l'attaque de population donne 81 %. Ce 115 % est un rapport
+  d'estimations ponctuelles : SCRUB moins l'original vaut +0,011 [-0,009 ; +0,030]
+  (`e4_intervals.md`), donc SCRUB n'est pas mesurablement au-dessus de l'original. Hayes et al.
   ont constaté que les attaques de population rapportaient moins à plus grande échelle ;
   ici, l'AUC de population est moyennée sur 16 modèles.
 - **Sur des modèles uniques, le constat de population est plus faible** (E1, modèles

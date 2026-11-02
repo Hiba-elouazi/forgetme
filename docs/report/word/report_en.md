@@ -746,8 +746,10 @@ Each ensemble is reported against the retrain-vs-retrain reference, which sits a
   **RQ4's prediction is not supported here.** On the same 16-model ensembles the population
   attack detects every method, and both audits find that NegGrad+ removes the most. For
   fine-tuning and NegGrad+ the two shares are close. Only SCRUB at random
-  differs in the predicted direction: the per-example test finds more left than the
-  original had, the population attack 81%. Hayes et al. found population attacks reporting less at larger scale;
+  differs in the predicted direction: the per-example ratio is above 100% (115%), the
+  population attack 81%. That 115% is a ratio of point estimates: SCRUB minus the original
+  is +0.011 [-0.009, +0.030] (`e4_intervals.md`), so SCRUB is not measurably above the
+  original. Hayes et al. found population attacks reporting less at larger scale;
   here the population AUC is averaged over 16 models.
 - **On single models the population picture is weaker** (E1, different models from E4). At
   random 1%, the original and the retrained model differ by about 0.02 AUC (RQ1), and
