@@ -231,3 +231,189 @@ def test_intervals_report_is_written_from_the_store(tmp_path):
     assert out in written
     text = out.read_text(encoding="utf-8")
     assert "neggrad_plus" in text and "retrain_split" in text and "[+0." in text
+
+
+def _small_e4(tmp_path, experiment="e4_pop"):
+    import yaml
+
+    from forgetme.e4 import load_e4
+
+    raw = {"experiment": experiment, "dataset": "synthetic",
+           "synthetic": {"n_train": 1500, "n_test": 300, "seed": 3}, "splits": None,
+           "model": {"epochs": 2, "batch_size": 64},
+           "methods": [{"name": "finetune", "lr": 0.01, "epochs": 0.5, "check_every": 5}],
+           "seeds": [0], "threads": 1, "results_dir": str(tmp_path / "results"),
+           "artifacts_dir": str(tmp_path / "artifacts"),
+           "e4": {"n_models": 6, "forget_sets": ["random"], "fraction": 0.05,
+                  "points": {"retain": 30, "h_eval": 30}, "test_points": 100}}
+    path = tmp_path / f"{experiment}.yaml"
+    path.write_text(yaml.safe_dump(raw), encoding="utf-8")
+    return load_e4(path)
+
+
+def test_population_attacks_on_the_same_e4_models(tmp_path):
+    """RQ4 on the same models: one population AUC per cached model, nothing trained."""
+    import json
+
+    from forgetme.e4 import population, run
+
+    cfg, e4 = _small_e4(tmp_path)
+    run(cfg, e4)
+    n_models = len(list((tmp_path / "artifacts" / "models").rglob("*.pt")))
+    md = population(cfg, e4, n_boot=200)
+    assert len(list((tmp_path / "artifacts" / "models").rglob("*.pt"))) == n_models
+    rows = [json.loads(x) for x in (tmp_path / "results" / "e4_pop_population.jsonl")
+            .read_text(encoding="utf-8").splitlines()]
+    assert len(rows) == 3 * 6  # original, retrained, finetune x 6 models
+    assert {r["ensemble"] for r in rows} == {"original", "retrained", "finetune"}
+    assert all(0.0 <= r["auc_loss"] <= 1.0 for r in rows)
+    text = md.read_text(encoding="utf-8")
+    assert "finetune" in text and "minus retrained" in text
+
+
+def test_population_refuses_to_train(tmp_path):
+    from forgetme.e4 import population
+
+    cfg, e4 = _small_e4(tmp_path, "never_run")
+    with pytest.raises(SystemExit, match="not cached"):
+        population(cfg, e4, n_boot=10)
+    assert not (tmp_path / "artifacts" / "models").exists()
+
+
+def test_h7b_e4_half_scores_every_cached_checkpoint(tmp_path):
+    """Decision 0017: G_t (mean |g|) and the KLoM-lite median at step 0 and every check."""
+    import json
+
+    from forgetme.e4 import h7b, run
+
+    cfg, e4 = _small_e4(tmp_path, "e4_h7b")
+    run(cfg, e4)
+    n_models = len(list((tmp_path / "artifacts" / "models").rglob("*.pt")))
+    md = h7b(cfg, e4)
+    assert len(list((tmp_path / "artifacts" / "models").rglob("*.pt"))) == n_models
+    rows = [json.loads(x) for x in (tmp_path / "results" / "e4_h7b_h7b.jsonl")
+            .read_text(encoding="utf-8").splitlines()]
+    steps = [r["step"] for r in rows if r["method"] == "finetune"]
+    assert steps == sorted(steps) and steps[0] > 0
+    assert [r["method"] for r in rows if r["step"] == 0] == ["original"]
+    assert all(r["G"] >= 0 and r["klom"] == r["klom"] and r["n_models"] == 6 for r in rows)
+    text = md.read_text(encoding="utf-8")
+    assert "Spearman" in text and "clock" in text and "Pooled" in text
+
+
+def test_h7b_e4_half_refuses_missing_checkpoints(tmp_path):
+    import shutil
+
+    from forgetme.e4 import h7b, run
+
+    cfg, e4 = _small_e4(tmp_path, "e4_h7b_missing")
+    run(cfg, e4)
+    shutil.rmtree(tmp_path / "artifacts" / "checkpoints")
+    with pytest.raises(SystemExit, match="not cached"):
+        h7b(cfg, e4)
+    assert not (tmp_path / "results" / "e4_h7b_missing_h7b.jsonl").exists()
+
+
+def test_population_never_trains_difficulty_scores_for_atypical_sets(tmp_path):
+    """forget_set('atypical') would train the two difficulty half-models (Hiba, #31)."""
+    from forgetme.e4 import population
+
+    cfg, e4 = _small_e4(tmp_path, "atypical_never_run")
+    e4["forget_sets"] = ["atypical"]
+    with pytest.raises(SystemExit, match="not cached"):
+        population(cfg, e4, n_boot=10)
+    assert not (tmp_path / "artifacts").exists()
+
+
+def test_build_rebuilds_the_e4_population_and_h7b_summaries_from_the_store(tmp_path):
+    import json
+
+    import pandas as pd
+
+    from forgetme.reporting import build, store
+
+    results = tmp_path / "results"
+    results.mkdir()
+    rng = np.random.default_rng(0)
+    shift = {"original": 1.0, "retrained": 0.0, "neggrad_plus": 0.5}
+    pop = []
+    for e in ("original", "retrained", "neggrad_plus"):
+        for i in range(4):
+            f, nv = rng.normal(shift[e], 1, 50), rng.normal(0, 1, 50)
+            pop.append({"forget_set": "random", "ensemble": e, "model": i,
+                        "auc_loss": float(np.mean(f[:, None] > nv[None, :])),
+                        "auc_conf": 0.5, "auc_entropy": 0.5,
+                        "loss_forget": f.tolist(), "loss_never": nv.tolist()})
+    h7 = [{"forget_set": "random", "method": m, "step": s, "G": g, "klom": k, "n_models": 4}
+          for m, s, g, k in (("original", 0, 0.1, 1.0), ("neggrad_plus", 50, 0.05, 0.5),
+                             ("neggrad_plus", 100, 0.02, 0.3))]
+    frames = [pd.DataFrame({"source": src, "line": range(len(r)),
+                            "row": [json.dumps(x) for x in r]})
+              for src, r in (("e4_ensembles_population", pop), ("e4_ensembles_h7b", h7))]
+    pd.concat(frames).to_parquet(results / store.STORE, index=False)
+    written = build.build(results)
+    pop_md = results / "summary" / "e4_ensembles_population.md"
+    h7_md = results / "summary" / "e4_ensembles_h7b.md"
+    assert pop_md in written and h7_md in written
+    pop_text = pop_md.read_text(encoding="utf-8")
+    assert "minus retrained" in pop_text and "Floor (retrained half vs half" in pop_text
+    assert "Share of the original's gap left" in pop_text
+    assert "| random | neggrad_plus | 3 | +1.00 | +1.00 |" in h7_md.read_text(encoding="utf-8")
+
+
+def test_store_collects_only_the_named_sources(tmp_path):
+    import json
+
+    import pandas as pd
+
+    from forgetme.reporting import store
+
+    results = tmp_path / "results"
+    results.mkdir()
+    pd.DataFrame({"source": ["e1_mvp"], "line": [0], "row": [json.dumps({"a": "laptop"})]}
+                 ).to_parquet(results / store.STORE, index=False)
+    (results / "e1_mvp.jsonl").write_text(json.dumps({"a": "cloud"}) + "\n", encoding="utf-8")
+    (results / "e4_x_h7b.jsonl").write_text(json.dumps({"b": 1}) + "\n", encoding="utf-8")
+    store.collect(results, only=["e4_x_h7b"])
+    assert store.read(results, "e1_mvp") == [{"a": "laptop"}]  # untouched
+    assert store.read(results, "e4_x_h7b") == [{"b": 1}]
+    with pytest.raises(FileNotFoundError, match="missing_source"):
+        store.collect(results, only=["missing_source"])
+
+
+def test_population_report_resamples_examples_with_the_same_draw_for_every_model():
+    from forgetme.reporting.e4 import _auc_matrix, _boot_aucs, _counts
+
+    rng = np.random.default_rng(1)
+    rows = [{"loss_forget": rng.normal(0.3, 1, 40).tolist(),
+             "loss_never": rng.normal(0, 1, 30).tolist()} for _ in range(3)]
+    wf, wn = _counts(np.random.default_rng(2), 50, 40), _counts(np.random.default_rng(3), 50, 30)
+    boot = _boot_aucs(rows, wf, wn)
+    exact = np.mean([_auc_matrix(np.array(r["loss_forget"]), np.array(r["loss_never"])).mean()
+                     for r in rows])
+    assert boot[0] == pytest.approx(exact)  # draw 0 is the data itself
+    assert wf[1:].sum(1).tolist() == [40.0] * 50 and boot[1:].std() > 0
+
+
+def test_h7b_coefficients_say_diverged_for_non_finite_points():
+    from forgetme.reporting.e4 import rho
+
+    assert rho([1, 2, 3], [3, 2, float("nan")]) == "diverged"
+    assert rho([1, 2], [2, 1]) == "–"
+    assert rho([1, 2, 3], [1, 2, 3]) == "+1.00"
+
+
+def test_h7b_refuses_a_last_checkpoint_that_is_not_the_cached_model(tmp_path):
+    import torch
+
+    from forgetme.e4 import h7b, run
+
+    cfg, e4 = _small_e4(tmp_path, "e4_h7b_swapped")
+    run(cfg, e4)
+    last = sorted((tmp_path / "artifacts" / "checkpoints").rglob("check_*.pt"))[-1]
+    blob = torch.load(last, weights_only=False)
+    key = next(iter(blob["state_dict"]))
+    blob["state_dict"][key] = blob["state_dict"][key] + 1.0
+    torch.save(blob, last)
+    with pytest.raises(SystemExit, match="not the cached final model"):
+        h7b(cfg, e4)

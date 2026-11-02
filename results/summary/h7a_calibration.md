@@ -150,7 +150,8 @@ bands included, the primary variant accepts 28 of 36 (78%) and H7a is not met.
    with Holm correction; ours is statistical power. The subset band uses the scored model's
    own tau, since E5 has no run at those sizes (a declared approximation).
 4. **The tail statistic with difficulty matching** accepts 35 of 36 retrains and rejects 17
-   of 18 originals (one E1 original inside the band). At subset sizes it has less power than
+   of 18 originals (5 of 18 with the diverged bands, 0019; one E1 original inside the
+   band). At subset sizes it has less power than
    the AUC (pooled 27%, 53% and 63% at 50, 100 and 250, against 60%, 74% and 91%).
 
 The band for E1 comes from E5 at random 1%, which ran in the cloud: the same forget sets and

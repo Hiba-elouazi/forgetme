@@ -16,9 +16,11 @@ NegGrad+, SCRUB). Neither the protocol nor 0008 says:
 
 1. how those bands combine into one verdict;
 2. what the band of a diverged run is. SCRUB diverged in all 12 runs at 5% and 10% (0015).
-   Its tau then comes from the permutation null of a model with NaN weights (0 to
-   1.1e-16), so its epsilon is the dev term alone (0.0109 for the primary variant). The
-   indicator itself cannot see the divergence: its g on those models is 0 to ±1.1e-16.
+   Its tau then comes from the permutation null of a model with NaN weights. For the AUC
+   variants, its tau is 0 to 1.1e-16 and its epsilon is the dev term alone (0.0109 for the
+   primary variant, 0.0132 for class-only AUC); for the tail variants, tau, g and epsilon
+   are all 0.1. The indicator itself cannot see the divergence: on those models its AUC g
+   is 0 to ±1.1e-16, and its tail g equals the band.
 
 ## Decision
 
@@ -33,9 +35,11 @@ NegGrad+, SCRUB). Neither the protocol nor 0008 says:
    of the combination. "Diverged" is read from the run's `w1_log1p` series (`h7a.diverged`),
    not from the indicator. This was decided **after** the first table of the re-run (commit
    8416354) had been seen with those bands included.
-   - **Direction.** Rule 1 can only make acceptance harder. Rule 2 works the other way: it
-     removes the strictest band (0.0109), and that is what moves the primary result from 28
-     of 36 (not met) to 34 of 36 (met as a point estimate).
+   - **Direction.** Rule 1 can only make acceptance harder. Rule 2 works the other way: for
+     the AUC variants it removes the strictest band (0.0109), and that is what moves the
+     primary result from 28 of 36 (not met) to 34 of 36 (met as a point estimate). For the
+     tail variants it removes the widest band (0.1), which moves originals rejected from 5
+     to 17 of 18 (class x difficulty) and from 3 to 9 (class only).
    - **Relation to 0015.** This amends 0015 point 2 for H7a only: H7a scores no diverged
      model, the 12 SCRUB runs stay counted as diverged in E2, E5 and 7.5, and only their
      bands are unused.
