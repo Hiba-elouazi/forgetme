@@ -1,0 +1,19 @@
+# SSD (stretch, decision 0018) tuned on the dev condition, as the core methods were
+# (configs/dev.yaml): same forget set, seed-0 original and dev oracle, so nothing is
+# trained where those are cached. One row per setting (SSD has no checkpoints).
+#   python -m forgetme.tune configs/dev_ssd.yaml
+experiment: dev_tuning_ssd
+dataset: fashion_mnist
+data_root: data
+splits: splits/v1.json
+model: {arch: cnn_small, epochs: 20, lr: 0.05, batch_size: 128, weight_decay: 5.0e-4}
+forget: {type: dev}
+primary_metric: w1_log1p  # decision 0010
+methods:
+  # alpha: selection weighting, lam: dampening constant; the authors' random-forgetting
+  # setting (alpha 10, lam 1) is in the grid
+  - {name: ssd, alpha: [1, 2, 5, 10, 20, 50], lam: [0.1, 0.5, 1.0]}
+seeds: [0]
+threads: 4
+results_dir: results
+artifacts_dir: artifacts

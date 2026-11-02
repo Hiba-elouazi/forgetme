@@ -51,9 +51,12 @@ are confirmatory (docs/protocol.md).
 
 **The stopping rule's evidence base.** MRS is calibrated on one dev condition (random
 1%, one seed) and evaluated on forget sets of 500 to 5,000 examples. At 500 examples the
-indicator's signal is only 1.5-2.5x its tolerance, and small deletion requests cannot be
-calibrated without an oracle, a limit Yang & Yeung (2026, Proposition 1) state in general
-form. The difficulty proxy used for matching is itself trained on data that includes the
+indicator's signal is only 1.5-2.5x its tolerance: a statistical power limit of small
+deletion requests. Yang & Yeung (2026, Proposition 1) give a related but different,
+combinatorial limit for exact rank tests with Holm correction (the smallest attainable
+p-value is 1/C(m+n, m)); in their words "the constraint is combinatorial rather than
+statistical", and at m = n = 40 it is "satisfied by a wide margin", so it is not the limit we
+measure. The difficulty proxy used for matching is itself trained on data that includes the
 forget set; a deployed rule would need it refreshed or argued harmless.
 
 **Fixed choices.** Hyperparameters were tuned once, on the dev condition, and
