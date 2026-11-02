@@ -9,7 +9,7 @@ in short, the evidence, and what is still open. Updated as gates are reached.
 | G1 Memorization signal | 2 (8 Nov) | **met as restated (0005); failed as written, disclosed** |
 | G2 MVP | 4 (22 Nov) | **met** (29 Oct): all 5 criteria, the protocol frozen with #16 |
 | G3 Main grid | 6 (6 Dec) | **met** (30 Oct, recorded 31 Oct): all 3 criteria, E2 merged with #28 |
-| G4 Results frozen | 8 (20 Dec) | not yet due; E5 complete, H7b's E2/E5 half merged (#30), H7a and H7b's E4 half in review (#31, #35), 0016 run (results in review, #42) |
+| G4 Results frozen | 8 (20 Dec) | not yet due; E5 complete, H7b merged (E2/E5 half #30, E4 half #35), H7a in review (#31), 0016 run and merged as exploratory (#42) |
 | M5 Delivered | 10 (3 Jan) | not yet due; one item already met |
 
 ## G0: compute calibrated (met)
@@ -34,7 +34,7 @@ in short, the evidence, and what is still open. Updated as gates are reached.
 
 | Criterion | Status | Evidence |
 | --- | --- | --- |
-| The MVP regenerates from one command | **met** | `python -m forgetme.reporting.build` from the tracked `results/results.parquet` (#13); a fresh clone reproduced every summary byte for byte; figures byte for byte on the same machine only (fonts) |
+| The MVP regenerates from one command | **met** | `python -m forgetme.reporting.build` from the tracked `results/results.parquet` (#13); a fresh clone of 93a9a29 on 2 Nov rebuilt all 39 summaries byte-identical in 17 s, and the MVP figures too; only `e2_curves.png` and `e5_curves_1pct.png` differ (fonts) |
 | Newton check passes | **met** | 93.9-97.9% of the distance closed and a 22-34x gradient drop at random 1%, against 0004's 90% and 10x, on every seed |
 | Protocol frozen | **met** | frozen 29 Oct (#16): both signed, Nourhane re-confirmed after decision 0014 |
 | Novelty re-check done | **met** | #8's text (Nourhane), merged via #16; repeated 29 Oct (`docs/literature/novelty-check.md`): MRS still novel, claim narrowed (PURGE, MASC and MU-Mis are retrain-free stopping rules tied to their own methods). The "cited by" screen and the full-text reading followed on 29 Oct (same file) |
@@ -66,21 +66,23 @@ switch to fallback (e).
 
 | Criterion | Status (2 Nov) |
 | --- | --- |
-| E5 complete | **met** (1%: 27 Oct; E2 cells: #28). Criterion 7.5 is **NOT MET** on all six conditions and on the four unseen ones, in both versions of decision 0020 (the utility guard corrected to "more than 1 point", #47; E5 at 1% re-run with #49, E2's arms in review, #53), reported as the pre-registered negative result |
+| E5 complete | **met** (1%: 27 Oct; E2 cells: #28). Criterion 7.5 is **NOT MET** on all six conditions and on the four unseen ones, in both versions of decision 0020 (the utility guard corrected to "more than 1 point", #47; E5 at 1% re-run with #49 and E2's arms with #53; `arms_replay.md` lists none), reported as the pre-registered negative result |
 | H7a measured | in review (#31, decision 0019, Hiba to sign): re-run on the timing laptop under the frozen band (signed verdicts, power on subsets) |
-| H7b measured | E2/E5 half **measured** (#30, merged 2 Nov): descriptive, next to a step-counter baseline (decision 0017, signed by both). E4 half specified in 0017 and run by Hiba on the cached E4 checkpoints; results in review (#35) |
-| Final figures | open |
+| H7b measured | E2/E5 half **measured** (#30, merged 2 Nov): descriptive, next to a step-counter baseline (decision 0017, signed by both). E4 half specified in 0017 and run by Hiba on the cached E4 checkpoints; results merged 2 Nov (#35) |
+| Final figures | open: E2 floors and E4 intervals approved (#43); H7a and 0016 figures to follow with #31 and #42's follow-up |
 | Every failed run documented | **met once #44 merges**: `docs/runs-log.md` lists every failed (SCRUB 12/12 at 5-10%, #24, 0015), interrupted (E1, #18) and superseded run, with where its rows are |
 
 Exploratory, outside the verdict: NegGrad+ with a 4x cap at 5% and 10% (0016, decided in
-#32; run on the timing laptop on 1 Nov, results in review, #42).
+#32; run on the timing laptop on 1 Nov, results merged 2 Nov, #42).
 
 **Stretch after G3 met early.** The proposal (section 5) allows SSD "only if gate G3 in week
 6 is met early". G3 was met in week 1, so SSD is added as the stretch method (decision 0018,
 signed by both and merged with #41 on 1 Nov), outside E5, MRS and criterion 7.5: dev tuning
-selected alpha 2, lam 1. Its E2 runs (timing laptop, 1 Nov) are in review (#48).
+selected alpha 2, lam 1. Its E2 runs (timing laptop, 1 Nov) are approved (#48, 2 Nov).
 
 ## M5: delivered (week 10)
 
 Report, slides, demo rehearsed twice, reproduction from a fresh clone. The last item is
-already met for tables; figures are byte-identical on the same machine only (fonts).
+already met: a fresh clone of 93a9a29 on 2 Nov rebuilt all 39 summaries byte-identical in
+17 s (Linux, Python 3.13, torch 2.14.1); the MVP figures too, and only `e2_curves.png` and
+`e5_curves_1pct.png` differ (fonts).
