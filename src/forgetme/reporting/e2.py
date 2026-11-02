@@ -52,7 +52,7 @@ def cell_of(source: str) -> tuple[str, int] | None:
     return (m.group(2), int(m.group(3))) if m else None
 
 
-def _cells(sources: dict[str, list[dict]]) -> dict[tuple[str, int], list[dict]]:
+def cells(sources: dict[str, list[dict]]) -> dict[tuple[str, int], list[dict]]:
     """Rows per cell, ordered by type then size: a core source's rows, plus the `ssd` rows
     of the cell's SSD source (its other rows repeat the core source's, decision 0018)."""
     cells: dict[tuple[str, int], list[dict]] = {}
@@ -115,7 +115,7 @@ def _n_seeds(recs: dict[str, list[dict]]) -> int:
 
 def report(sources: dict[str, list[dict]]) -> str:
     """Markdown summary of the grid (sources: name -> deduplicated runner rows)."""
-    data = {cell: per_seed(rows) for cell, rows in _cells(sources).items()}
+    data = {cell: per_seed(rows) for cell, rows in cells(sources).items()}
     shown = [m for m in METHODS if m != "ssd" or any(m in recs for recs, _ in data.values())]
     names = [_cell_name(c) for c in data]
     md = ["# E2: methods vs retraining across forget sets (RQ1-RQ3, RQ5, RQ6)", "",
