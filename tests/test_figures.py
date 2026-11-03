@@ -63,6 +63,27 @@ def test_build_writes_only_the_settled_figures(tmp_path):
     assert written == {"e2_grid.md", "fig_e2_floors.png"}
 
 
+def test_h7a_power_draws_both_versions_and_skips_without_its_sources(tmp_path):
+    """A random condition only: its SCRUB run diverged, so 0019's two versions differ."""
+    from forgetme.stopping import VARIANTS
+
+    v = "mrs_classdiff_auc"
+    curves = [{"experiment": "e2_random_05", "seed": 0, "method": m, "w1_log1p": [0.1, w],
+               **{name: {"epsilon": e, "g": [], "tau": [], "delta_m": 0.05}
+                  for name, _, _ in VARIANTS}}
+              for m, w, e in (("finetune", 0.1, 0.02), ("scrub", float("nan"), 0.01))]
+    full = [{"experiment": "e2_random_05", "seed": 0, "role": role, "variant": v, "g": g}
+            for role, g in (("original", 0.08), ("retrain-oracle", 0.015))]
+    power = [{"experiment": "e2_random_05", "seed": 0, "role": role, "variant": v, "n": n,
+              "subset": 0, "verdict": verdict}
+             for n in (50, 100, 250)
+             for role, verdict in (("original", "rejected"), ("retrain-oracle", "accepted"))]
+    rows = {"h7a": full, "h7a_power": power, "e2_random_05_curves": curves}
+    out = figures.h7a_power(rows, tmp_path / "h7a.png")
+    assert out is not None and out.stat().st_size > 0
+    assert figures.h7a_power({"h7a": full}, tmp_path / "none.png") is None
+
+
 def test_only_a_nan_distance_counts_as_diverged():
     """`e2.per_seed` writes NaN for a diverged run and None for a seed with no floor."""
     runs = [{"x_floor": 2.0}, {"x_floor": float("nan")}, {"x_floor": None}]

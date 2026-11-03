@@ -1,7 +1,7 @@
 # Introduction and contribution (first draft, Hiba side; both own it, proposal 9.5)
 
-Numbers come from `results/summary/` (E3 at 5% and 10% from #21, E4 from #25); items
-marked [E2] are filled in when E2 is in. The contribution claim follows the novelty check
+Numbers come from `results/summary/` (E3 at 5% and 10% from #21, E4 from #25 and #29, E2
+from #28); E2's slots filled by Nourhane on 31 Oct. The contribution claim follows the novelty check
 (`docs/literature/novelty-check.md`, repeated at G2) and is meant to stay this narrow.
 
 ## The problem
@@ -35,7 +35,7 @@ models from fresh seeds, and every similarity number is shown next to the
 retrain-vs-retrain noise floor, since two retrains are not identical either. The
 protocol, hypotheses and success criterion were written down before the confirmatory
 runs (`docs/protocol.md`); every rule changed after a measurement is recorded and
-disclosed (decisions 0004-0014).
+disclosed (decisions 0004-0020).
 
 On this testbed we propose and test **matched-reference stopping (MRS)**. At every check,
 the unlearning model's losses on the forget set are compared with its losses on
@@ -62,15 +62,15 @@ retrained model at deployment.
    models (Yang & Yeung 2026). To our knowledge, after screening the papers citing SCRUB,
    Hayes et al. and Zhao et al. (`docs/literature/novelty-check.md`), MRS is the first
    rule that combines four properties: one rule for several iterative methods
-   (fine-tuning, NegGrad+, SCRUB); per-example losses compared with never-seen references
-   matched on class and difficulty, by a stratified AUC rather than one aggregate error; a
-   tolerance from a permutation test, held for two checks; and an evaluation of every stop
-   against retraining oracles. A retrain-free stopping rule is not new by itself; this
-   combination is the claim.
+   (fine-tuning, NegGrad+, SCRUB as tuned); an online decision without a retrained model
+   at deployment; never-seen references matched on class and difficulty, compared by a
+   stratified AUC rather than one aggregate error; and every stop audited against
+   retraining oracles, on a testbed small enough to retrain for every condition. A
+   retrain-free stopping rule is not new by itself; this combination is the claim.
 2. **An oracle-audited comparison at small scale.** Fine-tuning, NegGrad+ and SCRUB
-   against retraining on random and atypical forget sets of 1-10% [E2], with population
+   against retraining on random and atypical forget sets of 1-10%, with population
    and per-example ensemble membership tests on the same models (E4), costs counted in
-   example passes and seconds, and the result replicated on three machines.
+   example passes and seconds, and the 1% comparison replicated on three machines.
 3. **A positive control.** For the L2 logistic regression, one Newton step from the
    original optimum is compared with the exact retrained optimum, so the pipeline is
    shown to recognise near-exact unlearning when it happens.
@@ -92,15 +92,26 @@ compliance is made (`limitations.md`).
 - **The membership signal at 1% is small.** The original model's loss AUC on the forget
   set is 0.517-0.545 against 0.501-0.530 for the retrained model, so gate G1 as written
   failed on every machine; the restated tail-share statistic (decision 0005, post hoc)
-  separates them on every seed. Small deletion requests are hard to audit with
-  population attacks, the regime RQ4 asks about.
+  separates them on every seed. Small deletion requests are hard to audit with a single
+  model's population attack; averaged over E4's 16-model ensembles, the same attack
+  separates every method from retraining (`e4_ensembles_population.md`, #35).
 - **Close on average is not the same as forgotten** (E4, 16 models per side, 8 vs 8,
   cloud; #25). A per-example likelihood-ratio test still detects NegGrad+ on the forget
   set: accuracy 0.556 at random 1% and 0.636 at atypical 1%, against 0.510 and 0.503 for
-  retrained models compared with each other, although NegGrad+ is within the
-  single-model noise floor above. Population-level closeness to retraining is necessary,
-  not sufficient, which is the reason for auditing against retraining oracles. Paired
-  intervals for these differences are pending (`e4.py`).
+  retrained models compared with each other (paired excess +0.046 [+0.024, +0.071] and
+  +0.133 [+0.108, +0.159]), although NegGrad+ is within the single-model noise floor
+  above. A single model's population-level closeness to retraining is not sufficient,
+  which is the reason for auditing against retraining oracles. No method reaches retraining example by
+  example; against the original on the same points, NegGrad+ removes a measurable part
+  (about 40% of the original's excess), fine-tuning and SCRUB nothing measurable at random
+  (`e4_intervals.md`).
+- **Beyond 1%, no method gets close at its transferred budget** (E2, five cells, timing
+  laptop). At random 5% NegGrad+ leaves the primary distance at 0.083 against the
+  original's 0.095, with a noise floor of 0.006 (14.3 and 16.4 floors, `e2_grid.md`);
+  the budgets tuned at 1% are fixed numbers of steps, so each forget example is seen 15
+  and 7.5 times at 5% and 10% instead of 75. SCRUB as tuned diverged
+  in every run at 5% and 10% (decision 0015). On atypical sets the original is 4-5 times
+  farther from retraining than on random ones of the same size (`e2_grid.md`).
 - **The positive control works, and its cost grows with the request.** Newton removal
   closes 96.4% of the distance to the exact optimum at 1%, 93.0% at 5% and 88.6% at 10%;
   a request costs 2.2%, 6.5% and 12.5% of a retrain in FLOPs, and more than a retrain
@@ -109,11 +120,16 @@ compliance is made (`limitations.md`).
 - **MRS does not meet its pre-registered criterion at 1%** (E5, random and atypical 1%,
   6 runs per method): with the primary variant it closes 59% of the fixed-to-oracle gap
   for fine-tuning but at more compute than the fixed budget, and ends farther from
-  retraining than the fixed budget for NegGrad+ (-370%) and SCRUB (-179%). The utility
-  guard ends all 6 SCRUB runs and 4 of 6 NegGrad+ runs, before they have moved far from
-  the original; fine-tuning runs to the cap in 5 of 6. The four conditions not seen at the
-  freeze decide the verdict [E2]; if it stays negative, it is reported as a negative
-  result, with the indicator's calibration and validity (H7a, H7b) measured.
+  retraining than the fixed budget for NegGrad+ (-295%, -370% before decision 0020) and
+  SCRUB (-179%). The utility guard ends all 6 SCRUB runs and 4 of 6 NegGrad+ runs, before
+  they have moved far from the original; fine-tuning runs to the cap in 5 of 6. **On the
+  four conditions not seen at the freeze, the criterion is not met either**
+  (`e5_unseen_conditions.md`): NegGrad+ recovers 89.1% (86.7% before 0020) of the
+  oracle's improvement but at more compute than its too-short transferred budget (19.2%
+  (18.9%) against 8.3% of a retrain), fine-tuning has almost nothing to close, and SCRUB
+  diverged. Difficulty matching behaves as predicted (H7d): without it,
+  MRS stops every atypical run at its first check. It is reported as a negative result,
+  with the indicator's calibration and validity measured (`mrs_validation.md`).
 
 ## Outline
 
