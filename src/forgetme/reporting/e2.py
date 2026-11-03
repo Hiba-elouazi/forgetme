@@ -100,9 +100,6 @@ def per_seed(rows: list[dict]) -> tuple[dict[str, list[dict]], dict[str, float |
     return out, floors
 
 
-_cells = cells  # former private name, kept until #43's figures call `cells`
-
-
 def _cell_name(cell: tuple[str, int]) -> str:
     return f"{cell[0]} {cell[1]}%"
 

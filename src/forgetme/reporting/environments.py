@@ -5,8 +5,8 @@ Owner: Nourhane (proposal 12.2).
 Runner, timing and rescore rows carry an `env` record written by
 `evaluation.cost.environment` (OS, processor, Python, torch, threads). This summary groups
 the stored rows by that record and says how many rows carry one. Rows without a record
-(stopping arms and curves, per-example E4 rows, dev tuning) are listed by source rather
-than hidden.
+(stopping arms and curves, per-example E4 rows, dev tuning, H7a) are listed by source
+rather than hidden.
 """
 
 from __future__ import annotations
