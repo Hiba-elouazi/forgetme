@@ -85,7 +85,7 @@ proposal.
   - H7a scores cached originals and retrains against the band of the frozen rule, read from
     the E5 curves, with a signed verdict, and measures power on subsets of each forget set.
     How a condition's bands combine, and that a diverged run has none, were set after
-    seeing data (0019, proposed) [unmerged PR #31].
+    seeing data (0019, signed by both).
   - H7b correlates |g| with the distance to retraining across checks, next to a
     step-counter baseline. It is descriptive (0017, #30). Its E4 half (|g| against
     KLoM-lite per checkpoint) was specified before measurement and seen since (0017;
