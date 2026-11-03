@@ -1,7 +1,7 @@
 # Abstract (first draft, Nourhane; both own it, proposal 9.5)
 
-Draft of 2 Nov, after the 0020 re-runs (#49, #53). Every number is the one its summary on
-main gives, or is marked [pending #n] for an open PR.
+Draft of 2 Nov, after the 0020 re-runs (#49, #53), revised 3 Nov after Hiba's review of #55.
+Every number is the one its summary on main gives.
 
 Approximate unlearning methods are iterative, and when to stop them is usually tuned
 against a retrained model, the very oracle they are meant to avoid. We study this on a
@@ -29,7 +29,7 @@ pre-registered criterion is **not met**, at 1%, on all six conditions, or on the
 seen at the freeze. There, NegGrad+'s MRS recovers 89% of the oracle's improvement, but
 at 19.2% of a retrain against 8.3% for the transferred budget. The indicator puts 18 of
 18 untouched models on the member side, and 34 of 36 retrained draws inside its band
-under a rule set after seeing the data (28 of 36 otherwise) [pending #31]. Matching on
+under a rule set after seeing the data (28 of 36 otherwise). Matching on
 difficulty was necessary: without it, MRS stops every unseen atypical run at its first
 check.
 

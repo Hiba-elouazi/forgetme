@@ -135,7 +135,7 @@ No result here is a formal guarantee of forgetting for a neural network.
 | Same-model population attacks and H7b's E4 half (cloud, cached E4 models) | Nourhane, run by Hiba | #35 |
 | SSD as the stretch method on the E2 cells (0018) | Hiba (code), Nourhane (laptop run) | done; in review (#48) |
 | Reproduction from a fresh clone (proposal 10, 12.2) | both | tables met (`docs/gates.md`); figures byte-identical on the same machine only; re-check after #43, and record the environment (each E0-E3 row already stores Python, torch, OS and threads) |
-| Claims checklist (proposal 12.2, `docs/report/README.md`) | both | 8 of 10 ticked; the runs log (#44) and the environment record (#54) close the last two |
+| Claims checklist (proposal 12.2, `docs/report/README.md`) | both | 9 of 10 ticked; the runs log (#44) closes the last one |
 | Demo rehearsed twice, offline (`docs/demo.md`) | Nourhane (timing laptop) | to do |
 | Slides (proposal 9.5: each presents her half and rehearses questions on the other's) | both | draft deck ready, with the post-0020 numbers (2 Nov); cover (supervisor, date) to fill |
 
