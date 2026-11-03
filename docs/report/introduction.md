@@ -35,7 +35,7 @@ models from fresh seeds, and every similarity number is shown next to the
 retrain-vs-retrain noise floor, since two retrains are not identical either. The
 protocol, hypotheses and success criterion were written down before the confirmatory
 runs (`docs/protocol.md`); every rule changed after a measurement is recorded and
-disclosed (decisions 0004-0020; 0019 is still proposed, #31).
+disclosed (decisions 0004-0020).
 
 On this testbed we propose and test **matched-reference stopping (MRS)**. At every check,
 the unlearning model's losses on the forget set are compared with its losses on
@@ -129,8 +129,7 @@ compliance is made (`limitations.md`).
   (18.9%) against 8.3% of a retrain), fine-tuning has almost nothing to close, and SCRUB
   diverged. Difficulty matching behaves as predicted (H7d): without it,
   MRS stops every atypical run at its first check. It is reported as a negative result,
-  with the indicator's calibration and validity measured (`mrs_validation.md`, pending
-  #33).
+  with the indicator's calibration and validity measured (`mrs_validation.md`).
 
 ## Outline
 

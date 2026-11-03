@@ -75,7 +75,7 @@ SSD was tuned the same way on its own grid (alpha 1-50 x lam 0.1-1, 18 settings,
 before any SSD run; decision 0018): alpha 2, lam 1, which closes 35% of the original's
 distance to the dev oracle above the noise floor, 0.0006 inside the 1-point limit. This
 is off the authors' setting (alpha 10, lam 1), which barely moves the model on random
-examples (0.0914 against the original's 0.0932). [pending #48] On atypical forget sets
+examples (0.0914 against the original's 0.0932). On atypical forget sets
 the same alpha selects 38-62% of the weights instead of about 6%, because atypical
 examples' gradients are larger than average, and the model collapses: a transfer
 failure of the tuned setting, like SCRUB's at 5-10%.
