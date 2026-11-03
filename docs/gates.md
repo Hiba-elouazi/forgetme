@@ -9,7 +9,7 @@ in short, the evidence, and what is still open. Updated as gates are reached.
 | G1 Memorization signal | 2 (8 Nov) | **met as restated (0005); failed as written, disclosed** |
 | G2 MVP | 4 (22 Nov) | **met** (29 Oct): all 5 criteria, the protocol frozen with #16 |
 | G3 Main grid | 6 (6 Dec) | **met** (30 Oct, recorded 31 Oct): all 3 criteria, E2 merged with #28 |
-| G4 Results frozen | 8 (20 Dec) | not yet due; E5 complete, H7b merged (E2/E5 half #30, E4 half #35), H7a in review (#31), 0016 run and merged as exploratory (#42) |
+| G4 Results frozen | 8 (20 Dec) | **met once #44 merges** (4 of 5 criteria met on 3 Nov): E5 complete, H7a merged (#31, 0019 signed by both), H7b merged (E2/E5 half #30, E4 half #35), final figures merged (#43, #31, #57); 0016 merged as exploratory (#42) |
 | M5 Delivered | 10 (3 Jan) | not yet due; one item already met |
 
 ## G0: compute calibrated (met)
@@ -42,7 +42,7 @@ in short, the evidence, and what is still open. Updated as gates are reached.
 
 If G2 failed: cut all stretch goals and keep the core. Nothing points that way: by mean
 raw W1, the MVP gives the same ranking of methods on three machines
-(`python -m forgetme.reporting.replication`; Hiba's laptop is in unmerged PR #9, with SCRUB
+(`python -m forgetme.reporting.replication`; Hiba's laptop is in `results/replications/hiba-laptop/` (#9, merged 2 Nov), with SCRUB
 v1 at 550 steps, which the tool flags rather than compares).
 
 ## G3: main grid (week 6)
@@ -67,9 +67,9 @@ switch to fallback (e).
 | Criterion | Status (2 Nov) |
 | --- | --- |
 | E5 complete | **met** (1%: 27 Oct; E2 cells: #28). Criterion 7.5 is **NOT MET** on all six conditions and on the four unseen ones, in both versions of decision 0020 (the utility guard corrected to "more than 1 point", #47; E5 at 1% re-run with #49 and E2's arms with #53; `arms_replay.md` lists none), reported as the pre-registered negative result |
-| H7a measured | in review (#31, decision 0019, Hiba to sign): re-run on the timing laptop under the frozen band (signed verdicts, power on subsets) |
+| H7a measured | **measured** (#31, merged 2 Nov; 0019 signed by both): met as a point estimate, not with confidence (34 of 36; 28 of 36 with the diverged bands), re-run on the timing laptop under the frozen band, with power on subsets |
 | H7b measured | E2/E5 half **measured** (#30, merged 2 Nov): descriptive, next to a step-counter baseline (decision 0017, signed by both). E4 half specified in 0017 and run by Hiba on the cached E4 checkpoints; results merged 2 Nov (#35) |
-| Final figures | open: E2 floors and E4 intervals approved (#43); H7a and 0016 figures to follow with #31 and #42's follow-up |
+| Final figures | **met**: E2 floors and E4 intervals merged (#43), H7a with #31, 0016 with #57 (3 Nov) |
 | Every failed run documented | **met once #44 merges**: `docs/runs-log.md` lists every failed (SCRUB 12/12 at 5-10%, #24, 0015), interrupted (E1, #18) and superseded run, with where its rows are |
 
 Exploratory, outside the verdict: NegGrad+ with a 4x cap at 5% and 10% (0016, decided in
