@@ -43,7 +43,7 @@ are disclosed with their records:
 - SCRUB's max pass (0013, after E1 and E5 at 1%);
 - the reporting rule for diverged runs (0015, after one E2 row);
 - H7b's descriptive reading (0017, after the curves);
-- how H7a's bands combine and that diverged runs have none (0019, proposed, #31, after
+- how H7a's bands combine and that diverged runs have none (0019, signed by both, after
   the laptop re-run);
 - the utility guard corrected to the written rule, "more than 1 point" (0020, after every
   E2 and E5 result; both versions reported).
@@ -106,7 +106,7 @@ timing-laptop seeds (`mvp.md`), but it is too small to tell the methods apart, s
 population result on one model says little. Averaged over E4's 16-model ensembles, the
 same attack separates every method from retraining (#35). TPR at 1% FPR stays at or below chance throughout (0.000 on atypical sets).
 
-**The indicator's validity is descriptive** [H7a pending #31; H7b on main, #30]. H7b's reading ("positive")
+**The indicator's validity is descriptive** [H7a, #31; H7b, #30]. H7b's reading ("positive")
 was fixed after the curves were seen (0017). A step counter is as good on most trajectories.
 H7a's band for E1 comes from E5 at random 1%, which ran in the cloud: the band is set by the
 permutation tolerance, which for the AUC depends on stratum sizes rather than on the model.

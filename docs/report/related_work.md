@@ -100,7 +100,7 @@ p-value is 1/C(m+n, m)"); in their words "the constraint is combinatorial rather
 statistical", and at m = n = 40 it is "satisfied by a wide margin". It is related to, but
 not the same as, the limit we measure on small forget sets, which is statistical power: at 50
 forget examples, the dev study told 42% of originals apart from retraining (decision 0007),
-and H7a 17-30% on random sets [pending #31].
+and H7a 17-30% on random sets (`h7a_calibration.md`).
 
 ## Difficulty, memorization and matched references
 
@@ -134,4 +134,4 @@ To our knowledge, MRS is the first stopping rule that combines four properties:
    every condition.
 
 Its pre-registered success criterion was not met, and the reasons are reported
-(`mrs_validation.md`, pending #33).
+(`mrs_validation.md`).
