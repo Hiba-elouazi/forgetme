@@ -80,9 +80,18 @@ follows in parentheses.""", 1),
      "is calibrated enough to stop well on its own is answered only as a point estimate (H7a,\nsection 5.3).", 1),
     ("Hayes et al. found the opposite at larger scale;",
      "Hayes et al. found population attacks reporting less at larger scale;", 1),
+    ("(0016, #42; exploratory, decided after seeing\n    #28's results,", "(0016; exploratory, decided after seeing\n    E2's results,", 1),
+    ("a one-shot method (#48)", "a one-shot method", 1),
+    (" [H7a, #31; H7b, #30]", "", 2),
+    ("(confirmatory, on main); the H7a and H7b angles agree.", "(confirmatory); the H7a and H7b angles agree.", 1),
+    ("- **Met as a point estimate only (H7a, on main):**", "- **Met as a point estimate only (H7a):**", 1),
+    ("# 7. Conclusion\n\n\n## What we set out to do", "# 7. Conclusion\n\nWhere decision 0020 moved a number, the post-0020 value comes first and the old one\nfollows in parentheses.\n\n## What we set out to do", 1),
 ]
 for a, b, n in REPS:
     c = s.count(a)
+    if c == 0:  # the draft itself was fixed since this replacement was written
+        print("no-op:", a[:70].replace("\n", " "))
+        continue
     assert c == n, (c, a[:80])
     s = s.replace(a, b)
 

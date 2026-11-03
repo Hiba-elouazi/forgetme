@@ -22,7 +22,7 @@ CAP = {
                "(`h7a_calibration.md`).",
         "x16": "Figure 4. Decision 0016 (exploratory, post hoc): NegGrad+ run to four times its "
                "budget; distance to retraining in each seed's noise floors at every check, and "
-               "where MRS stops after decision 0020 (`x0016_exploratory.md`).",
+               "the checkpoint MRS returns after decision 0020, hollow when a guard stopped it (`x0016_exploratory.md`).",
     },
     "fr": {
         "e2": "Figure 1. Distance au réentraînement en planchers de bruit : W1 de log(1 + perte) "

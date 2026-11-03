@@ -86,7 +86,7 @@ chaque valeur de similarité est présentée à côté du plancher de bruit rée
 réentraînement, car deux réentraînements ne sont pas non plus identiques. Le protocole, les
 hypothèses et le critère de succès ont été fixés par écrit avant les runs confirmatoires
 (`docs/protocol.md`) ; toute règle modifiée après une mesure est consignée et signalée
-(décisions 0004-0020 ; la 0019 est encore à l'état de proposition).
+(décisions 0004-0020).
 
 Sur ce banc d'essai, nous proposons et testons l'**arrêt par références appariées (MRS)**.
 À chaque vérification, les pertes du modèle en cours de désapprentissage sur le forget set
@@ -322,7 +322,7 @@ leurs termes, « the constraint is combinatorial rather than statistical », e
 m = n = 40 elle est « satisfied by a wide margin ». Elle est apparentée, sans s'y confondre,
 à la limite que nous mesurons sur les petits forget sets, qui tient à la puissance
 statistique : avec 50 exemples dans le forget set, l'étude dev a distingué du réentraînement
-42 % des modèles originaux (décision 0007), et H7a 17-30 % sur des forget sets aléatoires.
+42 % des modèles originaux (décision 0007), et H7a 17-30 % sur des forget sets aléatoires (`h7a_calibration.md`).
 
 ## Difficulté, mémorisation et références appariées
 
@@ -641,7 +641,7 @@ comme des écarts par rapport à la proposition.
     gelée, lue sur les courbes E5, avec un verdict signé, et mesure la puissance sur des
     sous-ensembles de chaque forget set. La façon dont les bandes d'une condition se
     combinent, et le fait qu'un run divergé n'en ait aucune, ont été fixés après avoir vu
-    les données (0019, proposée).
+    les données (0019, signée par les deux).
   - H7b corrèle |g| avec la distance au réentraînement sur l'ensemble des vérifications, à
     côté d'une baseline fondée sur le compteur de pas. Elle est descriptive (0017). Son volet
     E4 (|g| contre KLoM-lite par point de contrôle) a été spécifié avant la mesure, et vu
@@ -1012,21 +1012,56 @@ Mesuré (prédit). La ligne 1 % regroupe E1 et le forget set atypique de 1 %.
   l'étendue sur les 12 runs, ce ne sont pas des intervalles) :
   - NegGrad+ : le point de contrôle oracle coûte 15,8 % d'un réentraînement
     [12,8 % ; 17,1 %], contre 8,3 % pour le budget fixe. MRS s'arrête à 19,2 %
-    [3,7 % ; 22,0 %] (18,9 % avant la décision 0020).
+    [3,7 % ; 22,0 %] (18,9 % avant 0020).
   - Fine-tuning : 9,4 % [5,0 % ; 12,1 %] pour le point de contrôle oracle, contre 6,2 % ;
-    MRS 17,1 % (16,0 % avant 0020).
+    MRS 17,1 % [2,2 % ; 20,1 %] (16,0 % avant 0020).
   - Le budget qui s'approche le plus du réentraînement à 5-10 % coûte donc 1,5-1,9 fois le
     budget transféré (fine-tuning 9,4 / 6,2, NegGrad+ 15,8 / 8,3). La formule « l'avantage
     diminue » de RQ5 se manifeste dans ce coût, et non dans celui du budget fixe.
   - Comme le plafond à 2x est contraignant pour NegGrad+ (l'oracle est au plafond dans
     7 runs sur 12), 15,8 % est une borne inférieure du coût pour atteindre son meilleur
-    point. Le run exploratoire de 0016 relève cette borne à 32,8 % [31,0 % ; 34,1 %], encore
-    au plafond à 4x ou une vérification avant lui dans 12 runs sur 12, et à 4,8-19,7
-    planchers de bruit du réentraînement ; c'est donc là encore une borne inférieure.
+    point.
+  - **Avec un plafond à 4x, la borne ne fait que monter** (0016 ; exploratoire, décidé après
+    avoir vu les résultats de E2, NegGrad+ seulement, portable de mesure ;
+    `x0016_exploratory.md`). Le point de contrôle oracle coûte alors 32,8 % d'un
+    réentraînement [31,0 % ; 34,1 %], environ quatre fois le budget fixe, et il est encore au
+    plafond dans 8 runs sur 12 et une vérification avant lui dans 4, si bien que le coût du
+    meilleur point de NegGrad+ reste une borne inférieure censurée. Ce que cela apporte : la
+    distance moyenne passe de 0,181 (oracle à 2x) à 0,095, encore à 4,8-19,7 planchers de
+    bruit du réentraînement. Sous le plafond à 4x, MRS s'arrête à 30,0 % [3,7 % ; 43,9 %].
 - Les cellules atypiques ont le même |F| que les cellules aléatoires, donc les mêmes
   rapports de passages ; toute différence de rapport coût-efficacité entre forget sets
   aléatoires et atypiques se voit dans la proximité au réentraînement, pas dans les
   passages.
+
+### SSD (méthode facultative, décision 0018) : une méthode en une seule étape
+
+SSD prend une seule décision, sans entraînement et sans point d'arrêt : deux passages
+d'importance, l'un sur D = R + F et l'autre sur F (section 3), si bien qu'une requête
+coûte |D| + |F| passages d'exemples. Portable de mesure, trois graines par cellule, cellules
+aléatoires et atypiques confondues ; les secondes sont la médiane de trois exécutions
+chronométrées, rapportées au réentraînement de la même graine (lignes `e2ssd_*`) :
+
+| Forget set | Passages / réentraînement, mesurés (prédits dans 0018) | Avec les importances sur toutes les données précalculées (calculé) |
+| --- | --- | --- |
+| 1 % (500) | 5,1 % (5,10 %) | 0,05 % |
+| 5 % (2 500) | 5,5 % (5,53 %) | 0,26 % |
+| 10 % (5 000) | 6,1 % (6,11 %) | 0,56 % |
+
+- **Secondes :** 40-85 s par requête (médiane 50 s), 3,5-11,5 % du réentraînement de la même
+  graine ; la tâche a ajouté 0,3-186 Mo de mémoire. Comme dans E1, les secondes restent à
+  côté des passages, jamais seules.
+- **Le passage sur toutes les données ne dépend pas de la requête**, si bien qu'un
+  déploiement pourrait le calculer une fois par modèle original, comme la hessienne de la
+  suppression de Newton. La colonne précalculée est calculée à partir des nombres de
+  passages, non mesurée.
+- **Le coût est comparable à celui du fine-tuning (5,8-6,4 %) et apporte peu.** À 1 %
+  aléatoire, SSD finit à 3,2 planchers de bruit du réentraînement [1,3 ; 4,5], entre
+  NegGrad+ (1,6) et le fine-tuning (5,4), mais perd plus de 1 point de précision sur
+  l'ensemble conservé dans 3 runs sur 3 (15 runs sur 18 au total). Sur les forget sets
+  atypiques, elle s'effondre dans 9 runs sur 9 et finit plus loin du réentraînement que le
+  modèle non modifié (40,9-71,6 planchers contre 19,8-31,8 ; `e2_grid.md`). Une requête bon
+  marché n'est pas un avantage de coût quand le résultat échoue à la limite d'utilité.
 
 ## 5.3 Validation de MRS (H7a-H7d) et critère pré-enregistré
 
@@ -1084,7 +1119,7 @@ dessous de moins la bande signifie sur-oubli (MRS ferait un retour arrière, et 
   statistique, qui concorde avec l'étude dev (0007). Yang & Yeung (2026) donnent une limite
   apparentée mais différente, combinatoire, pour les tests de rang exacts. La bande des
   sous-ensembles utilise le tau propre au modèle évalué (approximation).
-- **Une règle fixée après avoir vu les données (0019, proposée).** Le protocole et 0008 ne
+- **Une règle fixée après avoir vu les données (0019, signée par les deux).** Le protocole et 0008 ne
   disent pas comment se combinent les bandes des runs de méthode d'une condition, ni quelle
   est la bande d'un run divergé. 0019 fixe les deux : acceptation uniquement à l'intérieur de
   la bande de chaque run, et les 12 runs SCRUB divergés (tau issu de poids NaN) n'ont pas de
@@ -1204,13 +1239,13 @@ Le plafond étant contraignant, ces runs ne peuvent pas montrer où MRS s'arrêt
 lui-même.
 
 Le run exploratoire de la décision 0016 (plafond à 4x, NegGrad+, post hoc, hors verdict)
-mesure cela. Avec un plafond à 4x, l'oracle est au plafond ou à au plus une vérification de
+mesure cela (`x0016_exploratory.md`). Avec un plafond à 4x, l'oracle est au plafond ou à au plus une vérification de
 celui-ci dans 12 runs sur 12, et le |g| de la variante principale n'entre jamais dans la
 bande (g/epsilon minimal +1,8). MRS va jusqu'au plafond dans 5 runs aléatoires sur 6 et est
 arrêté par le garde-fou d'utilité (4) ou de dérive (2) à 550-900 pas sur les forget sets
 atypiques, selon 0020.
 
-![Figure 4. Décision 0016 (exploratoire, post hoc) : NegGrad+ exécuté jusqu'à quatre fois son budget ; distance au réentraînement, en planchers de bruit de chaque graine, à chaque vérification, et point où MRS s'arrête après la décision 0020 (`x0016_exploratory.md`).](figures/fig_x0016.png){width=100%}
+![Figure 4. Décision 0016 (exploratoire, post hoc) : NegGrad+ exécuté jusqu'à quatre fois son budget ; distance au réentraînement, en planchers de bruit de chaque graine, à chaque vérification, et point de contrôle que MRS renvoie après la décision 0020, évidé quand un garde-fou l'a arrêté (`x0016_exploratory.md`).](figures/fig_x0016.png){width=100%}
 
 La **décision 0020** (signée par les deux) ramène le garde-fou d'utilité à la règle écrite
 (il se déclenche sur une baisse de plus de 1 point ; l'arrondi flottant le faisait se
@@ -1253,7 +1288,7 @@ confusion.
 - **Étayé :** l'appariement par difficulté était ici nécessaire pour les suppressions
   atypiques, pour le fine-tuning et NegGrad+. Sans lui, MRS arrête chaque run atypique à sa
   première vérification.
-- **Atteint en estimation ponctuelle (H7a) :** l'indicateur avec appariement par difficulté
+- **Atteint en estimation ponctuelle seulement (H7a) :** l'indicateur avec appariement par difficulté
   place la totalité des 18 originaux du côté « membre » et 34 tirages réentraînés sur 36 à
   l'intérieur de sa bande (H7a atteinte en estimation ponctuelle, pas en intervalle de
   confiance, selon 0019 ; 28 sur 36 sinon).
@@ -1330,7 +1365,7 @@ mesure et sont déclarées avec leurs décisions :
 - la règle de rapport des runs divergés (0015, après une ligne de E2) ;
 - la lecture descriptive de H7b (0017, après les courbes) ;
 - la façon dont les bandes de H7a se combinent, et le fait que les runs divergés n'en ont pas
-  (0019, proposée, après la ré-exécution sur le portable) ;
+  (0019, signée par les deux, après la ré-exécution sur le portable) ;
 - le garde-fou d'utilité corrigé pour suivre la règle écrite, « plus de 1 point » (0020,
   après tous les résultats de E2 et E5 ; les deux versions sont rapportées).
 
@@ -1544,9 +1579,10 @@ de contrôle. Sur ce banc d'essai, le verdict a été décidé par la façon don
 transfèrent d'une taille de suppression à l'autre et par un garde-fou d'utilité qui
 contraint en premier, plus que par l'indicateur. Une règle jugée sur « pas plus de calcul
 qu'un budget fixe » ne peut gagner que là où ce budget est à peu près juste. Toute version
-future devrait aussi être évaluée face à une baseline sans budget. La question de savoir si
-l'indicateur est assez calibré pour bien s'arrêter seul n'a de réponse qu'en estimation
-ponctuelle (H7a, section 5.3).
+future devrait aussi être évaluée face à une baseline sans budget. H7a atteint son seuil de
+90 % en estimation ponctuelle seulement, selon une règle de bande fixée après les données
+(0019), si bien que la question de savoir si l'indicateur est assez calibré pour bien
+s'arrêter seul reste ouverte.
 
 Cet indicateur distingue rarement les petites demandes de suppression aléatoires du
 réentraînement (puissance statistique : 42 % des modèles originaux à 50 exemples dans

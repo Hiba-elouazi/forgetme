@@ -79,7 +79,7 @@ models from fresh seeds, and every similarity number is shown next to the
 retrain-vs-retrain noise floor, since two retrains are not identical either. The
 protocol, hypotheses and success criterion were written down before the confirmatory
 runs (`docs/protocol.md`); every rule changed after a measurement is recorded and
-disclosed (decisions 0004-0020; 0019 is still proposed).
+disclosed (decisions 0004-0020).
 
 On this testbed we propose and test **matched-reference stopping (MRS)**. At every check,
 the unlearning model's losses on the forget set are compared with its losses on
@@ -285,7 +285,7 @@ p-value is 1/C(m+n, m)"); in their words "the constraint is combinatorial rather
 statistical", and at m = n = 40 it is "satisfied by a wide margin". It is related to, but
 not the same as, the limit we measure on small forget sets, which is statistical power: at 50
 forget examples, the dev study told 42% of originals apart from retraining (decision 0007),
-and H7a 17-30% on random sets.
+and H7a 17-30% on random sets (`h7a_calibration.md`).
 
 ## Difficulty, memorization and matched references
 
@@ -568,7 +568,7 @@ proposal.
   - H7a scores cached originals and retrains against the band of the frozen rule, read from
     the E5 curves, with a signed verdict, and measures power on subsets of each forget set.
     How a condition's bands combine, and that a diverged run has none, were set after
-    seeing data (0019, proposed).
+    seeing data (0019, signed by both).
   - H7b correlates |g| with the distance to retraining across checks, next to a
     step-counter baseline. It is descriptive (0017). Its E4 half (|g| against
     KLoM-lite per checkpoint) was specified before measurement and seen since (0017;
@@ -909,18 +909,49 @@ Measured (predicted). The 1% row is E1 and atypical 1%.
   seen at the freeze (12 runs per method, `e5_unseen_conditions.md`; brackets are the
   range over the 12 runs, not intervals):
   - NegGrad+: the oracle checkpoint costs 15.8% of a retrain [12.8%, 17.1%], against 8.3%
-    for the fixed budget. MRS stops at 19.2% [3.7%, 22.0%] (18.9% before decision 0020).
-  - Fine-tuning: 9.4% [5.0%, 12.1%] for the oracle checkpoint, against 6.2%; MRS 17.1% (16.0% before 0020).
+    for the fixed budget. MRS stops at 19.2% [3.7%, 22.0%] (18.9% before 0020).
+  - Fine-tuning: 9.4% [5.0%, 12.1%] for the oracle checkpoint, against 6.2%; MRS 17.1%
+    [2.2%, 20.1%] (16.0% before 0020).
   - The budget that comes closest to retraining at 5-10% thus costs 1.5-1.9 times the
     transferred one (fine-tuning 9.4 / 6.2, NegGrad+ 15.8 / 8.3). RQ5's "the advantage shrinks" shows in that cost, not in the fixed
     budget's.
   - Because the 2x cap binds for NegGrad+ (the oracle is at the cap in 7 of 12 runs), 15.8%
-    is a lower bound on what reaching its best point costs. The exploratory run of 0016
-    raises that bound to 32.8% [31.0%, 34.1%], still at or one check before the 4x cap in
-    12 of 12 runs and 4.8-19.7 floors from retraining, so again a lower bound.
+    is a lower bound on what reaching its best point costs.
+  - **With a 4x cap the bound only moves up** (0016; exploratory, decided after seeing
+    E2's results, NegGrad+ only, timing laptop; `x0016_exploratory.md`). The oracle
+    checkpoint then costs 32.8% of a retrain [31.0%, 34.1%], about four times the fixed
+    budget, and is still at the cap in 8 of 12 runs and one check before it in 4, so the
+    cost of NegGrad+'s best point remains a censored lower bound. What it buys: the mean
+    distance falls from 0.181 (2x oracle) to 0.095, still 4.8-19.7 noise floors from
+    retraining. MRS under the 4x cap stops at 30.0% [3.7%, 43.9%].
 - The atypical cells have the same |F| as the random ones, so the same pass ratios; any
   difference in cost-effectiveness between random and atypical sets shows in closeness to
   retraining, not in passes.
+
+### SSD (stretch, decision 0018): a one-shot method
+
+SSD makes one decision, with no training and no stopping point: two importance passes, one
+over D = R + F and one over F (section 3), so a request costs |D| + |F| example passes.
+Timing laptop, three seeds per cell, random and atypical cells alike; seconds are the median
+of three timed runs, against the same seed's retrain (`e2ssd_*` rows):
+
+| Forget set | Passes / retrain, measured (predicted in 0018) | With the full-data importances precomputed (computed) |
+| --- | --- | --- |
+| 1% (500) | 5.1% (5.10%) | 0.05% |
+| 5% (2,500) | 5.5% (5.53%) | 0.26% |
+| 10% (5,000) | 6.1% (6.11%) | 0.56% |
+
+- **Seconds:** 40-85 s per request (median 50 s), 3.5-11.5% of the same seed's retrain;
+  the job added 0.3-186 MB of memory. As in E1, seconds stay next to passes, never alone.
+- **The full-data pass does not depend on the request**, so a deployment could compute it
+  once per original model, as Newton removal's Hessian. The precomputed column is computed
+  from the pass counts, not measured.
+- **The cost is comparable to fine-tuning's (5.8-6.4%) and buys little.** At random 1%, SSD
+  ends 3.2 noise floors from retraining [1.3, 4.5], between NegGrad+ (1.6) and fine-tuning
+  (5.4), but loses more than 1 point of retained accuracy in 3 of 3 runs (15 of 18 runs
+  overall). On atypical sets it collapses in 9 of 9 runs and ends farther from retraining
+  than the untouched model (40.9-71.6 floors against 19.8-31.8; `e2_grid.md`). A cheap
+  request is not a cost advantage when the result fails the utility limit.
 
 ## 5.3 MRS validation (H7a-H7d) and the pre-registered criterion
 
@@ -973,7 +1004,7 @@ g below minus the band means overshoot (MRS would rewind, not reject).
   retraining by this indicator: a statistical power limit, which agrees with the dev study
   (0007). Yang & Yeung (2026) give a related but different, combinatorial limit for exact
   rank tests. The subset band uses the scored model's own tau (approximation).
-- **A rule set after seeing the data (0019, proposed).** The protocol and 0008 do not say
+- **A rule set after seeing the data (0019, signed by both).** The protocol and 0008 do not say
   how a condition's method-run bands combine, or what a diverged run's band is. 0019 sets
   both: accepted only inside every run's band, and the 12 diverged SCRUB runs (tau from NaN
   weights) have no band. The second rule was decided after the first table of the re-run,
@@ -1080,12 +1111,12 @@ too short for 5,000 forget examples, and any rule that improves on it must spend
 the cap binding, these runs cannot show where MRS would stop on its own.
 
 The exploratory run of decision 0016 (4x cap, NegGrad+, post hoc, outside the verdict)
-measures that. With a 4x cap the oracle is at or within one check of the cap
-in 12 of 12 runs, and the primary variant's |g| never enters the band (lowest g/epsilon
-+1.8). MRS runs to the cap in 5 of 6 random runs and is stopped by the utility (4) or drift
-(2) guard at 550-900 steps on atypical sets, under 0020.
+measures that (`x0016_exploratory.md`). With a 4x cap the oracle is at or within one check
+of the cap in 12 of 12 runs, and the primary variant's |g| never enters the band (lowest
+g/epsilon +1.8). MRS runs to the cap in 5 of 6 random runs and is stopped by the utility (4)
+or drift (2) guard at 550-900 steps on atypical sets, under 0020.
 
-![Figure 4. Decision 0016 (exploratory, post hoc): NegGrad+ run to four times its budget; distance to retraining in each seed's noise floors at every check, and where MRS stops after decision 0020 (`x0016_exploratory.md`).](figures/fig_x0016.png){width=100%}
+![Figure 4. Decision 0016 (exploratory, post hoc): NegGrad+ run to four times its budget; distance to retraining in each seed's noise floors at every check, and the checkpoint MRS returns after decision 0020, hollow when a guard stopped it (`x0016_exploratory.md`).](figures/fig_x0016.png){width=100%}
 
 **Decision 0020** (signed by both) corrects the utility guard to the written rule (it
 fires on a drop of more than 1 point; float rounding made it fire on exactly 1). It was
@@ -1097,7 +1128,8 @@ changes.
 
 ### H7d: difficulty matching matters on atypical sets, and only there
 
-**Supported by E5's decisions** (confirmatory); the H7a and H7b angles agree. The three come from the same models, so they are not independent
+**Supported by E5's decisions** (confirmatory); the H7a and H7b angles agree.
+The three come from the same models, so they are not independent
 evidence, but they measure different things:
 
 1. **Decisions (E5, unseen conditions).** On random sets, class-only and class x difficulty
@@ -1123,9 +1155,9 @@ removes that confound.
 
 - **Supported:** matching on difficulty was necessary here for atypical deletions,
   for fine-tuning and NegGrad+. Without it, MRS stops every atypical run at its first check.
-- **Met as a point estimate (H7a):** the indicator with difficulty matching puts all 18 originals on the
-  "member" side and 34 of 36 retrained draws inside its band (H7a met as a point estimate,
-  not with confidence, under 0019; 28 of 36 otherwise).
+- **Met as a point estimate only (H7a):** the indicator with difficulty matching
+  puts all 18 originals on the "member" side and 34 of 36 retrained draws inside its band
+  (H7a met as a point estimate, not with confidence, under 0019; 28 of 36 otherwise).
 - **Descriptive (H7b):** its |g| shrinks as checkpoints approach retraining on 49
   of 51 trajectories, but most of that ordering is also given by the step count. It adds
   information mainly where a method overshoots, and it reads a diverged model as matched;
@@ -1189,8 +1221,8 @@ are disclosed with their records:
 - SCRUB's max pass (0013, after E1 and E5 at 1%);
 - the reporting rule for diverged runs (0015, after one E2 row);
 - H7b's descriptive reading (0017, after the curves);
-- how H7a's bands combine and that diverged runs have none (0019, proposed, after the
-  laptop re-run);
+- how H7a's bands combine and that diverged runs have none (0019, signed by both, after
+  the laptop re-run);
 - the utility guard corrected to the written rule, "more than 1 point" (0020, after every
   E2 and E5 result; both versions reported).
 
@@ -1272,7 +1304,6 @@ two cloud seeds and on none of the laptop's), so per-seed results are reported w
 machine. Figures are byte-identical only on the same machine.
 
 # 7. Conclusion
-
 
 Where decision 0020 moved a number, the post-0020 value comes first and the old one
 follows in parentheses.
@@ -1385,9 +1416,9 @@ A retrain-free stopping rule needs more than an indicator that orders checkpoint
 testbed, the verdict was decided by how budgets transfer across deletion sizes and by a
 utility guard that binds first, more than by the indicator. A rule judged against "no more
 compute than a fixed budget" can only win where that budget is roughly right. Any future
-version should be evaluated against a budget-free baseline as well. Whether the indicator
-is calibrated enough to stop well on its own is answered only as a point estimate (H7a,
-section 5.3).
+version should be evaluated against a budget-free baseline as well. H7a meets its 90% threshold
+as a point estimate only, under a band rule set after the data (0019), so whether the
+indicator is calibrated enough to stop well on its own stays open.
 
 Small random deletion requests are rarely told apart from retraining by this indicator
 (statistical power: 42% of originals at 50 examples in the dev study, 0007; 17-30% on
