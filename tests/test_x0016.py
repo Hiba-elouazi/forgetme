@@ -65,6 +65,7 @@ def test_build_writes_the_0016_summary(tmp_path, monkeypatch):
     assert out in written
     assert results / "summary" / "e2_random_05.md" in written  # the E2 cell keeps its table
     assert results / "summary" / "x0016_random_05.md" not in written  # 0016: no 7.5 verdict
+    assert results / "summary" / "fig_x0016.png" in written  # its figure, from the store
 
 
 def test_guards_fire_on_more_than_one_point_and_on_two_checks_of_drift():
