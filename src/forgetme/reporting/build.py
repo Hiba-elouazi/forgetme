@@ -10,6 +10,7 @@ with one command. Rebuilt from the store, with no model and no training:
 * E2 main grid (RQ1-RQ3, RQ5, RQ6), once E2 has run: results/summary/e2_grid.md, with
   E1 as the random 1% cell;
 * E3 across forget-set sizes (RQ5, H3; decision 0014): results/summary/e3_sizes.md;
+* where every row with an environment record ran (12.2, N8): results/summary/environments.md;
 * E4 (N7), once its per-example rows are in the store: results/summary/e4_intervals.md,
   every ensemble minus the retrain-vs-retrain reference with paired intervals;
 * E5 per condition: results/summary/<source without _arms>.md;
@@ -41,7 +42,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from forgetme.reporting import arms_replay, e3, e5, e5_figure, figures, mvp, store
+from forgetme.reporting import arms_replay, e3, e5, e5_figure, environments, figures, mvp, store
 from forgetme.reporting import e2 as e2_grid
 
 HISTORICAL = {
@@ -104,6 +105,11 @@ def build(results: str | Path) -> list[Path]:
     if e3_sources:  # 1% (e3_convex) and the 5% / 10% cells of decision 0014
         out = summary / "e3_sizes.md"
         out.write_text(mvp.keep_notes(out, e3.report(e3_sources)), encoding="utf-8")
+        written.append(out)
+
+    if any("env" in r for source_rows in rows.values() for r in source_rows):  # 12.2 (N8)
+        out = summary / "environments.md"
+        out.write_text(environments.report(rows), encoding="utf-8")
         written.append(out)
 
     def summarize(name: str, names: list[str]) -> None:

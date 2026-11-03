@@ -34,7 +34,11 @@ first, as the risk table asks.
 - [x] A fresh clone reproduces every figure from cached results with one command
       (`python -m forgetme.reporting.build`, from the tracked `results/results.parquet`):
       tables are identical on any machine; figures are byte-identical on the same machine
-      only, since fonts differ across systems.
+      only, since fonts differ across systems. The environment of every row that records
+      one (OS, processor, Python, torch, threads) is in `results/summary/environments.md`,
+      and the timing laptop's package versions in `results/environment/timing-laptop.txt`.
+      Only runner, timing and rescore rows record one, a small share of the store (the
+      summary gives the count); arms, curves, E4's per-example rows and dev rows carry none.
 - [ ] No "guaranteed", "certified" or "compliant" about a neural network. Enforced on
       the report drafts, summaries, protocol and README by `tests/test_report_language.py`
       (a sentence passes only if it negates the word or is about the convex track); tick
