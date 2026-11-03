@@ -332,10 +332,11 @@ def test_e2_grid_divides_each_seed_by_its_own_noise_floor():
     assert abs(floors["w1log"] - 0.025) < 1e-12  # the cell's mean floor, shown in the table
 
 
-def test_e2_cells_is_public_and_keeps_the_old_name():
-    """`figures.py` (#43) reads the grid's cells: one public function, the old alias kept."""
+def test_e2_cells_is_public():
+    """`figures.py` (#43) reads the grid's cells through the public function (#56); the
+    private alias is gone once its last caller moved."""
     from forgetme.reporting import e2
 
     sources = {"e2_random_05": _grid_cell(0.06), "e2ssd_random_05": _grid_cell(0.07)}
-    assert e2._cells is e2.cells
+    assert not hasattr(e2, "_cells")
     assert list(e2.cells(sources)) == [("random", 5)]

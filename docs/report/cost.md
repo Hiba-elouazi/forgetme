@@ -1,9 +1,10 @@
 # Cost (RQ5): first draft (Hiba)
 
-Draft of 29 Oct, updated 31 Oct with E2 (#28, timing laptop): the E1, E2 and E3 numbers are
-results (E3 at 5% and 10% from #21, decision 0014). The E2 pass ratios were computed from the
-frozen budgets before E2 ran and are shown next to the measured ones. Method of accounting:
-`methods.md`, "Cost accounting".
+Draft of 29 Oct, updated 31 Oct with E2 (#28, timing laptop) and 2 Nov with the MRS costs
+after decision 0020 (#49, #53), the exploratory 4x-cap run (0016, #42) and SSD (0018, #48):
+the E1, E2 and E3 numbers are results (E3 at 5% and 10% from #21, decision 0014). The E2
+pass ratios were computed from the frozen budgets before E2 ran and are shown next to the
+measured ones. Method of accounting: `methods.md`, "Cost accounting".
 
 RQ5 (protocol): *approximate methods need a small fraction of retraining's gradient
 evaluations at 1%; the advantage shrinks as the forget set grows. For logistic regression,
@@ -103,14 +104,46 @@ Measured (predicted). The 1% row is E1 and atypical 1%.
   seen at the freeze (12 runs per method, `e5_unseen_conditions.md`; brackets are the
   range over the 12 runs, not intervals):
   - NegGrad+: the oracle checkpoint costs 15.8% of a retrain [12.8%, 17.1%], against 8.3%
-    for the fixed budget. MRS stops at 18.9% [3.7%, 22.0%].
-  - Fine-tuning: 9.4% [5.0%, 12.1%] for the oracle checkpoint, against 6.2%; MRS 16.0%.
+    for the fixed budget. MRS stops at 19.2% [3.7%, 22.0%] (18.9% before 0020).
+  - Fine-tuning: 9.4% [5.0%, 12.1%] for the oracle checkpoint, against 6.2%; MRS 17.1%
+    [2.2%, 20.1%] (16.0% before 0020).
   - The budget that comes closest to retraining at 5-10% thus costs 1.5-1.9 times the
     transferred one (fine-tuning 9.4 / 6.2, NegGrad+ 15.8 / 8.3). RQ5's "the advantage shrinks" shows in that cost, not in the fixed
     budget's.
   - Because the 2x cap binds for NegGrad+ (the oracle is at the cap in 7 of 12 runs), 15.8%
-    is a lower bound on what reaching its best point costs; the exploratory run of 0016
-    measures it with a 4x cap.
+    is a lower bound on what reaching its best point costs.
+  - **With a 4x cap the bound only moves up** (0016, #42; exploratory, decided after seeing
+    #28's results, NegGrad+ only, timing laptop; `x0016_exploratory.md`). The oracle
+    checkpoint then costs 32.8% of a retrain [31.0%, 34.1%], about four times the fixed
+    budget, and is still at the cap in 8 of 12 runs and one check before it in 4, so the
+    cost of NegGrad+'s best point remains a censored lower bound. What it buys: the mean
+    distance falls from 0.181 (2x oracle) to 0.095, still 4.8-19.7 noise floors from
+    retraining. MRS under the 4x cap stops at 30.0% [3.7%, 43.9%].
 - The atypical cells have the same |F| as the random ones, so the same pass ratios; any
   difference in cost-effectiveness between random and atypical sets shows in closeness to
   retraining, not in passes.
+
+## SSD (stretch, decision 0018): a one-shot method (#48)
+
+SSD makes one decision, with no training and no stopping point: two importance passes, one
+over D = R + F and one over F (`methods.md`), so a request costs |D| + |F| example passes.
+Timing laptop, three seeds per cell, random and atypical cells alike; seconds are the median
+of three timed runs, against the same seed's retrain (`e2ssd_*` rows):
+
+| Forget set | Passes / retrain, measured (predicted in 0018) | With the full-data importances precomputed (computed) |
+| --- | --- | --- |
+| 1% (500) | 5.1% (5.10%) | 0.05% |
+| 5% (2,500) | 5.5% (5.53%) | 0.26% |
+| 10% (5,000) | 6.1% (6.11%) | 0.56% |
+
+- **Seconds:** 40-85 s per request (median 50 s), 3.5-11.5% of the same seed's retrain;
+  the job added 0.3-186 MB of memory. As in E1, seconds stay next to passes, never alone.
+- **The full-data pass does not depend on the request**, so a deployment could compute it
+  once per original model, as Newton removal's Hessian. The precomputed column is computed
+  from the pass counts, not measured.
+- **The cost is comparable to fine-tuning's (5.8-6.4%) and buys little.** At random 1%, SSD
+  ends 3.2 noise floors from retraining [1.3, 4.5], between NegGrad+ (1.6) and fine-tuning
+  (5.4), but loses more than 1 point of retained accuracy in 3 of 3 runs (15 of 18 runs
+  overall). On atypical sets it collapses in 9 of 9 runs and ends farther from retraining
+  than the untouched model (40.9-71.6 floors against 19.8-31.8; `e2_grid.md`). A cheap
+  request is not a cost advantage when the result fails the utility limit.
