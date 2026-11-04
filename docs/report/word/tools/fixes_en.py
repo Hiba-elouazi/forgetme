@@ -86,6 +86,7 @@ follows in parentheses.""", 1),
     ("(confirmatory, on main); the H7a and H7b angles agree.", "(confirmatory); the H7a and H7b angles agree.", 1),
     ("- **Met as a point estimate only (H7a, on main):**", "- **Met as a point estimate only (H7a):**", 1),
     ("# 7. Conclusion\n\n\n## What we set out to do", "# 7. Conclusion\n\nWhere decision 0020 moved a number, the post-0020 value comes first and the old one\nfollows in parentheses.\n\n## What we set out to do", 1),
+    ("a study of how memorization shapes unlearning (2026)", "a study of how memorization shapes unlearning (Lee et al. 2026)", 1),
 ]
 for a, b, n in REPS:
     c = s.count(a)

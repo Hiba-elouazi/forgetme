@@ -2,23 +2,23 @@
 
 - Carlini, N. et al. (2022). *Membership Inference Attacks From First Principles*. IEEE Symposium on Security and Privacy (S&P 2022). arXiv:2112.03570.
 - Chen, J. et al. (2026). *How Hard Can It Be? Hardness-Aware Multi-Objective Unlearning* (HAMU). ICML 2026. arXiv:2606.02119.
-- Cheng, J. et al. (2026). *A Mechanistic Perspective and Circuit-Guided Difficulty Metric for Unlearning* (CUD). arXiv:2601.09624 (v2 ; publié dans Findings of ACL 2026 sous le titre *A Mechanistic Perspective and Difficulty Metric for Unlearning*).
+- Cheng, J. et al. (2026). *A Mechanistic Perspective and Circuit-Guided Difficulty Metric for Unlearning* (CUD). arXiv:2601.09624 (v2 ; publié dans Findings of ACL 2026 sous le titre *A Mechanistic Perspective and Difficulty Metric for Unlearning*).
 - Cheng, X. et al. (2026). *Remaining-data-free Machine Unlearning by Suppressing Sample Contribution*. ICLR 2026. arXiv:2402.15109.
 - Cosma, G. et Finke, A. (2026). *RULER: Representation-Level Verification of Machine Unlearning*. 2nd Workshop on Machine Unlearning and Privacy Preservation (WIPE-OUT 2026), ECML PKDD. arXiv:2605.27569.
-- D'Angelo et al. (2026). *On the Evaluation of Machine Unlearning Methods*. Machine Learning 115:161. [détails à confirmer]
+- D'Angelo, A., Savelli, C., Giobergia, F., Baralis, E. et Stilo, G. (2026). *On the Evaluation of Machine Unlearning Methods: A Multi-domain Classification Benchmark*. Machine Learning 115:161. doi:10.1007/s10994-026-07094-y.
 - Di Gennaro, F., Shevchenko, A. et Yang, F. (2026). *Fast Unlearning at Scale via Margin Self-Correction* (MASC). arXiv:2606.02920.
 - Dine, V. et Furon, T. (2026). *Behavioral Guarantees for Proxy-Based Unlearning*. arXiv:2605.10680.
 - Foster, J., Schoepf, S. et Brintrup, A. (2024). *Fast Machine Unlearning Without Retraining Through Selective Synaptic Dampening*. AAAI Conference on Artificial Intelligence (AAAI 2024). arXiv:2308.07707.
 - Georgiev, K. et al. (2024). *Attribute-to-Delete: Machine Unlearning via Datamodel Matching*. arXiv:2410.23232.
 - Guo, C. et al. (2020). *Certified Data Removal from Machine Learning Models*. ICML 2020. arXiv:1911.03030.
 - Hayes, J. et al. (2024). *Inexact Unlearning Needs More Careful Evaluations to Avoid a False Sense of Privacy*. arXiv:2403.01218.
-- *How Learning Governs Unlearning across the Memorization–Generalization Spectrum* (2026). arXiv:2610.08577. [détails à confirmer]
 - Jawandhia, V. et al. (2026). *PURGE: Projected Unlearning via Retain-Guided Erasure*. arXiv:2606.03808.
 - Khosrowshahli, R. et al. (2026). *Multi-Objective Reference-Aligned Machine Unlearning*. Proceedings of the 39th Canadian Conference on Artificial Intelligence, PMLR 318, 833-839. arXiv:2606.00399.
 - Kurmanji, M. et al. (2023). *Towards Unbounded Machine Unlearning*. NeurIPS 2023. arXiv:2302.09880.
+- Lee, H., Lim, H., Bang, I., Kim, H. et Kim, T. (2026). *How Learning Governs Unlearning across the Memorization–Generalization Spectrum*. arXiv:2610.08577.
 - Mavrothalassitis, I. et al. (2025). *Ascent Fails to Forget*. NeurIPS 2025. arXiv:2509.26427.
 - Mirlach, J., Laguna, S. et Vogt, J. E. (2026). *Reference-Guided Machine Unlearning*. arXiv:2603.11210.
-- Muizz et al. (2026). *UnAct* (nom de la méthode ; titre complet non confirmé). arXiv:2610.04426. [détails à confirmer]
+- Muizz, S. A., Rafiq, A., Gillani, I. A. et Bashir, J. (2026). *UnAct: Gradient-Free Unlearning via Targeted Activation Intervention*. arXiv:2610.04426.
 - Ravikumar, D. et al. (2026). *Memorization Through the Lens of Sample Gradients*. ICLR 2026.
 - Sun, J. et al. (2026). *SMI: Statistical Membership Inference for Reliable Unlearned Model Auditing*. NeurIPS 2026. arXiv:2602.01150.
 - Thudi, A. et al. (2022). *On the Necessity of Auditable Algorithmic Definitions for Machine Unlearning*. 31st USENIX Security Symposium (USENIX Security 2022). arXiv:2110.11891.

@@ -304,7 +304,7 @@ and H7a 17-30% on random sets (`h7a_calibration.md`).
   match for a membership test to mean anything. This is the reason for matching references
   at all.
 - **Background on memorization and unlearning:** a circuit-based difficulty metric for
-  language models (CUD, 2026) (a) and a study of how memorization shapes unlearning (2026)
+  language models (CUD, 2026) (a) and a study of how memorization shapes unlearning (Lee et al. 2026)
   (a). Neither proposes a stopping rule.
 
 ## What is new here, in one sentence

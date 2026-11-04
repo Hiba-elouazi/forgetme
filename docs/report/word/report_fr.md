@@ -343,7 +343,7 @@ statistique : avec 50 exemples dans le forget set, l'étude dev a distingué du
   justifie, en premier lieu, d'apparier les références.
 - **Contexte sur la mémorisation et le désapprentissage :** une métrique de difficulté
   fondée sur les circuits pour les modèles de langage (CUD, 2026) (a) et une étude de la
-  façon dont la mémorisation façonne le désapprentissage (2026) (a). Aucune des deux ne
+  façon dont la mémorisation façonne le désapprentissage (Lee et al. 2026) (a). Aucune des deux ne
   propose de règle d'arrêt.
 
 ## Ce qui est nouveau ici, en une phrase

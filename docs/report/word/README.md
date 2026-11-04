@@ -9,7 +9,8 @@ two Word versions, kept so they can be rebuilt when the drafts change.
 - `report_en.md`, `report_fr.md`: their Markdown sources. The French is a translation of
   the English, checked by `tools/check_fr.py`: same digits, code spans, headings, table
   cells, figures and bold spans, chunk by chunk. `translation_brief.md` holds the glossary.
-- `references_*.md`: the cited works; three entries are marked "[details to confirm]".
+- `references_*.md`: the 29 cited works, every entry checked against its publisher or arXiv
+  page (the last three completed on 3 Nov).
 - `appendix_en.md`: appendices A and B (English; the French is in `report_fr.md`).
 
 Rebuild (Linux, pandoc 3, LibreOffice, python-docx):
