@@ -26,8 +26,9 @@ first, as the risk table asks.
       0016 in floors, E4 against the retrain-vs-retrain reference, H7a in band widths).
 - [x] Membership results from population attacks AND per-example ensemble tests, with
       utility next to them (`privacy.md`: both on the same E4 models since #35).
-- [ ] Intervals over seeds and every individual point; failed runs disclosed. Intervals
-      and per-seed points are in every summary; tick when the runs log (#44) merges.
+- [x] Intervals over seeds and every individual point; failed runs disclosed. Intervals
+      and per-seed points are in every summary; failed, interrupted and superseded runs are
+      in `docs/runs-log.md` (#44).
 - [x] Costs in gradient evaluations (passes) and seconds, hardware stated, no
       extrapolation to large models. Passes and seconds are in `cost.md`; the machine of
       every row that records one is in `results/summary/environments.md` (#54).

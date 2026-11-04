@@ -121,7 +121,7 @@ summary shows the post-0020 numbers; 0020 gives both versions.
 | Longer budget (0016, exploratory) | Merged (#42, figure #57): with a 4x cap NegGrad+ still improves up to the cap (the oracle is censored), and the primary variant's \|g\| never enters its band; the 4x oracle is still 4.8-19.7 noise floors from retraining, at 32.8% of a retrain. MRS is ended by the cap on random sets and by the guards on atypical sets (the two atypical 10% runs re-decided under 0020 on 2 Nov) | `x0016_exploratory.md` (#42) |
 | Stretch method SSD (0018) | Merged (#48): cost 5.1-6.1% of a retrain, as predicted. At random 1%, 3.2x the floor (fine-tuning 5.4x), but its retained accuracy drops more than 1 point below the original's on 3 of 3 seeds (15 of 18 runs overall). On every atypical set it collapses the model (test accuracy 0.11-0.34, 9 of 9 runs). Diagnosed after the result: alpha 2, tuned on random dev, selects 38-62% of the weights on atypical sets against 6% at random 5%, a transfer failure of the tuned setting, not an implementation bug | `e2_grid.md` (#48) |
 
-Failed, interrupted and superseded runs are listed in `docs/runs-log.md` (#44, in review); every
+Failed, interrupted and superseded runs are listed in `docs/runs-log.md` (#44); every
 rule changed after seeing data is a decision record marked as such (`docs/decisions/`).
 No result here is a formal guarantee of forgetting for a neural network.
 
@@ -129,13 +129,13 @@ No result here is a formal guarantee of forgetting for a neural network.
 
 | Item | Owner | State |
 | --- | --- | --- |
-| Report: introduction, methods, cost, evaluation, privacy, MRS validation, related work, limitations, conclusion | both (proposal 9.5) | every draft merged in `docs/report/` (#33, #34, #38, #59, #60); the abstract and the assembly order are in #55 |
-| G4 first (20 Dec): merge #44; #30, #31 (0019 signed by both), #42, #48 and #57 are merged and the 0020 re-runs are done (#49, #53) | both | in progress |
+| Report: introduction, methods, cost, evaluation, privacy, MRS validation, related work, limitations, conclusion | both (proposal 9.5) | every section merged in `docs/report/` (#33, #34, #38, #55, #59, #60), with the assembly order in its README |
+| G4 (20 Dec): every criterion met on 4 Nov with #44; #30, #31 (0019 signed by both), #42, #48 and #57 merged, the 0020 re-runs done (#49, #53) | both | **met** |
 | Final figures (`reporting/figures.py`) | Nourhane | done: E2 floors and E4 intervals merged (#43), H7a merged with #31, 0016 with #57 |
 | Same-model population attacks and H7b's E4 half (cloud, cached E4 models) | Nourhane, run by Hiba | done; merged (#35) |
 | SSD as the stretch method on the E2 cells (0018) | Hiba (code), Nourhane (laptop run) | done; merged (#48) |
 | Reproduction from a fresh clone (proposal 10, 12.2) | both | tables met: a fresh clone of 93a9a29 on 2 Nov rebuilt all 39 summaries byte-identical in 17 s (Linux, Python 3.13, torch 2.14.1, numpy 2.5.3, pandas 3.0.5, matplotlib 3.11.2), the MVP figures too; only `e2_curves.png` and `e5_curves_1pct.png` differ (fonts). #43's figures are merged; the environment record is #54 |
-| Claims checklist (proposal 12.2, `docs/report/README.md`) | both | 9 of 10 ticked; the runs log (#44) closes the last one |
+| Claims checklist (proposal 12.2, `docs/report/README.md`) | both | 10 of 10 ticked |
 | Demo rehearsed twice, offline (`docs/demo.md`) | Nourhane (timing laptop) | to do |
 | Slides (proposal 9.5: each presents her half and rehearses questions on the other's) | both | draft deck ready, with the post-0020 numbers (2 Nov); cover (supervisor, date) to fill |
 
