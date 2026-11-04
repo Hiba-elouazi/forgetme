@@ -1449,8 +1449,9 @@ results, never typed by hand. The repository is `github.com/Hiba-elouazi/forgetm
   `e5_unseen_conditions.md`, `h7a_calibration.md`, and so on) are the summaries in
   `results/summary/`. Each one is rebuilt, with every figure, from the tracked results store
   `results/results.parquet` by one command, without any model or training:
-  `python -m forgetme.reporting.build`. A fresh clone rebuilt all 39 tables identically, in
-  about 17 seconds.
+  `python -m forgetme.reporting.build`. A fresh clone of 93a9a29 on 2 Nov rebuilt all 39
+  summaries identically in about 17 s; checked again on e82c8e8 on 3 Nov, every Markdown
+  summary identical.
 - **Protocol and decisions.** The frozen protocol is `docs/protocol.md` (signed on 28 October,
   frozen on 29 October). Every later change is a numbered decision record in
   `docs/decisions/`, listed in appendix B, with the moment it was made relative to the data.
@@ -1487,5 +1488,5 @@ results, never typed by hand. The repository is `github.com/Hiba-elouazi/forgetm
 | 0016 | Exploratory, post hoc: NegGrad+ at 5% and 10% with a 4x cap |
 | 0017 | H7b is reported descriptively, next to a clock baseline; its E4 half specified before it was measured |
 | 0018 | SSD as the stretch method, after gate G3 was met early |
-| 0019 | H7a's band: how a condition's method-run bands combine, and a diverged run has none (proposed) |
+| 0019 | H7a's band: how a condition's method-run bands combine, and a diverged run has none |
 | 0020 | The utility guard fires on more than 1 point, as written; float rounding made it fire on exactly 1 |

@@ -1615,8 +1615,9 @@ stockés, jamais saisi à la main. Le dépôt est `github.com/Hiba-elouazi/forge
   `e5_unseen_conditions.md`, `h7a_calibration.md`, etc.) sont les résumés de
   `results/summary/`. Chacun est reconstruit, avec toutes les figures, à partir du stockage
   de résultats versionné `results/results.parquet` par une seule commande, sans aucun
-  modèle ni entraînement : `python -m forgetme.reporting.build`. Un clone neuf a reconstruit
-  les 39 tableaux à l'identique, en environ 17 secondes.
+  modèle ni entraînement : `python -m forgetme.reporting.build`. Un clone neuf de 93a9a29 a
+  reconstruit le 2 novembre les 39 résumés à l'identique en environ 17 s ; vérifié de
+  nouveau sur e82c8e8 le 3 novembre, chaque résumé Markdown est identique.
 - **Protocole et décisions.** Le protocole gelé est `docs/protocol.md` (signé le 28 octobre,
   gelé le 29 octobre). Chaque changement ultérieur est une décision numérotée dans
   `docs/decisions/`, listée en annexe B, avec le moment où elle a été prise par rapport aux
@@ -1656,5 +1657,5 @@ stockés, jamais saisi à la main. Le dépôt est `github.com/Hiba-elouazi/forge
 | 0016 | Exploratoire, post hoc : NegGrad+ à 5 % et 10 % avec un plafond à 4x |
 | 0017 | H7b est rapportée de façon descriptive, à côté d'une baseline d'horloge ; sa moitié E4 spécifiée avant d'être mesurée |
 | 0018 | SSD comme méthode facultative, après que le jalon G3 a été atteint tôt |
-| 0019 | Bande de H7a : comment se combinent les bandes des runs de méthode d'une condition, et un run divergé n'en a pas (proposée) |
+| 0019 | Bande de H7a : comment se combinent les bandes des runs de méthode d'une condition, et un run divergé n'en a pas |
 | 0020 | Le garde-fou d'utilité se déclenche pour plus de 1 point, comme écrit ; l'arrondi flottant le faisait se déclencher à exactement 1 |
