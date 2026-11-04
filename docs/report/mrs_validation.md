@@ -55,7 +55,7 @@ g below minus the band means overshoot (MRS would rewind, not reject).
   retraining by this indicator: a statistical power limit, which agrees with the dev study
   (0007). Yang & Yeung (2026) give a related but different, combinatorial limit for exact
   rank tests. The subset band uses the scored model's own tau (approximation).
-- **A rule set after seeing the data (0019, proposed).** The protocol and 0008 do not say
+- **A rule set after seeing the data (0019, signed by both).** The protocol and 0008 do not say
   how a condition's method-run bands combine, or what a diverged run's band is. 0019 sets
   both: accepted only inside every run's band, and the 12 diverged SCRUB runs (tau from NaN
   weights) have no band. The second rule was decided after the first table of the re-run,

@@ -135,7 +135,7 @@ No result here is a formal guarantee of forgetting for a neural network.
 | Same-model population attacks and H7b's E4 half (cloud, cached E4 models) | Nourhane, run by Hiba | done; merged (#35) |
 | SSD as the stretch method on the E2 cells (0018) | Hiba (code), Nourhane (laptop run) | done; merged (#48) |
 | Reproduction from a fresh clone (proposal 10, 12.2) | both | tables met: a fresh clone of 93a9a29 on 2 Nov rebuilt all 39 summaries byte-identical in 17 s (Linux, Python 3.13, torch 2.14.1, numpy 2.5.3, pandas 3.0.5, matplotlib 3.11.2), the MVP figures too; only `e2_curves.png` and `e5_curves_1pct.png` differ (fonts). #43's figures are merged; the environment record is #54 |
-| Claims checklist (proposal 12.2, `docs/report/README.md`) | both | 1 of 10 ticked |
+| Claims checklist (proposal 12.2, `docs/report/README.md`) | both | 9 of 10 ticked; the runs log (#44) closes the last one |
 | Demo rehearsed twice, offline (`docs/demo.md`) | Nourhane (timing laptop) | to do |
 | Slides (proposal 9.5: each presents her half and rehearses questions on the other's) | both | draft deck ready, with the post-0020 numbers (2 Nov); cover (supervisor, date) to fill |
 
