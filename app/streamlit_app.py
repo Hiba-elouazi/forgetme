@@ -43,6 +43,17 @@ def _case(config: str, seed: int):
     return load_case(config, seed)
 
 
+@st.cache_resource(show_spinner=False)
+def _panel(config: str, seed: int, models: tuple[str, ...]):
+    """Side-by-side rows, recomputed only when the set of models changes (a live run)."""
+    return panel(_case(config, seed))
+
+
+@st.cache_resource(show_spinner=False)
+def _hists(config: str, seed: int, models: tuple[str, ...]):
+    return loss_histograms(_case(config, seed))
+
+
 def _section(kicker: str, title: str, anchor: str) -> None:
     """Section title with a real anchor: Streamlit drops id attributes from markdown HTML."""
     st.markdown(theme.kicker(kicker), unsafe_allow_html=True)
@@ -76,7 +87,8 @@ st.markdown(theme.hero(
     "Remove a forget set from a trained model, stop the unlearning with MRS, and check every "
     "number against a retrained oracle and its noise floor.",
     "Unlearn live", "unlearn"), unsafe_allow_html=True)
-case = _case(str(CONFIGS.parent / config), int(seed))
+config_path = str(CONFIGS.parent / config)
+case = _case(config_path, int(seed))
 
 st.markdown(theme.stat_cards(theme.case_stats(
     len(case.forget_ids), list(case.models), case.cfg.forget.type, case.cfg.forget.fraction,
@@ -103,7 +115,7 @@ if not case.models:
 _section("Step 4", "Side By Side", anchor="side-by-side")
 with _card("side"):
     with st.spinner("Scoring every cached model on the forget set, H_eval and test..."):
-        rows = panel(case)
+        rows = _panel(config_path, int(seed), tuple(case.models))
     st.dataframe(rows, hide_index=True, use_container_width=True)
     st.caption("Membership AUC: loss attack, forget set vs never-seen H_eval examples; the "
                "retrained model's value is the target, not 0.5. Cost: passes over data "
@@ -112,7 +124,7 @@ with _card("side"):
 _section("Membership signal", "Loss On The Forget Set Vs Never-Seen "
                                 "Examples", anchor="losses")
 with st.spinner("Computing the loss histograms..."):
-    hists = loss_histograms(case)
+    hists = _hists(config_path, int(seed), tuple(case.models))
 with _card("losses"):
     cols = st.columns(min(len(hists), 3))
     for i, (label, (forget, never_seen)) in enumerate(hists.items()):
