@@ -35,6 +35,12 @@ _FACES = [  # (family, weight, file)
 ]
 
 
+def config_choices(paths) -> list[str]:
+    """Config paths as the picker shows them: forward slashes on every OS, so the defaults
+    ("configs/e1_mvp.yaml", "configs/e5_random.yaml") are found on Windows too."""
+    return sorted(p.as_posix() for p in paths)
+
+
 def _e(text: object) -> str:
     return html.escape(str(text), quote=True)
 

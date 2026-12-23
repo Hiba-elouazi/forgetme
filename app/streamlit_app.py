@@ -51,7 +51,7 @@ def _card(name: str):
 st.set_page_config(page_title="ForgetMe", layout="wide", initial_sidebar_state="collapsed")
 st.markdown(theme.css(), unsafe_allow_html=True)
 
-configs = sorted(str(p.relative_to(CONFIGS.parent)) for p in CONFIGS.rglob("*.yaml"))
+configs = theme.config_choices(p.relative_to(CONFIGS.parent) for p in CONFIGS.rglob("*.yaml"))
 nav_left, nav_seed, nav_mid, nav_right = st.columns([3, 1.3, 2.6, 4], vertical_alignment="center")
 with nav_left.container(key="fm-search"):
     config = st.selectbox("Config", configs, label_visibility="collapsed",

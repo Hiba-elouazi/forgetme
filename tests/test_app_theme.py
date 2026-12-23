@@ -99,3 +99,10 @@ def test_robot_moves_in_3d_unless_reduced_motion():
     css = theme.css()
     assert "@keyframes fm-turn" in css and "perspective" in css
     assert "prefers-reduced-motion" in css
+
+
+def test_config_choices_use_forward_slashes_on_windows():
+    from pathlib import PureWindowsPath
+
+    paths = [PureWindowsPath(r"configs\e2\atypical_01.yaml"), PureWindowsPath(r"configs\e1_mvp.yaml")]
+    assert theme.config_choices(paths) == ["configs/e1_mvp.yaml", "configs/e2/atypical_01.yaml"]
