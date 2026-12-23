@@ -43,6 +43,12 @@ def _case(config: str, seed: int):
     return load_case(config, seed)
 
 
+def _section(kicker: str, title: str, anchor: str) -> None:
+    """Section title with a real anchor: Streamlit drops id attributes from markdown HTML."""
+    st.markdown(theme.kicker(kicker), unsafe_allow_html=True)
+    st.header(title, anchor=anchor)
+
+
 def _card(name: str):
     """A bordered container styled as a glass card by the theme (via its key)."""
     return st.container(border=True, key=f"fm-card-{name}")
@@ -78,8 +84,7 @@ st.markdown(theme.stat_cards(theme.case_stats(
 st.caption(f"{case.cfg.experiment}, seed {case.seed}: {len(case.forget_ids)} examples to "
            "forget. The retrained model is the reference an unlearned model should match.")
 
-st.markdown(theme.section_title("How the demo runs", "Six Steps, One Request", "steps"),
-            unsafe_allow_html=True)
+_section("How the demo runs", "Six Steps, One Request", anchor="steps")
 st.markdown(theme.steps([
     ("Reference", "A cached original and its retrained reference."),
     ("Deletion request", "A predefined forget set: one per seed."),
@@ -95,16 +100,15 @@ if case.missing:
 if not case.models:
     st.stop()
 
-st.markdown(theme.section_title("Step 4", "Side By Side", "side-by-side"),
-            unsafe_allow_html=True)
+_section("Step 4", "Side By Side", anchor="side-by-side")
 with _card("side"):
     st.dataframe(panel(case), hide_index=True, use_container_width=True)
     st.caption("Membership AUC: loss attack, forget set vs never-seen H_eval examples; the "
                "retrained model's value is the target, not 0.5. Cost: passes over data "
                "relative to retraining.")
 
-st.markdown(theme.section_title("Membership signal", "Loss On The Forget Set Vs Never-Seen "
-                                "Examples", "losses"), unsafe_allow_html=True)
+_section("Membership signal", "Loss On The Forget Set Vs Never-Seen "
+                                "Examples", anchor="losses")
 hists = loss_histograms(case)
 with _card("losses"):
     cols = st.columns(min(len(hists), 3))
@@ -121,7 +125,7 @@ with _card("losses"):
         cols[i % len(cols)].pyplot(fig)
         plt.close(fig)
 
-st.markdown(theme.section_title("Step 3", "Unlearn Live", "unlearn"), unsafe_allow_html=True)
+_section("Step 3", "Unlearn Live", anchor="unlearn")
 methods = [m.name for m in case.cfg.methods if m.name in ITERATIVE]
 with _card("unlearn"):
     if methods and "original" in case.models:
@@ -175,7 +179,7 @@ with _card("unlearn"):
     else:
         st.info("Needs the cached original model and an iterative method in the config.")
 
-st.markdown(theme.section_title("Step 6", "Provenance", "provenance"), unsafe_allow_html=True)
+_section("Step 6", "Provenance", anchor="provenance")
 with _card("provenance"):
     st.dataframe(history(case.cfg), hide_index=True, use_container_width=True)
     st.markdown(f"Every figure and summary: `{REGENERATE}`")

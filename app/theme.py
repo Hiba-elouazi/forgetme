@@ -145,7 +145,7 @@ a{color:var(--accent);}
  align-items:center;justify-content:center;}
 /* section titles */
 .fm-kicker{color:var(--muted);font-size:.82rem;margin:2.2rem 0 .3rem;letter-spacing:.03em;}
-.fm-title{font-family:var(--display);font-weight:800;font-size:clamp(1.5rem,2.4vw,2.1rem);
+.stApp h2,.fm-title{font-family:var(--display);font-weight:800;font-size:clamp(1.5rem,2.4vw,2.1rem);
  color:var(--text);margin:0 0 1rem;scroll-margin-top:1rem;}
 /* steps */
 .fm-steps{display:flex;flex-direction:column;gap:.7rem;margin:.4rem 0 1.4rem;}
@@ -238,6 +238,11 @@ def steps(items: list[tuple[str, str]]) -> str:
                    f"<div class='d'>{_e(d)}</div></div>"
                    for i, (t, d) in enumerate(items, start=1))
     return f"<div class='fm-steps'>{rows}</div>"
+
+
+def kicker(text: str) -> str:
+    """The small label above a section title."""
+    return f"<div class='fm-kicker'>{_e(text)}</div>"
 
 
 def section_title(kicker: str, title: str, anchor: str) -> str:

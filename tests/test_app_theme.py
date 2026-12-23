@@ -106,3 +106,10 @@ def test_config_choices_use_forward_slashes_on_windows():
 
     paths = [PureWindowsPath(r"configs\e2\atypical_01.yaml"), PureWindowsPath(r"configs\e1_mvp.yaml")]
     assert theme.config_choices(paths) == ["configs/e1_mvp.yaml", "configs/e2/atypical_01.yaml"]
+
+
+def test_every_nav_link_has_a_streamlit_anchor():
+    # Streamlit strips id attributes from st.markdown HTML; only st.header(anchor=) makes one.
+    app = (ROOT / "app" / "streamlit_app.py").read_text(encoding="utf-8")
+    for anchor in ("side-by-side", "losses", "unlearn", "provenance"):
+        assert f'anchor="{anchor}"' in app
