@@ -71,7 +71,10 @@ html,body,.stApp,[data-testid="stAppViewContainer"]{background:var(--bg)!importa
  var(--bg)!important;color:var(--text);}
 .stApp,.stApp p,.stApp li,.stApp label,.stApp input,.stApp button,.stApp textarea,
 .stMarkdown,[data-testid="stCaptionContainer"]{font-family:var(--body)!important;}
-header[data-testid="stHeader"],[data-testid="stToolbar"],[data-testid="stDecoration"],
+header[data-testid="stHeader"]{background:transparent!important;height:2.6rem;}
+[data-testid="stStatusWidget"]{display:flex!important;color:var(--accent)!important;}
+[data-testid="stToolbarActions"],[data-testid="stMainMenu"],[data-testid="stAppDeployButton"],
+[data-testid="stDecoration"],
 [data-testid="stSidebarCollapsedControl"],#MainMenu,footer{display:none!important;}
 .block-container{padding-top:1.4rem!important;max-width:1240px!important;}
 h1,h2,h3,.fm-display{font-family:var(--display)!important;letter-spacing:.01em;}

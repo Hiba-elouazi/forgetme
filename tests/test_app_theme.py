@@ -113,3 +113,11 @@ def test_every_nav_link_has_a_streamlit_anchor():
     app = (ROOT / "app" / "streamlit_app.py").read_text(encoding="utf-8")
     for anchor in ("side-by-side", "losses", "unlearn", "provenance"):
         assert f'anchor="{anchor}"' in app
+
+
+def test_running_indicator_stays_visible():
+    # Hiding Streamlit's header also hid "Running...": a page still loading looked broken.
+    theme.css.cache_clear()
+    css = theme.css()
+    assert 'header[data-testid="stHeader"]' not in css.split("display:none")[0].rsplit("}", 1)[-1]
+    assert "stStatusWidget" in css

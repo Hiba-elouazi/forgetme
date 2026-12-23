@@ -102,14 +102,17 @@ if not case.models:
 
 _section("Step 4", "Side By Side", anchor="side-by-side")
 with _card("side"):
-    st.dataframe(panel(case), hide_index=True, use_container_width=True)
+    with st.spinner("Scoring every cached model on the forget set, H_eval and test..."):
+        rows = panel(case)
+    st.dataframe(rows, hide_index=True, use_container_width=True)
     st.caption("Membership AUC: loss attack, forget set vs never-seen H_eval examples; the "
                "retrained model's value is the target, not 0.5. Cost: passes over data "
                "relative to retraining.")
 
 _section("Membership signal", "Loss On The Forget Set Vs Never-Seen "
                                 "Examples", anchor="losses")
-hists = loss_histograms(case)
+with st.spinner("Computing the loss histograms..."):
+    hists = loss_histograms(case)
 with _card("losses"):
     cols = st.columns(min(len(hists), 3))
     for i, (label, (forget, never_seen)) in enumerate(hists.items()):
