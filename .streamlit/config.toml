@@ -1,0 +1,7 @@
+# Demo page theme (proposal 12.1): the accent the page's own styling uses.
+[theme]
+base = "light"
+primaryColor = "#2f6ff0"
+
+[browser]
+gatherUsageStats = false

@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import json
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -34,7 +35,7 @@ from typing import Any
 import numpy as np
 from torch import nn
 
-from forgetme.calibrate.controller import Action, Check, MRSController, Rules, decide
+from forgetme.calibrate.controller import Action, Check, Decision, MRSController, Rules, decide
 from forgetme.calibrate.indicator import MatchedReferenceIndicator
 from forgetme.config import ExperimentConfig, load_config
 from forgetme.data.datasets import ArrayDataset, normalization_stats, to_dataset
@@ -212,12 +213,14 @@ def mrs_problems(case: Case, e5: ExperimentConfig, method: str) -> list[str]:
 
 def run_live_mrs(case: Case, method: str, checkpoint_dir: str | Path,
                  e5: ExperimentConfig | str | Path,
-                 variant: str = PRIMARY_VARIANT) -> LiveMRS:
+                 variant: str = PRIMARY_VARIANT,
+                 on_check: Callable[[Check, Decision], None] | None = None) -> LiveMRS:
     """Unlearn now with `method` up to E5's cap, stopped online by MRS (step 3).
 
     `e5` is the E5 config of the case's condition (e.g. configs/e5_random.yaml for E1):
     its cap, check interval and patience are used, and its curves give epsilon and
-    delta_M. Nothing is trained or calibrated here.
+    delta_M. Nothing is trained or calibrated here. `on_check(check, decision)` is called
+    after every check, while the run goes on, so the page can draw it as it happens.
     """
     e5 = e5 if isinstance(e5, ExperimentConfig) else load_config(e5)
     problems = mrs_problems(case, e5, method)
@@ -242,6 +245,15 @@ def run_live_mrs(case: Case, method: str, checkpoint_dir: str | Path,
         case.data["forget"], to_dataset(raw.x_train, raw.y_train, splits.h_cal, mean, std),
         s_f, s_m, original=original, statistic=statistic)
     monitor = MRSController(indicator, rules, probe)
+    if on_check is not None:  # report each check as it is taken; the decision is unchanged
+        update = monitor.update
+
+        def reporting_update(model: nn.Module, step: int) -> Decision:
+            decision = update(model, step)
+            on_check(monitor.history[-1], decision)
+            return decision
+
+        monitor.update = reporting_update
     req = UnlearnRequest(original, case.data["forget"], case.data["retain"],
                          budget_for(e5, params, len(case.data["retain"])), seed)
     start = time.perf_counter()
