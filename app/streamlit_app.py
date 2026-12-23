@@ -72,11 +72,9 @@ st.markdown(theme.hero(
     "Unlearn live", "unlearn"), unsafe_allow_html=True)
 case = _case(str(CONFIGS.parent / config), int(seed))
 
-st.markdown(theme.stat_cards([
-    (f"{len(case.forget_ids):,}", "examples to forget"),
-    (f"{len(case.models)}", "models in the cache"),
-    (f"{case.cfg.forget.type} {case.cfg.forget.fraction:.0%}", f"condition, seed {case.seed}"),
-]), unsafe_allow_html=True)
+st.markdown(theme.stat_cards(theme.case_stats(
+    len(case.forget_ids), list(case.models), case.cfg.forget.type, case.cfg.forget.fraction,
+    case.seed)), unsafe_allow_html=True)
 st.caption(f"{case.cfg.experiment}, seed {case.seed}: {len(case.forget_ids)} examples to "
            "forget. The retrained model is the reference an unlearned model should match.")
 

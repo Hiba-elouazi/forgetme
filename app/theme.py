@@ -13,6 +13,8 @@ import html
 from pathlib import Path
 
 FONTS = Path(__file__).resolve().parent / "fonts"
+# Robot from the reference mockup, used with its author's permission (Nourhane, 23 Dec 2026).
+ROBOT = Path(__file__).resolve().parent / "images" / "robot.png"
 
 PALETTE: dict[str, str] = {
     "bg": "#07050c",
@@ -95,8 +97,29 @@ a{color:var(--accent);}
 .fm-hero h1{font-size:clamp(2rem,3.6vw,3.25rem);line-height:1.18;font-weight:800;margin:0 0 1rem;
  color:var(--text);padding:0;}
 .fm-hero p{color:#d9d0e6;max-width:30rem;font-size:1rem;line-height:1.6;margin:0 0 1.4rem;}
+.fm-robot{width:100%%;max-width:460px;display:block;margin:-1.5rem 0 -2rem auto;
+ -webkit-mask-image:radial-gradient(ellipse 50%% 66%% at 52%% 42%%,#000 60%%,transparent 100%%);
+ mask-image:radial-gradient(ellipse 50%% 66%% at 52%% 42%%,#000 60%%,transparent 100%%);}
+/* robot in 3D: slow turn in perspective, float, glow pulse */
+.fm-stage{perspective:900px;position:relative;}
+.fm-turn{transform-style:preserve-3d;animation:fm-turn 9s ease-in-out infinite,
+ fm-float 6s ease-in-out infinite;}
+.fm-turn .fm-robot{animation:fm-glow 3s ease-in-out infinite;}
+.fm-floor{position:absolute;left:22%%;right:18%%;bottom:-.6rem;height:26px;border-radius:50%%;
+ background:radial-gradient(closest-side,rgba(177,76,255,.45),transparent);filter:blur(6px);
+ animation:fm-shadow 6s ease-in-out infinite;}
+@keyframes fm-turn{0%%,100%%{transform:rotateY(-18deg) rotateX(2deg);}
+ 50%%{transform:rotateY(18deg) rotateX(-2deg);}}
+@keyframes fm-float{0%%,100%%{translate:0 0;}50%%{translate:0 -12px;}}
+@keyframes fm-glow{0%%,100%%{filter:brightness(1) saturate(1);}
+ 50%%{filter:brightness(1.18) saturate(1.35) drop-shadow(0 0 18px rgba(209,107,255,.35));}}
+@keyframes fm-shadow{0%%,100%%{opacity:.9;transform:scaleX(1);}50%%{opacity:.5;transform:scaleX(.85);}}
+@media (prefers-reduced-motion:reduce){.fm-turn,.fm-turn .fm-robot,.fm-floor{animation:none;}}
 .fm-hero svg{width:100%%;height:auto;filter:drop-shadow(0 0 40px rgba(177,76,255,.35));}
-@media (max-width:1000px){.fm-hero{grid-template-columns:1fr;}.fm-hero svg{max-width:420px;}}
+@media (max-width:1000px){.fm-hero{grid-template-columns:1fr;}.fm-robot{width:100%%;max-width:460px;display:block;margin:-1.5rem 0 -2rem auto;
+ -webkit-mask-image:radial-gradient(ellipse 50%% 66%% at 52%% 42%%,#000 60%%,transparent 100%%);
+ mask-image:radial-gradient(ellipse 50%% 66%% at 52%% 42%%,#000 60%%,transparent 100%%);}
+.fm-hero svg,.fm-robot{max-width:420px;}}
 .fm-pill{display:inline-block;padding:.65rem 1.4rem;border-radius:999px;color:#fff!important;
  text-decoration:none!important;font-weight:700;font-size:.92rem;
  background:linear-gradient(135deg,var(--accent-soft),var(--accent));
@@ -172,7 +195,17 @@ def hero(title: str, sentence: str, cta_label: str, cta_anchor: str) -> str:
     return ("<section class='fm-hero'><div>"
             f"<h1 class='fm-display'>{_e(title)}</h1><p>{_e(sentence)}</p>"
             f"<a class='fm-pill' href='#{_e(cta_anchor)}'>{_e(cta_label)}</a>"
-            f"</div><div>{hero_svg()}</div></section>")
+            f"</div><div>{hero_visual()}</div></section>")
+
+
+def hero_visual() -> str:
+    """The robot, embedded so it works offline; the original drawing if the file is absent."""
+    if not ROBOT.is_file():
+        return hero_svg()
+    data = base64.b64encode(ROBOT.read_bytes()).decode("ascii")
+    return ("<div class='fm-stage'><div class='fm-turn'>"
+            f"<img class='fm-robot' alt='Robot with a glowing visor' "
+            f"src='data:image/png;base64,{data}'/></div><div class='fm-floor'></div></div>")
 
 
 def stat_cards(cards: list[tuple[str, str]]) -> str:
@@ -181,6 +214,17 @@ def stat_cards(cards: list[tuple[str, str]]) -> str:
                     f"<div class='l'>{_e(label)}</div><div class='fm-check'>{_CHECK}</div></div>"
                     for v, label in cards)
     return f"<div class='fm-cards'>{inner}</div>"
+
+
+def case_stats(n_forget: int, model_names: list[str], forget_type: str, fraction: float,
+               seed: int) -> list[tuple[str, str]]:
+    """The three hero cards for one case. Live runs ("... live)") are not cached models, and
+    only random and atypical forget sets are a fraction of D_train."""
+    cached = sum(not name.endswith("live)") for name in model_names)
+    condition = (f"{forget_type} {fraction:.0%}" if forget_type in ("random", "atypical")
+                 else forget_type)
+    return [(str(n_forget), "examples to forget"), (str(cached), "models in the cache"),
+            (condition, f"condition, seed {seed}")]
 
 
 def steps(items: list[tuple[str, str]]) -> str:

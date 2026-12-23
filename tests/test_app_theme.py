@@ -64,3 +64,38 @@ def test_missing_font_raises(tmp_path, monkeypatch):
 def test_config_forces_dark_theme():
     text = (ROOT / ".streamlit" / "config.toml").read_text(encoding="utf-8")
     assert 'base = "dark"' in text
+
+
+def test_case_stats_count_cached_models_only():
+    names = ["Original", "Retrain (oracle)", "NegGrad+", "NegGrad+ (live)", "NegGrad+ (MRS live)"]
+    stats = theme.case_stats(500, names, "random", 0.01, 0)
+    assert stats[1][0] == "3"
+
+
+def test_case_stats_percentage_only_where_fraction_applies():
+    assert theme.case_stats(500, [], "random", 0.01, 0)[2][0] == "random 1%"
+    assert theme.case_stats(500, [], "dev", 0.01, 0)[2][0] == "dev"
+    assert theme.case_stats(500, [], "whole_class", 0.01, 0)[2][0] == "whole_class"
+
+
+def test_app_requires_streamlit_with_container_keys():
+    text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert '"streamlit>=1.39"' in text
+
+
+def test_hero_shows_the_robot_embedded():
+    out = theme.hero("t", "s", "c", "a")
+    assert "data:image/png;base64," in out
+    assert "http" not in out.replace(SVG_NS, "")
+
+
+def test_hero_falls_back_to_drawing_without_robot(tmp_path, monkeypatch):
+    monkeypatch.setattr(theme, "ROBOT", tmp_path / "missing.png")
+    assert "<svg" in theme.hero("t", "s", "c", "a")
+
+
+def test_robot_moves_in_3d_unless_reduced_motion():
+    theme.css.cache_clear()
+    css = theme.css()
+    assert "@keyframes fm-turn" in css and "perspective" in css
+    assert "prefers-reduced-motion" in css
