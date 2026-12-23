@@ -76,7 +76,11 @@ def test_live_mrs_stops_where_e5_replay_stopped(tmp_path):
     run_e5(e5)  # caches the original and records E5's curves
     assert preflight([(_cfg(tmp_path), e5)], [0], "neggrad_plus") == []  # ready
     case = load_case(e5, seed=0)
-    live = run_live_mrs(case, "neggrad_plus", tmp_path / "live", e5)
+    seen = []  # the page draws each check as MRS takes it
+    live = run_live_mrs(case, "neggrad_plus", tmp_path / "live", e5,
+                        on_check=lambda check, decision: seen.append((check, decision.action)))
+    assert [c for c, _ in seen] == live.checks
+    assert seen[-1][1].name != "CONTINUE"  # the last check reported is the decision to stop
     assert live.variant == PRIMARY_VARIANT and live.e5_stop is not None
     assert live.stopped_at == live.e5_stop  # online controller == offline replay
     assert live.checks[-1].step < 12  # stopped online, before the cap
