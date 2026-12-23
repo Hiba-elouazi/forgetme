@@ -75,15 +75,20 @@ a{color:var(--accent);}
 .fm-logo span{color:var(--accent);text-shadow:0 0 14px rgba(177,76,255,.8);}
 .fm-nav{display:flex;gap:1.4rem;justify-content:flex-end;padding-top:.55rem;flex-wrap:wrap;}
 .fm-nav a{color:var(--text);text-decoration:none;font-size:.9rem;opacity:.85;}
+@media (max-width:1200px){.fm-nav{gap:.9rem;flex-wrap:nowrap;}.fm-nav a{font-size:.8rem;white-space:nowrap;}}
 .fm-nav a:hover{color:var(--accent);opacity:1;}
 /* inputs as pills */
 [data-baseweb="select"]>div,[data-testid="stNumberInputContainer"],
-[data-baseweb="input"]{background:rgba(20,11,31,.85)!important;border:1px solid var(--border)!important;
+[data-baseweb="input"],[data-testid="stSelectbox"] [role="group"]{background:rgba(20,11,31,.85)!important;border:1px solid var(--border)!important;
  border-radius:999px!important;box-shadow:inset 0 0 12px rgba(177,76,255,.08);}
-[data-baseweb="select"]>div:focus-within,[data-baseweb="input"]:focus-within{
+[data-baseweb="select"]>div:focus-within,[data-baseweb="input"]:focus-within,
+[data-testid="stSelectbox"] [role="group"]:focus-within{
  border-color:var(--accent)!important;box-shadow:var(--glow)!important;}
-.fm-search [data-baseweb="select"]>div::before{content:"";width:16px;height:16px;margin-left:.6rem;
+.st-key-fm-search [role="group"]::before,
+.st-key-fm-search [data-baseweb="select"]>div::before{content:"";flex:0 0 16px;align-self:center;width:16px;height:16px;margin-left:.6rem;
  background:no-repeat center/16px url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%%23f4effa' stroke-width='2.2'><circle cx='11' cy='11' r='7'/><path d='M20 20l-3.5-3.5'/></svg>");}
+.st-key-fm-seed [data-testid="stNumberInputContainer"]::before{content:"seed";
+ color:var(--muted);font-size:.8rem;padding-left:.9rem;align-self:center;}
 /* hero */
 .fm-hero{display:grid;grid-template-columns:1.15fr .85fr;gap:2rem;align-items:center;
  margin:1.8rem 0 1rem;}
@@ -124,17 +129,11 @@ a{color:var(--accent);}
 .fm-step .t{font-weight:700;color:var(--text);}
 .fm-step .d{color:var(--muted);font-size:.9rem;}
 @media (max-width:800px){.fm-step{grid-template-columns:2.4rem 1fr;}.fm-step .d{grid-column:2;}}
-/* glass containers */
-[data-testid="stVerticalBlockBorderWrapper"]:has(> div > [data-testid="stVerticalBlock"]),
-div[data-testid="stVerticalBlock"] > div[data-testid="stVerticalBlockBorderWrapper"]{
- border-radius:20px!important;}
-[data-testid="stVerticalBlockBorderWrapper"][data-test-scroll-behavior],
-[data-testid="stVerticalBlockBorderWrapper"]{border-color:rgba(177,76,255,.35)!important;}
-div[data-testid="stVerticalBlockBorderWrapper"]:has(.fm-glass-marker){
+/* glass containers: st.container(border=True, key="fm-card-...") */
+[class*="st-key-fm-card"]{
  background:linear-gradient(165deg,rgba(124,58,237,.16),rgba(20,11,31,.75) 55%%)!important;
  border:1px solid rgba(177,76,255,.40)!important;border-radius:20px!important;
- box-shadow:var(--glow),inset 0 0 30px rgba(177,76,255,.06);padding:.6rem .4rem;}
-.fm-glass-marker{display:none;}
+ box-shadow:var(--glow),inset 0 0 30px rgba(177,76,255,.06);padding:1.1rem 1.2rem!important;}
 /* buttons, radios, alerts, tables */
 .stButton>button,[data-testid="stBaseButton-secondary"],[data-testid="stBaseButton-primary"]{
  border-radius:999px!important;border:1px solid rgba(255,255,255,.18)!important;color:#fff!important;
@@ -194,11 +193,6 @@ def steps(items: list[tuple[str, str]]) -> str:
 def section_title(kicker: str, title: str, anchor: str) -> str:
     return (f"<div class='fm-kicker'>{_e(kicker)}</div>"
             f"<div class='fm-title' id='{_e(anchor)}'>{_e(title)}</div>")
-
-
-def glass_marker() -> str:
-    """Put first in a bordered st.container to give it the glass-card look."""
-    return "<span class='fm-glass-marker'></span>"
 
 
 def hero_svg() -> str:
