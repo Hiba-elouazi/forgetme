@@ -29,6 +29,9 @@ from playwright.sync_api import Page, sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 W, H = 1600, 900
 RUN_TIMEOUT_MS = 45 * 60 * 1000
+LOAD_TIMEOUT_MS = 20 * 60 * 1000
+RESULT_JS = ("() => [...document.querySelectorAll('[data-testid=\"stAlert\"]')]"
+             ".map(e => e.innerText).filter(t => t.includes('stopped at step')).join('|')")
 
 OVERLAY_JS = """
 ([text, full]) => {
@@ -94,17 +97,23 @@ def choose(page: Page, label: str, option: str) -> None:
 
 
 def wait_ready(page: Page) -> None:
-    page.get_by_text("Six Steps, One Request").wait_for(timeout=10 * 60 * 1000)
-    page.wait_for_load_state("networkidle")
+    """Wait until the whole page is drawn: on real models the side-by-side table and the
+    loss histograms take a while, and the Unlearn and Provenance sections come after them."""
+    page.get_by_text("Six Steps, One Request").wait_for(timeout=LOAD_TIMEOUT_MS)
+    page.locator("#provenance").wait_for(state="attached", timeout=LOAD_TIMEOUT_MS)
+    page.get_by_role("button", name="Run").wait_for(timeout=LOAD_TIMEOUT_MS)
     page.wait_for_timeout(2500)
 
 
 def run_live(page: Page, waiting: str) -> None:
     """Click Run and keep a caption on screen until the app reports where the run stopped."""
-    page.get_by_role("button", name="Run").click()
+    before = page.evaluate(RESULT_JS)  # the previous run's message stays until this one ends
+    page.get_by_role("button", name="Run").click(timeout=LOAD_TIMEOUT_MS)
     say(page, waiting)
-    page.get_by_text("stopped at step").first.wait_for(timeout=RUN_TIMEOUT_MS)
-    page.wait_for_timeout(2500)
+    new_result = ("([prev]) => { const t = (" + RESULT_JS + ")(); "
+                  "return t.includes('stopped at step') && t !== prev; }")
+    page.wait_for_function(new_result, arg=[before], timeout=RUN_TIMEOUT_MS, polling=1000)
+    wait_ready(page)  # the rerun scores the new model in the table first
     scroll_to(page, "unlearn")
     scroll_by(page, 260)
 
