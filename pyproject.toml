@@ -23,7 +23,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.5"]
-app = ["streamlit>=1.35"]
+app = ["streamlit>=1.39"]  # st.container(key=) styles the cards
 
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -1,0 +1,11 @@
+# Demo look (app/theme.py). Owner: Nourhane.
+[theme]
+base = "dark"
+primaryColor = "#b14cff"
+backgroundColor = "#07050c"
+secondaryBackgroundColor = "#140b1f"
+textColor = "#f4effa"
+
+
+[browser]
+gatherUsageStats = false
