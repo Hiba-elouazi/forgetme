@@ -316,3 +316,22 @@ def style_axes(fig, ax) -> None:
         legend.get_frame().set_alpha(0)
         for text in legend.get_texts():
             text.set_color(PALETTE["text"])
+
+
+def loss_hist(ax, forget, never_seen) -> None:
+    """Forget-set losses against never-seen ones, on log(1 + loss).
+
+    Most losses sit near 0, so the count axis is logarithmic: the membership signal is
+    in the tail. Never-seen examples are filled bars and the forget set an outline on
+    top, so neither hides the other."""
+    import numpy as np
+
+    never_seen_c, forget_c = SERIES
+    hi = float(np.log1p(max(np.max(forget), np.max(never_seen))))
+    bins = np.linspace(0, hi if hi > 0 else 1.0, 30)
+    ax.hist(np.log1p(never_seen), bins, density=True, color=never_seen_c, alpha=0.55,
+            label="never seen (H_eval)")
+    ax.hist(np.log1p(forget), bins, density=True, histtype="step", color=forget_c,
+            linewidth=1.8, label="forget set")
+    ax.set_yscale("log")
+    ax.set(xlabel="log(1 + loss)", ylabel="density (log)")

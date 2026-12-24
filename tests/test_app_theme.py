@@ -121,3 +121,23 @@ def test_running_indicator_stays_visible():
     css = theme.css()
     assert 'header[data-testid="stHeader"]' not in css.split("display:none")[0].rsplit("}", 1)[-1]
     assert "stStatusWidget" in css
+
+
+def test_loss_hist_shows_the_tail_on_a_log_axis():
+    """Most losses are near 0, so on a linear axis every panel is one spike and the
+    forget set hides the never-seen bars (Nourhane's rehearsal). The panel uses a log
+    count axis and draws the forget set as an outline over the filled never-seen bars."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import numpy as np
+
+    rng = np.random.default_rng(0)
+    forget, never_seen = rng.exponential(0.05, 500), rng.exponential(0.2, 500)
+    fig, ax = plt.subplots()
+    theme.loss_hist(ax, forget, never_seen)
+    assert ax.get_yscale() == "log"
+    kinds = {type(p).__name__ for p in ax.patches}
+    assert "Polygon" in kinds  # the forget set as a step outline
+    assert "Rectangle" in kinds  # the never-seen examples as filled bars
+    plt.close(fig)

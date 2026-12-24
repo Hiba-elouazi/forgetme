@@ -16,7 +16,6 @@ import tempfile
 from pathlib import Path
 
 import matplotlib.pyplot as plt
-import numpy as np
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -35,7 +34,7 @@ from forgetme.demo import (  # noqa: E402
 from forgetme.runner import ITERATIVE  # noqa: E402
 
 CONFIGS = Path(__file__).resolve().parents[1] / "configs"
-NEVER_SEEN, FORGET = theme.SERIES
+FORGET = theme.SERIES[1]
 
 
 @st.cache_resource(show_spinner="Loading cached models")
@@ -129,12 +128,8 @@ with _card("losses"):
     cols = st.columns(min(len(hists), 3))
     for i, (label, (forget, never_seen)) in enumerate(hists.items()):
         fig, ax = plt.subplots(figsize=(4, 2.6))
-        bins = np.linspace(0, np.log1p(max(forget.max(), never_seen.max())), 30)
-        ax.hist(np.log1p(never_seen), bins, alpha=0.65, density=True, color=NEVER_SEEN,
-                label="never seen (H_eval)")
-        ax.hist(np.log1p(forget), bins, alpha=0.75, density=True, color=FORGET,
-                label="forget set")
-        ax.set(title=label, xlabel="log(1 + loss)")
+        theme.loss_hist(ax, forget, never_seen)
+        ax.set_title(label)
         ax.legend(fontsize=7)
         theme.style_axes(fig, ax)
         cols[i % len(cols)].pyplot(fig)
