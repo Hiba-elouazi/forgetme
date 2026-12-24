@@ -6,7 +6,8 @@ explaining each step. Nothing here is computed: every number on screen comes fro
 
     pip install playwright
     python -m playwright install chromium
-    python app/record_demo.py                 # writes demo_video/ForgetMe_demo.webm
+    pip install imageio-ffmpeg                # to cut the waits (page loads, live runs)
+    python app/record_demo.py                 # demo_video/ForgetMe_demo.mp4, waits cut
 
 Options: --headless (no visible window), --atypical-config (the hard-examples case, default configs/e2/atypical_01.yaml),
 --port, --out. The live runs take as long as they take (about 1.5 min for NegGrad+ on a
@@ -16,15 +17,19 @@ laptop); close other heavy applications first.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import shutil
 import subprocess
 import sys
 import time
 import urllib.request
+from contextlib import contextmanager
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from playwright.sync_api import Page, sync_playwright
+if TYPE_CHECKING:  # playwright is only needed to record, not to edit or test
+    from playwright.sync_api import Page
 
 ROOT = Path(__file__).resolve().parents[1]
 W, H = 1600, 900
@@ -96,12 +101,34 @@ def choose(page: Page, label: str, option: str) -> None:
     page.wait_for_timeout(2000)
 
 
+class Waits:
+    """Moments where the screen only waits (page loads, live runs), in seconds since the
+    recording started, so that the edit can cut them out."""
+
+    t0 = 0.0
+    spans: list[tuple[float, float]] = []
+
+    @classmethod
+    def start(cls) -> None:
+        cls.t0, cls.spans = time.monotonic(), []
+
+    @classmethod
+    @contextmanager
+    def track(cls):
+        begin = time.monotonic() - cls.t0
+        try:
+            yield
+        finally:
+            cls.spans.append((begin, time.monotonic() - cls.t0))
+
+
 def wait_ready(page: Page) -> None:
     """Wait until the whole page is drawn: on real models the side-by-side table and the
     loss histograms take a while, and the Unlearn and Provenance sections come after them."""
-    page.get_by_text("Six Steps, One Request").wait_for(timeout=LOAD_TIMEOUT_MS)
-    page.locator("#provenance").wait_for(state="attached", timeout=LOAD_TIMEOUT_MS)
-    page.get_by_role("button", name="Run").wait_for(timeout=LOAD_TIMEOUT_MS)
+    with Waits.track():
+        page.get_by_text("Six Steps, One Request").wait_for(timeout=LOAD_TIMEOUT_MS)
+        page.locator("#provenance").wait_for(state="attached", timeout=LOAD_TIMEOUT_MS)
+        page.get_by_role("button", name="Run").wait_for(timeout=LOAD_TIMEOUT_MS)
     page.wait_for_timeout(2500)
 
 
@@ -112,7 +139,9 @@ def run_live(page: Page, waiting: str) -> None:
     say(page, waiting)
     new_result = ("([prev]) => { const t = (" + RESULT_JS + ")(); "
                   "return t.includes('stopped at step') && t !== prev; }")
-    page.wait_for_function(new_result, arg=[before], timeout=RUN_TIMEOUT_MS, polling=1000)
+    page.wait_for_timeout(3000)  # the run starting stays in the edit
+    with Waits.track():
+        page.wait_for_function(new_result, arg=[before], timeout=RUN_TIMEOUT_MS, polling=1000)
     wait_ready(page)  # the rerun scores the new model in the table first
     scroll_to(page, "unlearn")
     scroll_by(page, 260)
@@ -223,6 +252,54 @@ def film(page: Page, url: str, atypical_config: str) -> None:
               "github.com/Hiba-elouazi/forgetme</div>", 9, full=True)
 
 
+def keep_segments(waits: list[tuple[float, float]], keep_head: float = 2.0,
+                  keep_tail: float = 0.4, min_cut: float = 3.0) -> list[tuple[float, float | None]]:
+    """The parts of the recording to keep: everything but the waits, of which the first
+    `keep_head` seconds (the spinner appearing) and the last `keep_tail` stay."""
+    merged: list[tuple[float, float]] = []
+    for a, b in sorted(waits):  # back-to-back waits (a run, then the page redraw) are one
+        if merged and a <= merged[-1][1] + 1.0:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], b))
+        else:
+            merged.append((a, b))
+    cuts = [(a + keep_head, b - keep_tail) for a, b in merged
+            if (b - keep_tail) - (a + keep_head) >= min_cut]
+    keep, start = [], 0.0
+    for a, b in cuts:
+        keep.append((start, a))
+        start = b
+    keep.append((start, None))
+    return keep
+
+
+def edit(raw: Path, waits: list[tuple[float, float]], target: Path) -> None:
+    """Write `target` (H.264 MP4) without the waits, with the ffmpeg of imageio-ffmpeg."""
+    try:
+        import imageio_ffmpeg
+    except ImportError:
+        print("pip install imageio-ffmpeg, then: python app/record_demo.py --edit-only")
+        return
+    ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
+    keep = keep_segments(waits)
+    parts_dir = target.parent / "parts"
+    parts_dir.mkdir(exist_ok=True)
+    listing = []
+    for i, (a, b) in enumerate(keep):  # one segment at a time: little memory
+        part = parts_dir / f"part{i:02d}.mp4"
+        span = ["-ss", f"{a:.2f}"] + (["-to", f"{b:.2f}"] if b is not None else [])
+        subprocess.run([ffmpeg, "-y", "-v", "error", *span, "-i", str(raw), "-an",
+                        "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+                        "-pix_fmt", "yuv420p", "-r", "25", str(part)], check=True)
+        listing.append(f"file '{part.name}'")
+    (parts_dir / "list.txt").write_text("\n".join(listing) + "\n", encoding="utf-8")
+    subprocess.run([ffmpeg, "-y", "-v", "error", "-f", "concat", "-safe", "0",
+                    "-i", str(parts_dir / "list.txt"), "-c", "copy",
+                    "-movflags", "+faststart", str(target)], check=True)
+    shutil.rmtree(parts_dir)
+    cut = sum(nxt[0] - cur[1] for cur, nxt in zip(keep, keep[1:], strict=False))
+    print(f"edited video -> {target} ({len(keep) - 1} waits cut, {cut:.0f} s removed)")
+
+
 def wait_server(url: str, timeout: float = 120.0) -> None:
     start = time.time()
     while time.time() - start < timeout:
@@ -241,9 +318,15 @@ def main() -> None:
     ap.add_argument("--port", type=int, default=8502)
     ap.add_argument("--out", default="demo_video")
     ap.add_argument("--headless", action="store_true", help="no visible window")
+    ap.add_argument("--edit-only", action="store_true",
+                    help="only cut the waits again from the last recording")
     args = ap.parse_args()
     out = ROOT / args.out
     out.mkdir(exist_ok=True)
+    raw, waits_file = out / "ForgetMe_demo.webm", out / "waits.json"
+    if args.edit_only:
+        edit(raw, json.loads(waits_file.read_text(encoding="utf-8")), out / "ForgetMe_demo.mp4")
+        return
     url = f"http://localhost:{args.port}"
     server = subprocess.Popen(
         [sys.executable, "-m", "streamlit", "run", str(ROOT / "app" / "streamlit_app.py"),
@@ -251,6 +334,8 @@ def main() -> None:
          "--browser.gatherUsageStats", "false"],
         cwd=ROOT,
     )
+    from playwright.sync_api import sync_playwright
+
     try:
         wait_server(url)
         with sync_playwright() as p:
@@ -260,6 +345,7 @@ def main() -> None:
                                       record_video_dir=str(out),
                                       record_video_size={"width": W, "height": H})
             page = ctx.new_page()
+            Waits.start()  # the video starts with the page
             try:
                 film(page, url, args.atypical_config)
             finally:
@@ -267,9 +353,10 @@ def main() -> None:
                 ctx.close()
                 browser.close()
                 if video:
-                    target = out / "ForgetMe_demo.webm"
-                    shutil.move(video.path(), target)
-                    print(f"video -> {target}")
+                    shutil.move(video.path(), raw)
+                    waits_file.write_text(json.dumps(Waits.spans), encoding="utf-8")
+                    print(f"raw video -> {raw}")
+                    edit(raw, Waits.spans, out / "ForgetMe_demo.mp4")
     finally:
         server.terminate()
         server.wait(timeout=30)
